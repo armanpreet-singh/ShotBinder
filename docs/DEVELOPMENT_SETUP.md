@@ -63,7 +63,7 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
-**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. P0-07 remains separate and requires the actual test machine's OS build, CPU, RAM, display scaling, and free disk space.
+**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. P0-07 records the actual developer workstation's Windows build, architecture, CPU, RAM, and free system-drive space. The captured workstation runs Windows 10 Enterprise 22H2 and does not satisfy the agreed Windows 11 x64 product test baseline; a Windows 11 machine is still required for supported-OS launch validation. Display/DPI validation is deferred to P11-12.
 
 ## Deployment and packaging decision (P0-05)
 
@@ -87,7 +87,7 @@ The first test-machine profile must come from the actual Windows PC that will be
 pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
 ~~~
 
-Review docs/test-environment.md after collection. Confirm every monitor's effective scaling against Settings → System → Display → Scale, then commit the verified report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. P0-07 remains open until the actual report has been reviewed and completed.
+Review docs/test-environment.md after collection, verify the hardware values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The actual developer workstation profile was captured on 2026-12-24 and is recorded in docs/test-environment.md. That workstation runs Windows 10 Enterprise 22H2, so Windows 11 launch validation remains required for the M0 gate. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
 
 ## Bootstrap status
 

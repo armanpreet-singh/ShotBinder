@@ -99,3 +99,18 @@ This log records completed implementation chunks and verification evidence. It i
 **Acceptance remains open:** No actual developer-machine inventory was available in this session. Do not mark P0-07 complete until docs/test-environment.md contains verified values from that machine and the manual checklist is complete.
 
 **Workflow change:** Updated CONTRIBUTING.md to require task branches and pull requests targeting feature/v1-development. Direct commits to the integration branch are no longer the workflow; PRs stay open until explicit merge authorization.
+
+## 2026-12-24 — P0-07: define the first test machine
+
+**Task ID completed:** P0-07  
+**Actual profile source:** User-run PowerShell inventory output supplied in this conversation, captured 2026-12-24 20:32:43 +05:30.
+
+**Recorded values:** Windows 10 Enterprise 22H2, build 19045.6456, 64-bit; AMD Ryzen 3 5425U with Radeon Graphics, 4 physical cores / 8 logical processors; 15.35 GiB RAM; C: drive 131.27 GiB total / 13.59 GiB free. See docs/test-environment.md.
+
+**Compatibility qualification:** The workstation is not the documented Windows 11 x64 V1 product test baseline. The P0-07 inventory task is complete because the actual development workstation is now identified and recorded; this does not satisfy the M0 supported-OS launch gate. A Windows 11 machine is still required for that validation. The machine's free system-drive space is limited, so large SDK/workload installation should be planned carefully.
+
+**External lifecycle check:** Microsoft's Windows 10 Enterprise lifecycle page lists the general 22H2 retirement date as 2025-10-14. An Enterprise ESU enrollment or applicable LTSC entitlement was not established by the inventory. Microsoft's Windows App SDK support table separately lists Windows 10 22H2 among supported client releases. The product's previously agreed Windows 11 baseline is unchanged.
+
+**Verification:** User supplied the complete PowerShell inventory output. Updated the profile, roadmap, setup instructions, implementation log, and resume checkpoint. The refined P0-07 PR CI run [51610082107](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51610082107) passed: PowerShell syntax validation, Windows toolchain check, and packaged WinUI prototype build. Solution-level checks were skipped because ShotBinder.sln does not exist yet.
+
+**Next:** P1-01 — Create the solution. PR #1 must be integrated into feature/v1-development before the next task branch is based on the updated integration branch; do not merge without explicit user authorization.

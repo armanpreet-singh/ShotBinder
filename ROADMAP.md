@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** M0 — Environment ready (in progress)  
 **Branch:** feature/v1-development  
-**Completed:** 6 / 133  
+**Completed:** 7 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -15,7 +15,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P0-04** — Pin the stable SDK baseline — .NET SDK 10.0.405 / runtime 10.0.16 and Windows App SDK 2.7.2 Stable pinned; servicing baseline recorded.
 - [x] **P0-05** — Decide packaged versus unpackaged deployment — Packaged WinUI 3 MSIX prototype restored and built for win-x64 in Actions run 51606792928; ADR 0002 selects MSIX and defers OCR to P6-06.
 - [x] **P0-06** — Create the task board — All 133 handoff task IDs imported into this tracker.
-- [ ] **P0-07** — Define the first test machine — Read-only inventory collector and report template prepared in the P0-07 task branch; acceptance awaits actual test-machine collection and manual review.
+- [x] **P0-07** — Define the first test machine — Actual developer workstation profile captured on 2026-12-24 and documented in docs/test-environment.md. The machine is Windows 10 Enterprise 22H2, not the agreed Windows 11 x64 product baseline; a Windows 11 machine is still required for supported-OS launch validation and the M0 gate. Display/DPI testing is deferred to P11-12.
 
 ## Phase 1 — Create the application skeleton
 

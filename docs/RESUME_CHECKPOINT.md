@@ -7,17 +7,18 @@
 
 ## Progress snapshot
 
-- **Last completed task ID:** P0-06 — Create the task board.
+- **Last completed task ID:** P0-07 — Define the first test machine.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first test machine (in progress on `feature/p0-07-test-machine-inventory`, PR #1).
-- **Next task by backlog order:** P0-07 — run the collector on the actual Windows test machine, verify the inventory values, and complete `docs/test-environment.md`.
-- **Roadmap progress:** 6 of 133 tasks checked (P0-01, P0-02, P0-03, P0-04, P0-05, P0-06). See `ROADMAP.md`.
+- **Next incomplete, dependency-ready task ID:** P1-01 — Create the solution (ready after PR #1 is merged into `feature/v1-development`).
+- **Next task by backlog order:** P1-01 — Create `ShotBinder.sln` after the P0-07 PR is integrated.
+- **Roadmap progress:** 7 of 133 tasks checked (P0-01 through P0-07). See `ROADMAP.md`.
 
 ## Latest commits
 
 - **Latest completed integration-branch baseline:** `acb79e24572886f17d988b8793cabbe659d0e7fe` — documentation synchronization through P0-06.
 - **P0-07 initial task-branch commit:** `b6090b39ba215dc7b05061984c5b78f36520f1ba` — added the first collector draft.
 - **Latest P0-07 scope-refinement commit:** `8821cbd38392b55a2df475ebc097ff457a0f95e3` — narrowed the inventory to OS/build, architecture, CPU, RAM, and system-drive capacity; moved display/DPI coverage to P11-12.
+- **P0-07 inventory commit:** pending — records the actual Windows 10 development workstation profile and explicitly preserves the Windows 11 product baseline.
 
 - **Latest P0-05 implementation/fix commit:** `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed` — `fix(build): disable ReadyToRun in packaged CI probe`.
 - **P0-05 prototype script introduced in:** `f4f0024a533f12c266adbca1c84d0f63d3dda9a5` — `P0-05: add packaged WinUI prototype verification`.
@@ -37,7 +38,7 @@
 
 ## In-progress and blocked work
 
-- **P0-07 — Next:** Record the actual first test machine's Windows build, OS architecture, CPU, RAM, and free system-drive space in `docs/test-environment.md`. Display resolution, DPI scaling, and multi-monitor behavior are deferred to P11-12. Do not substitute the hosted Actions runner for the developer's machine.
+- **P0-07 — Completed:** User supplied the actual development workstation inventory. Recorded in `docs/test-environment.md`: Windows 10 Enterprise 22H2 (build 19045.6456), 64-bit, Ryzen 3 5425U (4C/8T), 15.35 GiB RAM, and C: with 13.59 GiB free. This workstation does not satisfy the agreed Windows 11 x64 product test baseline; a Windows 11 machine remains required for supported-OS launch validation and the M0 milestone gate. Display/DPI validation is deferred to P11-12.
 - **Developer's personal PC:** Toolchain verification was completed on the hosted Windows Actions image only. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before beginning the real WinUI app project.
 - **P0-07 preparation:** PR #1 adds the inventory script, template, CI syntax validation, and PR workflow guidance. The collector scope is limited to OS/build, architecture, CPU, RAM, and system-drive capacity. P0-07 remains incomplete until the real developer machine is measured and the PR is reviewed/merged with explicit authorization.
 - **P1-01 and later:** Not started. Continue in task ID order after P0-07 is completed.
