@@ -52,3 +52,22 @@ This log records completed implementation chunks and verification evidence. It i
 
 
 **First CI attempt:** The exact SDK and both Visual Studio workloads were detected successfully. The Windows SDK detail-message expression used an invalid PowerShell invocation form and caused the script to exit before emitting the Windows SDK result. Corrected by assigning the detail string before calling the verifier helper; the task remains incomplete pending a successful rerun.
+
+
+## 2026-12-24 — P0-02: verify the Windows development toolchain
+
+**Task ID completed:** P0-02  
+**Verification:** GitHub Actions run [51604470102](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51604470102) completed successfully on Windows Server 2025 (OS build 10.0.26100, image windows-2025-vs2026 20261213.340.1).
+
+**Verified values from the verifier output:**
+- .NET SDK selected by root `global.json`: 10.0.405.
+- .NET runtime: 10.0.16.
+- Visual Studio: 18.13.12503.80.
+- Visual Studio workloads in the same installation: `Microsoft.VisualStudio.Workload.ManagedDesktop` and `Microsoft.VisualStudio.Workload.Universal`.
+- Windows SDK: 10.0.26100.0.
+
+**Result:** The P0-02 acceptance condition (expected SDK and Visual Studio workloads visible) passed on the hosted Windows build environment. The verifier is reusable on a developer machine. A local machine's installation is not asserted by the hosted result.
+
+**Build/test status:** No solution exists yet. Restore, formatting, Release build, and test steps were skipped by design. This run verifies the toolchain only, not ShotBinder application compilation or runtime behavior.
+
+**Next:** P0-05 — prototype WinUI 3 packaging and decide the V1 OCR consequence. P0-07 remains outstanding and requires a documented test-machine hardware/display profile.

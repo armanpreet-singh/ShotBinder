@@ -39,6 +39,22 @@ Install Visual Studio with both of these workloads in the same complete Visual S
 
 Also install .NET SDK 10.0.405 and a Windows 10/11 SDK compatible with the selected Windows App SDK and eventual minimum supported Windows build. MSIX signing/package tooling will be confirmed once P0-05 chooses a deployment mode.
 
+### Verified CI build environment (24 December 2026)
+
+The P0-02 check passed in GitHub Actions run [51604470102](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51604470102):
+
+| Component | Verified value |
+|---|---|
+| Runner OS | Windows Server 2025, build 10.0.26100 |
+| Runner image | windows-2025-vs2026, image 20261213.340.1 |
+| Visual Studio | 18.13.12503.80 |
+| .NET SDK | 10.0.405 |
+| .NET runtime | 10.0.16 |
+| Visual Studio workloads | ManagedDesktop and Universal |
+| Windows SDK | 10.0.26100.0 |
+
+This satisfies the P0-02 repository build-environment check. It does not assert that the developer's separate personal PC has the same toolchain or that the application itself has been launched on this runner.
+
 The repository includes a read-only verifier:
 
 ~~~powershell
