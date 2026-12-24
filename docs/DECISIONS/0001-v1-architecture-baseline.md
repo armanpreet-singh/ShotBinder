@@ -22,3 +22,12 @@ ShotBinder V1 is a lightweight local-first Windows screenshot workflow. It must 
 ## Consequences
 
 The application avoids an embedded browser runtime as its desktop shell, polling loops, and unnecessary background services. Platform-independent logic can be tested separately from Windows desktop integration. Packaging and OCR remain a separate feasibility decision in P0-05.
+
+
+## Toolchain pin (2026-12-24)
+
+- .NET SDK: 10.0.405 in root `global.json` and CI.
+- .NET 10 runtime servicing baseline: 10.0.16 (active LTS).
+- Windows App SDK: 2.7.2 Stable; pin this exact package version in the WinUI project.
+- Revalidate stable servicing versions before release. Preview and Experimental packages are excluded from production.
+- Official references: https://dotnet.microsoft.com/en-us/download/dotnet/10.0, https://dotnet.microsoft.com/en-us/platform/support/policy, https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads/.

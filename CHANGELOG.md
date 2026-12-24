@@ -22,3 +22,5 @@ All notable changes to ShotBinder are documented here.
 
 ### Technical
 - Added .NET/Visual Studio build-output and Windows packaging exclusions to .gitignore.
+
+- Pinned the .NET 10 SDK and Windows App SDK stable baseline for repeatable bootstrap builds.

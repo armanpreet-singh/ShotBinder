@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** M0 — Environment ready (in progress)  
 **Branch:** feature/v1-development  
-**Completed:** 3 / 133  
+**Completed:** 4 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -12,7 +12,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P0-01** — Confirm the Windows support floor — Windows 11 x64 baseline recorded; exact minimum build remains a pre-release validation item.
 - [ ] **P0-02** — Install the development toolchain — Blocked: requires verification on the Windows development machine.
 - [x] **P0-03** — Create the source repository — Repository and development branch preserved; README and .gitignore established.
-- [ ] **P0-04** — Pin the stable SDK baseline
+- [x] **P0-04** — Pin the stable SDK baseline — .NET SDK 10.0.405 / runtime 10.0.16 and Windows App SDK 2.7.2 Stable pinned; servicing baseline recorded.
 - [ ] **P0-05** — Decide packaged versus unpackaged deployment
 - [x] **P0-06** — Create the task board — All 133 handoff task IDs imported into this tracker.
 - [ ] **P0-07** — Define the first test machine

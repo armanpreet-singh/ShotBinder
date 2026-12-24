@@ -16,3 +16,14 @@ This log records completed implementation chunks and verification evidence. It i
 - GitHub Actions had no prior runs. The first run after workflow creation is to be inspected separately.
 
 **Open work:** P0-02 toolchain verification; P0-04 stable SDK version check; P0-05 packaging/OCR decision; P0-07 test machine profile. See the resume checkpoint.
+
+
+## 2026-12-24 — P0-04: pin the stable SDK baseline
+
+**Branch:** `feature/v1-development`  
+**Task ID completed:** P0-04  
+**Decisions:** .NET SDK 10.0.405; .NET runtime 10.0.16 (active LTS); Windows App SDK 2.7.2 Stable. Root `global.json` and Windows CI now use the exact .NET SDK version. The app package reference will be pinned to Windows App SDK 2.7.2 when P1-02 creates the WinUI project.
+
+**Source verification:** Microsoft's official .NET download and support policy pages and Windows App SDK stable downloads/release-channel pages were checked on 2026-12-24. .NET 10 remains active LTS; Windows App SDK 2.7.2 is listed as the current Stable release.
+
+**Local verification:** Not run. No ShotBinder solution or project exists yet, and the connected repository service does not report the installed local Windows toolchain. CI is the first executable check and is tracked in the resume checkpoint.

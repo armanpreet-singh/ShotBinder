@@ -32,7 +32,7 @@ Cloud sync, collaboration, mobile apps, accounts/billing, a general-purpose imag
 - xUnit or MSTest, to be selected during project bootstrap
 - GitHub Actions on Windows runners
 
-The exact stable Windows App SDK and package versions must be rechecked and pinned during P0-04. Preview and Experimental packages are not permitted in release builds.
+Pinned bootstrap baseline (24 December 2026): .NET SDK 10.0.405 with the .NET 10.0.16 LTS servicing runtime, and Windows App SDK 2.7.2 Stable. See global.json and docs/DEVELOPMENT_SETUP.md. Preview and Experimental packages are not permitted in release builds.
 
 ## System requirements
 
@@ -85,6 +85,7 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 - Architecture: docs/ARCHITECTURE.md
 - Database schema: docs/DATABASE_SCHEMA.md
 - Development setup: docs/DEVELOPMENT_SETUP.md
+- SDK pin: global.json
 - Testing strategy: docs/TESTING.md
 - Performance requirements: docs/PERFORMANCE.md
 - Windows integration rules: docs/WINDOWS_INTEGRATION.md
