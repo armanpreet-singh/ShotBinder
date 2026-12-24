@@ -8,7 +8,8 @@ All notable changes to ShotBinder are documented here.
 - Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01.
 - Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest. Its x64 Release build passed CI run 51622075793 with zero warnings and errors.
 - Added the platform-independent `ShotBinder.Core` class library for P1-03, targeting `net10.0` without WinUI or Windows-specific package references. Windows Actions run 51628500132 passed restore, formatting verification, and Release build with 0 warnings and 0 errors.
-- Added the Windows-targeted `ShotBinder.Infrastructure` class library for P1-04, referencing Core and keeping Windows API implementations outside the domain assembly. CI validation is pending.
+- Added the Windows-targeted `ShotBinder.Infrastructure` class library for P1-04, referencing Core and keeping Windows API implementations outside the domain assembly. PR #5 merged after Windows Actions run 51629860406 passed restore, formatting verification, and Release build.
+- Added `ShotBinder.Core.Tests` for P1-05, targeting platform-neutral `net10.0`, referencing Core only, and using xUnit.net v3 with VSTest support. Initial tests guard the Core target framework and dependency boundary; CI validation is pending.
 - Initial V1 roadmap with all 133 approved task IDs.
 - Repository contribution, architecture, database, setup, testing, performance, Windows integration, and implementation-log documentation.
 - Windows GitHub Actions CI workflow for restore, format verification, Release build, tests, TRX summary, and failure artifacts.
