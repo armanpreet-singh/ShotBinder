@@ -5,6 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
+- Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01; application, Core, Infrastructure, and test projects are added in subsequent tasks.
 - Initial V1 roadmap with all 133 approved task IDs.
 - Repository contribution, architecture, database, setup, testing, performance, Windows integration, and implementation-log documentation.
 - Windows GitHub Actions CI workflow for restore, format verification, Release build, tests, TRX summary, and failure artifacts.

@@ -93,9 +93,9 @@ Review docs/test-environment.md after collection, verify the Windows 11 test-hos
 
 ## Bootstrap status
 
-The repository contains project documentation, CI configuration, and development verification scripts. The P0-05 WinUI prototype is generated in a temporary directory by CI; no product source project or `ShotBinder.sln` exists yet.
+The repository contains project documentation, CI configuration, development verification scripts, and the root `ShotBinder.sln` solution shell created in P1-01. The P0-05 WinUI prototype is generated in a temporary directory by CI; no product source or test project has been added yet. P1-02 through P1-05 add the projects.
 
-## Commands after P1-01 through P1-05
+## Solution commands as projects are added (P1-02 through P1-05)
 
 ~~~powershell
 dotnet --info
