@@ -15,8 +15,9 @@
 
 ## Latest commits
 
-- **Latest relevant implementation commit:** `5c6178655420e7ca7ccaa4a89a456373a6ad7514` — `P0-04: pin supported .NET and Windows App SDK baseline`.
-- **Latest repository commit:** `1d5034c713d3ed3d09d1d458c421e9d564bc4b8f` — `ci: skip build workflow for documentation-only pushes`.
+- **Last completed task commit:** `5c6178655420e7ca7ccaa4a89a456373a6ad7514` — `P0-04: pin supported .NET and Windows App SDK baseline`.
+- **Latest code/CI configuration commit before this checkpoint:** `1d5034c713d3ed3d09d1d458c421e9d564bc4b8f` — `ci: skip build workflow for documentation-only pushes`.
+- **Checkpoint commit:** `07afa12d1699340f4a3ca5a0593d78c1aeffc36c` — `docs: add mandatory ShotBinder resume checkpoint`.
 - The existing `main` branch and its initial commit were preserved. Development work is on `feature/v1-development`.
 
 ## Build and test status
