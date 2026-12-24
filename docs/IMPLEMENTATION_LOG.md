@@ -118,10 +118,57 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-24 — P1-01: create the solution
 
+**Task ID completed:** P1-01  
+**PR:** [#2](https://github.com/armanpreet-singh/ShotBinder/pull/2), merged into `feature/v1-development` as `4da2cce3b31633127b25e37d7c49ce0f3af502ed`.
+
+**Changed:** Added the root `ShotBinder.sln` in traditional Visual Studio SLN format with Debug and Release / Any CPU configurations. Project entries are added by their own roadmap tasks.
+
+**Verification:** Windows Actions run [51619949177](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51619949177) passed. The packaged WinUI 3 prototype, solution discovery, `dotnet restore`, `dotnet format --verify-no-changes`, and Release build all succeeded. The `dotnet test` workflow step also exited successfully, but no test project or TRX result existed; therefore no product/unit tests are claimed.
+
+**Local verification:** No local build or app launch result is claimed from this environment.
+
+## 2026-12-24 — P1-02: create the WinUI 3 app project
+
 **Task status:** In progress pending Windows CI validation.
 
-**Changed on task branch:** Added the root `ShotBinder.sln` using the traditional Visual Studio SLN format required by the repository's naming and CI contract. The solution has standard Debug and Release / Any CPU configurations and intentionally contains no project entries yet. P1-02 through P1-05 own creation and addition of the App, Core, Infrastructure, and test projects.
+**Changed on task branch:** Creating `src/ShotBinder.App` as a packaged WinUI 3 desktop project targeting .NET 10 and x64. It uses the pinned Windows App SDK 2.7.2, Windows SDK Build Tools 10.0.26100.9457, and WinApp helper 0.9.0. The app contains only the WinUI startup shell and empty main page; primary navigation and product features remain assigned to later tasks.
 
-**Format choice:** The repository pins .NET SDK 10.0.405. In .NET 10, `dotnet new sln` defaults to SLNX; the explicit `--format sln` option is required for the approved `ShotBinder.sln` path. See Microsoft's .NET 10 compatibility note: https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default.
+**Package identity:** The manifest currently uses the provisional development identity `ShotBinder.App` / `CN=ShotBinder Development`. Signing and production publisher identity remain release-hardening work. No unnecessary capabilities are added beyond `runFullTrust`.
 
-**Verification:** Pending the Windows Actions run for this task branch. This environment does not have the .NET SDK installed locally, so no local restore/build/test result is claimed.
+**Environment note:** The user now reports the active machine is running Windows 11. Exact edition/build and hardware inventory remain pending for P0-07. The Windows 10 inventory captured on 2026-12-24 is kept as a historical snapshot.
+
+**Verification:** Pending the P1-02 Windows Actions run. No local Windows build, package installation, or interactive launch is claimed in this implementation environment.
+
+
+## 2026-12-24 — P0-07 environment clarification
+
+**User clarification:** Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same physical x64 PC, not separate machines.
+
+**Shared hardware confirmed by the user:** AMD Ryzen 3 5425U with Radeon Graphics; 4 physical cores / 8 logical processors; 15.35 GiB RAM. These values from the 2026-12-24 inventory apply to both OS installations.
+
+**Still pending for P0-07:** Windows 11 display version and full OS build/revision, plus the active Windows 11 system-volume total/free capacity. Do not copy the Windows 10 C: volume measurement to Windows 11 because a dual-boot setup may use a separate partition or volume.
+
+**Documentation correction:** The earlier statement implying a separate Windows 11 test PC was inaccurate. `docs/test-environment.md`, setup guidance, roadmap, and resume checkpoint now describe one dual-boot physical PC. P0-07 remains open until the Windows 11 OS and active system-volume details are verified.
+
+
+## P0-07 completion — Windows 11 test-machine inventory
+
+**Task status:** Complete. This closes the environment-profile acceptance criteria for P0-07; it does not claim that ShotBinder has been built, installed, or interactively launched locally.
+
+**Source:** The user ran scripts/Collect-TestEnvironment.ps1 from a clean repository clone while booted into Windows 11 and supplied the complete output. The collector timestamp was **2026-12-25 03:32:41 +05:30**, as emitted by the test PC.
+
+**Recorded Windows 11 profile:**
+- Edition: Microsoft Windows 11 Home Single Language (CoreSingleLanguage).
+- Display version and full build: 25H2, build 26200.8037.
+- Architecture: AMD64 (x64).
+- CPU: AMD Ryzen 3 5425U with Radeon Graphics; 4 physical cores / 8 logical processors.
+- Installed RAM: 15.4 GiB, rounded to one decimal place.
+- Active system volume: C:, 335 GiB total / 221.9 GiB free.
+
+**Unit note:** The collector prints these quantities with a GB suffix but divides bytes by PowerShell's binary 1GB unit. The documentation therefore records the supplied memory and disk values as GiB. The 15.4 GiB Windows 11 reading is consistent with the earlier 15.35 GiB Windows 10 inventory within rounding.
+
+**Environment scope:** Windows 10 Enterprise 22H2 and Windows 11 Home Single Language are dual-boot installations on the same physical PC. The Windows 10 C: capacity/free-space values remain historical and are not applied to the Windows 11 installation. The user previously confirmed that other local drives have ample free space.
+
+**Deferred checks:** Display/DPI/multi-monitor testing remains P11-12. The submitted display table contained terminal encoding artifacts, so no display acceptance claim is made from it.
+
+**Result:** P0-07 is checked in ROADMAP.md and the Windows 11 profile is recorded in docs/test-environment.md. The local collector execution verifies inventory only; local toolchain verification, app build, MSIX installation, and interactive launch remain outstanding.

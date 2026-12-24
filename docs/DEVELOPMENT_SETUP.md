@@ -5,9 +5,9 @@
 - Product test and acceptance OS baseline: Windows 11 x64.
 - Target architecture: x64.
 - Exact minimum Windows build: to be recorded after Windows App SDK/API compatibility validation and before release.
-- Windows 10 Enterprise 22H2 is the user's development workstation only; it is not the product test environment.
-- Product test host: Windows 11 x64, with exact edition/build and hardware profile pending inventory.
-- Tested product OS versions: none recorded yet.
+- The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same physical x64 PC.
+- The Windows 11 inventory records AMD Ryzen 3 5425U, 4 physical / 8 logical cores, 15.4 GiB RAM, and C: with 335 GiB total / 221.9 GiB free. The earlier Windows 10 inventory is retained separately as a historical per-volume snapshot.
+- Product test baseline: Windows 11 Home x64. No product launch/acceptance test is recorded yet.
 
 ## Pinned SDK baseline
 
@@ -20,7 +20,7 @@ The versions below were verified against Microsoft's official release pages on 2
 | Windows App SDK | 2.7.2 | Latest Stable channel release at baseline |
 | Architecture | x64 | Initial target |
 
-.NET 10 is an active LTS release with support through 14 November 2028. The SDK version is pinned in root `global.json`; CI uses the same exact SDK. The Windows App SDK package should be referenced as version 2.7.2 when the WinUI app project is created. Do not use Preview or Experimental builds in production projects.
+.NET 10 is an active LTS release with support through 14 November 2028. The SDK version is pinned in root `global.json`; CI uses the same exact SDK. The WinUI app project references Windows App SDK version 2.7.2. Do not use Preview or Experimental builds in production projects.
 
 Official references:
 - [.NET 10 downloads and SDK versions](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
@@ -65,7 +65,7 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
-**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user develops on Windows 10 Enterprise 22H2 and will use a separate Windows 11 x64 machine for product testing. The Windows 10 workstation inventory is recorded separately and does not count as product validation. The Windows 11 test-host inventory remains the P0-07 requirement. Display/DPI validation is deferred to P11-12.
+**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user confirmed Windows 10 Enterprise 22H2 and Windows 11 Home Single Language are installed as a dual-boot configuration on the same physical x64 PC. P0-07 now records Windows 11 Home Single Language 25H2, build 26200.8037, and C: at 335 GiB total / 221.9 GiB free. The shared CPU/core/RAM profile is documented in docs/test-environment.md. Display/DPI validation is deferred to P11-12.
 
 ## Deployment and packaging decision (P0-05)
 
@@ -79,21 +79,21 @@ To reproduce the temporary packaged WinUI probe on Windows:
 pwsh -NoProfile -File .\scripts\Verify-PackagedWinUIPrototype.ps1
 ~~~
 
-The script installs a pinned Microsoft WinUI template pack for scaffolding, generates a temporary packaged project outside the repository, verifies the manifest identity and package versions, restores for win-x64, and builds Release. The template pack is a tooling-only dependency and is not shipped with ShotBinder. The CI probe builds the app but does not install or interactively launch it. The real ShotBinder.App project and local launch validation remain part of P1-02.
+The script installs a pinned Microsoft WinUI template pack for scaffolding, generates a temporary packaged project outside the repository, verifies the manifest identity and package versions, restores for win-x64, and builds Release. The template pack is a tooling-only dependency and is not shipped with ShotBinder. The actual ShotBinder.App project now exists and passed its x64 Release CI build. The CI probe does not install or interactively launch the app; local Windows installation/launch validation remains outstanding.
 
 ## Test-machine profile (P0-07)
 
-The P0-07 test-machine profile must come from the actual Windows 11 x64 PC that will be used for product launch and acceptance testing, not the Windows 10 development workstation or hosted Actions runner. From the repository root on that PC, run:
+The Windows 11 test-machine profile is recorded in docs/test-environment.md and was collected on the actual dual-boot PC, not the hosted Actions runner. To refresh it later, boot into Windows 11 and run:
 
 ~~~powershell
-pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
+pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -OutputPath $env:TEMP\ShotBinder-Windows11-Inventory.md -Force
 ~~~
 
-Review docs/test-environment.md after collection, verify the Windows 11 test-host values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The Windows 10 development workstation profile was captured separately on 2026-12-24. The user confirms that other local drives have ample capacity, so the C: free-space figure is not a project-wide storage constraint. The Windows 11 product-test machine profile remains pending for P0-07. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
+Review the generated values before updating docs/test-environment.md through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. Windows 10 remains documented as a historical dual-boot snapshot with its own system-volume measurement. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12. The P0-07 baseline is recorded; local build, package installation, and interactive launch checks remain separate validation work.
 
 ## Bootstrap status
 
-The repository contains project documentation, CI configuration, development verification scripts, and the root `ShotBinder.sln` solution shell created in P1-01. The P0-05 WinUI prototype is generated in a temporary directory by CI; no product source or test project has been added yet. P1-02 through P1-05 add the projects.
+The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, and the packaged WinUI 3 `src/ShotBinder.App` project. Core, Infrastructure, and test projects are scheduled for P1-03 through P1-05.
 
 ## Solution commands as projects are added (P1-02 through P1-05)
 

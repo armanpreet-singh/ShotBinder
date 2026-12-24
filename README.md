@@ -67,7 +67,7 @@ cd shotbinder
 git switch feature/v1-development
 ~~~
 
-The repository bootstrap is in progress. The root ShotBinder.sln solution shell is now present. P1-02 through P1-05 will add the application, Core, Infrastructure, and test projects; solution-level restore/build/test checks become meaningful as those projects are added.
+The repository bootstrap is in progress. The root `ShotBinder.sln` solution and the packaged `src/ShotBinder.App` WinUI 3 project are now present. P1-03 through P1-05 add Core, Infrastructure, and test projects.
 
 ~~~powershell
 dotnet --info
@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository bootstrap is in progress on feature/v1-development. Windows CI includes a temporary packaged WinUI 3 build probe, and the root solution shell now exists. No product application project, test project, or Windows integration has been implemented yet. Read docs/RESUME_CHECKPOINT.md before continuing work.
+The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell and root solution exist, and the app passes the Windows CI Release build. Core, Infrastructure, automated test projects, product workflows, interactive launch validation, and Windows integration remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.

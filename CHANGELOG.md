@@ -5,7 +5,8 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
-- Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01; application, Core, Infrastructure, and test projects are added in subsequent tasks.
+- Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01.
+- Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest. Its x64 Release build passed CI run 51622075793 with zero warnings and errors.
 - Initial V1 roadmap with all 133 approved task IDs.
 - Repository contribution, architecture, database, setup, testing, performance, Windows integration, and implementation-log documentation.
 - Windows GitHub Actions CI workflow for restore, format verification, Release build, tests, TRX summary, and failure artifacts.
@@ -13,11 +14,11 @@ All notable changes to ShotBinder are documented here.
 
 ### Changed
 - Established ShotBinder as the canonical product name in repository documentation.
-- Recorded Windows 11 x64 as the official V1 product-test baseline; the user's Windows 10 Enterprise 22H2 workstation is for development only.
+- Recorded Windows 11 Home Single Language 25H2 (build 26200.8037) as the V1 product-test baseline on the same physical PC that dual-boots Windows 10 Enterprise 22H2. Windows 11 C: was measured at 335 GiB total / 221.9 GiB free; display/DPI validation remains deferred to P11-12.
 - Added a Windows toolchain preflight to CI before solution discovery.
 - Selected packaged WinUI 3 MSIX deployment for V1; Windows OCR is deferred to P6-06.
 - Added a temporary packaged WinUI 3 prototype build to Windows CI, verified with Windows App SDK 2.7.2 and x64.
-- Added a read-only environment inventory collector and recorded the Windows 10 development workstation separately. The Windows 11 x64 product-test machine profile remains pending for P0-07. Display/DPI validation is deferred to P11-12.
+- Added a read-only environment inventory collector and recorded the 2026-12-24 Windows 10 environment snapshot. The user's current Windows 11 machine profile remains pending for P0-07. Display/DPI validation is deferred to P11-12.
 
 ### Fixed
 
@@ -32,3 +33,8 @@ All notable changes to ShotBinder are documented here.
 - Verified P0-02 on the hosted Windows build environment using the pinned .NET 10 SDK and required Visual Studio workloads.
 - Verified the packaged WinUI 3 prototype in Actions run 51606792928. The probe compiled for win-x64 with zero warnings and zero errors; solution-level build and test steps remain skipped until ShotBinder.sln exists.
 - Recorded the deployment and OCR decision in docs/DECISIONS/0002-deployment-packaging-and-ocr.md.
+
+- P1-01 solution restore, format verification, and Release build passed in Windows Actions run 51619949177. The test step succeeded, but no test project or test result was present yet.
+- P1-02 packaged WinUI app project passed Windows CI restore, formatting verification, and x64 Release build in run 51622075793 (0 warnings, 0 errors). No TRX tests were produced and the app was not interactively launched.
+
+- P0-07 Windows 11 test-machine inventory supplied by the user: Home Single Language 25H2, build 26200.8037, AMD64, Ryzen 3 5425U (4C/8T), 15.4 GiB RAM, C: 335 GiB total / 221.9 GiB free. The collector was executed locally; no local application build or launch is claimed.
