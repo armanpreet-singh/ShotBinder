@@ -161,6 +161,7 @@ Write-Host "  Package identity: $identityName"
 Invoke-DotNet -Arguments @(
     "restore",
     $projectPath,
+    "--runtime", "win-x64",
     "--verbosity", "minimal"
 )
 
@@ -168,6 +169,7 @@ Invoke-DotNet -Arguments @(
     "build",
     $projectPath,
     "--configuration", "Release",
+    "--runtime", "win-x64",
     "--no-restore",
     "-p:Platform=x64",
     "-verbosity:minimal"
