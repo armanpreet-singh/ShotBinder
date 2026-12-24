@@ -172,6 +172,7 @@ Invoke-DotNet -Arguments @(
     "--runtime", "win-x64",
     "--no-restore",
     "-p:Platform=x64",
+    "-p:PublishReadyToRun=false",
     "-verbosity:minimal"
 )
 
