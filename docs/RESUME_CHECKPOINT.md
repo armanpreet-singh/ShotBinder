@@ -41,7 +41,7 @@
 - **Development workstation profile:** User supplied Windows 10 Enterprise 22H2 (build 19045.6456), 64-bit, Ryzen 3 5425U (4C/8T), 15.35 GiB RAM, and C: with 13.59 GiB free. This is for development only. User confirms other local drives have ample free space, so C: capacity is not a project-wide storage constraint.
 - **P0-07 — In progress:** Inventory the separate Windows 11 x64 machine that will be used for product compatibility, launch, and acceptance testing. The OS baseline is confirmed; actual test-host build and hardware inventory remain pending. Display/DPI validation is deferred to P11-12.
 - **Developer's personal PC:** Toolchain verification was completed on the hosted Windows Actions image only. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before beginning the real WinUI app project.
-- **P0-07 preparation:** PR #1 adds the inventory script, template, CI syntax validation, and PR workflow guidance. The collector scope is limited to OS/build, architecture, CPU, RAM, and system-drive capacity. P0-07 remains incomplete until the real developer machine is measured and the PR is reviewed/merged with explicit authorization.
+- **P0-07 preparation:** PR #1 adds the inventory script, separate development-workstation record, CI syntax validation, and PR workflow guidance. The collector scope is limited to OS/build, architecture, CPU, RAM, and system-drive capacity. P0-07 remains incomplete until the actual Windows 11 product-test machine is inventoried and the PR is reviewed/merged with explicit authorization.
 - **P1-01 and later:** Not started. Continue in task ID order after P0-07 is completed.
 
 ## Outstanding issues
