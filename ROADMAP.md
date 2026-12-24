@@ -22,7 +22,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P1-01** — Create the solution — Added `ShotBinder.sln`; Windows CI run 51619949177 passed restore, format verification, and Release build.
 - [x] **P1-02** — Create the WinUI 3 app project — Packaged x64 WinUI app restores and Release-builds in Windows Actions run 51622075793 with 0 warnings and 0 errors. No test project/TRX results or interactive launch yet.
 - [x] **P1-03** — Create the Core project — Added the platform-independent `net10.0` class library with nullable/implicit usings and solution configurations. Windows Actions run 51628500132 passed restore, formatting verification, and Release build (0 warnings, 0 errors). No test project/TRX results exist yet.
-- [ ] **P1-04** — Create the Infrastructure project
+- [ ] **P1-04** — Create the Infrastructure project — Added a Windows-targeted `net10.0-windows10.0.26100.0` class library referencing Core; awaiting Windows CI restore, format, and Release build.
 - [ ] **P1-05** — Create the unit-test project
 - [ ] **P1-06** — Set nullable reference types
 - [ ] **P1-07** — Add the main window
