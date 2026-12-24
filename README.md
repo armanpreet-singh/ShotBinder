@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository and documentation baseline are being established on feature/v1-development. No application code, solution, test project, or Windows integration has been implemented yet. Read docs/RESUME_CHECKPOINT.md before continuing work.
+The repository bootstrap is in progress on feature/v1-development. Windows CI includes a temporary packaged WinUI 3 build probe, but no product application project, solution, test project, or Windows integration has been implemented yet. Read docs/RESUME_CHECKPOINT.md before continuing work.

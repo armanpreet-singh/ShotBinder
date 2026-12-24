@@ -81,7 +81,7 @@ The script installs a pinned Microsoft WinUI template pack for scaffolding, gene
 
 ## Bootstrap status
 
-The repository currently contains documentation and CI configuration only. `ShotBinder.sln` does not exist yet.
+The repository contains project documentation, CI configuration, and development verification scripts. The P0-05 WinUI prototype is generated in a temporary directory by CI; no product source project or `ShotBinder.sln` exists yet.
 
 ## Commands after P1-01 through P1-05
 
