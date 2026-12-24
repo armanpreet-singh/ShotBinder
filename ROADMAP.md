@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** M0 — Environment ready (in progress)  
 **Branch:** feature/v1-development  
-**Completed:** 6 / 133  
+**Completed:** 7 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -15,11 +15,11 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P0-04** — Pin the stable SDK baseline — .NET SDK 10.0.405 / runtime 10.0.16 and Windows App SDK 2.7.2 Stable pinned; servicing baseline recorded.
 - [x] **P0-05** — Decide packaged versus unpackaged deployment — Packaged WinUI 3 MSIX prototype restored and built for win-x64 in Actions run 51606792928; ADR 0002 selects MSIX and defers OCR to P6-06.
 - [x] **P0-06** — Create the task board — All 133 handoff task IDs imported into this tracker.
-- [ ] **P0-07** — Define the first test machine — Windows 11 x64 remains the product test baseline. The user's Windows 10 Enterprise 22H2 development workstation is inventoried separately; the actual Windows 11 test machine's build and hardware profile are still pending. Display/DPI testing is deferred to P11-12.
+- [ ] **P0-07** — Define the first test machine — The user now reports using Windows 11. The active machine's exact edition/build and hardware profile still need to be collected; the 2026-12-24 Windows 10 inventory is retained as a historical snapshot. Display/DPI testing is deferred to P11-12.
 
 ## Phase 1 — Create the application skeleton
 
-- [ ] **P1-01** — Create the solution
+- [x] **P1-01** — Create the solution — Added `ShotBinder.sln`; Windows CI run 51619949177 passed restore, format verification, and Release build.
 - [ ] **P1-02** — Create the WinUI 3 app project
 - [ ] **P1-03** — Create the Core project
 - [ ] **P1-04** — Create the Infrastructure project
@@ -194,6 +194,6 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 - P0-02 requires a Windows development environment with the selected Visual Studio workloads, .NET 10 SDK, and Windows SDK. Repository access cannot verify those local installations.
 - The exact minimum Windows 11 build will be recorded after API compatibility and test-machine validation, before release.
-- P0-05 selected packaged WinUI 3 MSIX deployment. The temporary prototype build passed in Actions run 51606792928; the real ShotBinder.App remains scheduled for P1-02.
+- P0-05 selected packaged WinUI 3 MSIX deployment. The temporary prototype build passed in Actions run 51606792928. P1-02 creates the real packaged `ShotBinder.App` project.
 - Windows OCR is deferred from the V1 baseline to the P6-06 feasibility spike. Do not add OCR dependencies to capture, storage, or export foundations.
-- No application solution or source project exists yet. The CI workflow reports a bootstrap notice and skips solution-dependent checks until ShotBinder.sln is introduced.
+- `ShotBinder.sln` is present and P1-02 adds the first source project. Core, Infrastructure, and test projects remain scheduled for P1-03 through P1-05.

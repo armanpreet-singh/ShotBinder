@@ -5,9 +5,9 @@
 - Product test and acceptance OS baseline: Windows 11 x64.
 - Target architecture: x64.
 - Exact minimum Windows build: to be recorded after Windows App SDK/API compatibility validation and before release.
-- Windows 10 Enterprise 22H2 is the user's development workstation only; it is not the product test environment.
-- Product test host: Windows 11 x64, with exact edition/build and hardware profile pending inventory.
-- Tested product OS versions: none recorded yet.
+- The user now reports that the active machine is running Windows 11. Its exact edition, version, full build, and hardware profile are pending inventory.
+- The Windows 10 Enterprise 22H2 inventory captured on 2026-12-24 is retained as a historical snapshot; whether it describes this same physical machine before an OS change has not been established.
+- Product test baseline: Windows 11 x64. No product launch/acceptance test is recorded yet.
 
 ## Pinned SDK baseline
 
@@ -65,7 +65,7 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
-**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user develops on Windows 10 Enterprise 22H2 and will use a separate Windows 11 x64 machine for product testing. The Windows 10 workstation inventory is recorded separately and does not count as product validation. The Windows 11 test-host inventory remains the P0-07 requirement. Display/DPI validation is deferred to P11-12.
+**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user now reports using Windows 11. Capture its exact edition/build and hardware profile for P0-07 before treating the machine as an inventoried test host. The earlier Windows 10 inventory is a historical snapshot, not current Windows 11 evidence. Display/DPI validation is deferred to P11-12.
 
 ## Deployment and packaging decision (P0-05)
 
@@ -83,17 +83,17 @@ The script installs a pinned Microsoft WinUI template pack for scaffolding, gene
 
 ## Test-machine profile (P0-07)
 
-The P0-07 test-machine profile must come from the actual Windows 11 x64 PC that will be used for product launch and acceptance testing, not the Windows 10 development workstation or hosted Actions runner. From the repository root on that PC, run:
+The P0-07 profile must come from the current Windows 11 x64 machine that will be used for product launch and acceptance testing, not the hosted Actions runner. From the repository root on that PC, run:
 
 ~~~powershell
 pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
 ~~~
 
-Review docs/test-environment.md after collection, verify the Windows 11 test-host values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The Windows 10 development workstation profile was captured separately on 2026-12-24. The user confirms that other local drives have ample capacity, so the C: free-space figure is not a project-wide storage constraint. The Windows 11 product-test machine profile remains pending for P0-07. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
+Review docs/test-environment.md after collection, verify the Windows 11 test-host values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The Windows 10 environment snapshot was captured on 2026-12-24 and is retained as historical data. The user confirms that other local drives have ample capacity, so the old C: free-space figure is not a project-wide storage constraint. Exact Windows 11 system and hardware values remain pending for P0-07. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
 
 ## Bootstrap status
 
-The repository contains project documentation, CI configuration, development verification scripts, and the root `ShotBinder.sln` solution shell created in P1-01. The P0-05 WinUI prototype is generated in a temporary directory by CI; no product source or test project has been added yet. P1-02 through P1-05 add the projects.
+The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, and the packaged WinUI 3 `src/ShotBinder.App` project. Core, Infrastructure, and test projects are scheduled for P1-03 through P1-05.
 
 ## Solution commands as projects are added (P1-02 through P1-05)
 

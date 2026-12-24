@@ -118,10 +118,23 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-24 — P1-01: create the solution
 
+**Task ID completed:** P1-01  
+**PR:** [#2](https://github.com/armanpreet-singh/ShotBinder/pull/2), merged into `feature/v1-development` as `4da2cce3b31633127b25e37d7c49ce0f3af502ed`.
+
+**Changed:** Added the root `ShotBinder.sln` in traditional Visual Studio SLN format with Debug and Release / Any CPU configurations. Project entries are added by their own roadmap tasks.
+
+**Verification:** Windows Actions run [51619949177](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51619949177) passed. The packaged WinUI 3 prototype, solution discovery, `dotnet restore`, `dotnet format --verify-no-changes`, and Release build all succeeded. The `dotnet test` workflow step also exited successfully, but no test project or TRX result existed; therefore no product/unit tests are claimed.
+
+**Local verification:** No local build or app launch result is claimed from this environment.
+
+## 2026-12-24 — P1-02: create the WinUI 3 app project
+
 **Task status:** In progress pending Windows CI validation.
 
-**Changed on task branch:** Added the root `ShotBinder.sln` using the traditional Visual Studio SLN format required by the repository's naming and CI contract. The solution has standard Debug and Release / Any CPU configurations and intentionally contains no project entries yet. P1-02 through P1-05 own creation and addition of the App, Core, Infrastructure, and test projects.
+**Changed on task branch:** Creating `src/ShotBinder.App` as a packaged WinUI 3 desktop project targeting .NET 10 and x64. It uses the pinned Windows App SDK 2.7.2, Windows SDK Build Tools 10.0.26100.9457, and WinApp helper 0.9.0. The app contains only the WinUI startup shell and empty main page; primary navigation and product features remain assigned to later tasks.
 
-**Format choice:** The repository pins .NET SDK 10.0.405. In .NET 10, `dotnet new sln` defaults to SLNX; the explicit `--format sln` option is required for the approved `ShotBinder.sln` path. See Microsoft's .NET 10 compatibility note: https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default.
+**Package identity:** The manifest currently uses the provisional development identity `ShotBinder.App` / `CN=ShotBinder Development`. Signing and production publisher identity remain release-hardening work. No unnecessary capabilities are added beyond `runFullTrust`.
 
-**Verification:** Pending the Windows Actions run for this task branch. This environment does not have the .NET SDK installed locally, so no local restore/build/test result is claimed.
+**Environment note:** The user now reports the active machine is running Windows 11. Exact edition/build and hardware inventory remain pending for P0-07. The Windows 10 inventory captured on 2026-12-24 is kept as a historical snapshot.
+
+**Verification:** Pending the P1-02 Windows Actions run. No local Windows build, package installation, or interactive launch is claimed in this implementation environment.
