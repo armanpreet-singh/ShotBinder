@@ -138,3 +138,14 @@ This log records completed implementation chunks and verification evidence. It i
 **Environment note:** The user now reports the active machine is running Windows 11. Exact edition/build and hardware inventory remain pending for P0-07. The Windows 10 inventory captured on 2026-12-24 is kept as a historical snapshot.
 
 **Verification:** Pending the P1-02 Windows Actions run. No local Windows build, package installation, or interactive launch is claimed in this implementation environment.
+
+
+## 2026-12-24 — P0-07 environment clarification
+
+**User clarification:** Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same physical x64 PC, not separate machines.
+
+**Shared hardware confirmed by the user:** AMD Ryzen 3 5425U with Radeon Graphics; 4 physical cores / 8 logical processors; 15.35 GiB RAM. These values from the 2026-12-24 inventory apply to both OS installations.
+
+**Still pending for P0-07:** Windows 11 display version and full OS build/revision, plus the active Windows 11 system-volume total/free capacity. Do not copy the Windows 10 C: volume measurement to Windows 11 because a dual-boot setup may use a separate partition or volume.
+
+**Documentation correction:** The earlier statement implying a separate Windows 11 test PC was inaccurate. `docs/test-environment.md`, setup guidance, roadmap, and resume checkpoint now describe one dual-boot physical PC. P0-07 remains open until the Windows 11 OS and active system-volume details are verified.

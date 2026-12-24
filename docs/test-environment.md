@@ -1,21 +1,37 @@
 # ShotBinder development and test environments
 
-## Current Windows 11 environment
+## Physical test/development machine
 
-The user reports that the active machine is now running Windows 11 and that it is intended for the Windows 11 x64 V1 product-test baseline. The exact edition, version, full build, CPU, core counts, installed RAM, and system-drive capacity/free space have not yet been collected.
+The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are installed as a dual-boot configuration on the same physical x64 PC. The machine is not two separate hardware systems.
 
-Run the collector from the repository root on this Windows 11 machine. Use a separate output path so the historical record below is not overwritten:
+The Windows 11 Home installation is the official V1 product-test baseline. The user confirmed that the CPU, core counts, and installed RAM are the same in both boot installations. Windows 11's exact display version/full build and its active system-volume capacity/free space have not yet been collected.
+
+| Windows 11 field | Value |
+|---|---|
+| Edition | Windows 11 Home |
+| OS architecture | x64 (same physical PC and hardware profile as the measured x64 installation) |
+| Display version | Pending inventory |
+| Full OS build/revision | Pending inventory |
+| CPU | AMD Ryzen 3 5425U with Radeon Graphics |
+| Physical cores | 4 |
+| Logical processors | 8 |
+| Installed RAM | 15.35 GiB |
+| Active Windows 11 system drive | Pending inventory |
+| System drive total capacity | Pending inventory |
+| System drive free space | Pending inventory |
+
+Run the collector from the repository root while booted into Windows 11. Use a separate output path so the historical Windows 10 measurement is not overwritten:
 
 ~~~powershell
 pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -OutputPath .\docs\windows11-test-machine-inventory.md
 ~~~
 
-Review the generated file, verify the values against Windows Settings, and then copy the measured details into this document through a pull request. The collector omits computer/account names, serial numbers, and network identifiers.
+Review the generated report and verify its values against Windows Settings before copying the measured Windows 11 OS build and system-volume data into this document. The collector omits computer/account names, serial numbers, and network identifiers.
 
-## Historical Windows 10 environment snapshot
+## Historical Windows 10 Enterprise inventory
 
 **Captured:** 2026-12-24 20:32:43 +05:30  
-**Status:** Historical snapshot only. The user has since reported that the active machine runs Windows 11. It has not been established whether this is the same physical machine after an OS upgrade or a different machine.
+**Installation:** Windows 10 Enterprise 22H2 dual-boot installation on the same physical PC.
 
 | Field | Measured value |
 |---|---|
@@ -28,16 +44,16 @@ Review the generated file, verify the values against Windows Settings, and then 
 | Physical cores | 4 |
 | Logical processors | 8 |
 | Installed RAM | 15.35 GiB |
-| System drive | C: |
-| System drive total capacity | 131.27 GiB |
-| System drive free space | 13.59 GiB |
+| Windows 10 system drive | C: |
+| Windows 10 system drive total capacity | 131.27 GiB |
+| Windows 10 system drive free space | 13.59 GiB |
 
-The C: free-space figure describes only that volume at the time of capture. The user confirmed that other local drives had ample free space; do not infer total-machine storage capacity from the C: figure alone.
+The C: capacity/free-space figures above describe the Windows 10 installation's system volume at capture time. Do not assume the Windows 11 installation uses a volume with the same drive letter, partition size, or free space. The user previously confirmed that other local drives had ample free space; the C: measurement is not a whole-machine storage total.
 
 ## Deferred UI environment checks
 
-Display resolution, DPI scaling, and multi-monitor behavior are deferred to P11-12, when the application UI can be exercised on the Windows 11 machine.
+Display resolution, DPI scaling, and multi-monitor behavior are deferred to P11-12, when the application UI can be exercised on Windows 11.
 
 ## Acceptance
 
-P0-07 remains open until the current Windows 11 machine has a verified edition/build and hardware profile recorded. A user statement that the machine is on Windows 11 establishes the OS family only; it does not replace the requested inventory. The historical Windows 10 snapshot is not Windows 11 product validation.
+P0-07 remains open until the current Windows 11 Home version/full build and active system-volume capacity/free space are verified and recorded. CPU, core counts, RAM, and x64 hardware details are recorded from the earlier inventory and confirmed by the user to be the same in both boot installations. The Windows 10 OS build does not substitute for Windows 11 OS-version evidence.

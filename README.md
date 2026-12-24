@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell and root solution exist; Core, Infrastructure, automated test projects, product workflows, and Windows integration remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.
+The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell and root solution exist, and the app passes the Windows CI Release build. Core, Infrastructure, automated test projects, product workflows, interactive launch validation, and Windows integration remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.

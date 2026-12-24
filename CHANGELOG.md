@@ -6,7 +6,7 @@ All notable changes to ShotBinder are documented here.
 
 ### Added
 - Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01.
-- Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest.
+- Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest. Its x64 Release build passed CI run 51622075793 with zero warnings and errors.
 - Initial V1 roadmap with all 133 approved task IDs.
 - Repository contribution, architecture, database, setup, testing, performance, Windows integration, and implementation-log documentation.
 - Windows GitHub Actions CI workflow for restore, format verification, Release build, tests, TRX summary, and failure artifacts.
@@ -14,7 +14,7 @@ All notable changes to ShotBinder are documented here.
 
 ### Changed
 - Established ShotBinder as the canonical product name in repository documentation.
-- Recorded Windows 11 x64 as the official V1 product-test baseline. The user now reports using Windows 11; the exact current machine inventory remains pending. The earlier Windows 10 Enterprise 22H2 inventory is retained as a historical snapshot.
+- Recorded Windows 11 x64 as the official V1 product-test baseline. The user confirmed Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same x64 PC. The existing CPU/RAM inventory applies to both OS installations; Windows 11 full build and system-volume free space remain pending.
 - Added a Windows toolchain preflight to CI before solution discovery.
 - Selected packaged WinUI 3 MSIX deployment for V1; Windows OCR is deferred to P6-06.
 - Added a temporary packaged WinUI 3 prototype build to Windows CI, verified with Windows App SDK 2.7.2 and x64.
@@ -35,3 +35,4 @@ All notable changes to ShotBinder are documented here.
 - Recorded the deployment and OCR decision in docs/DECISIONS/0002-deployment-packaging-and-ocr.md.
 
 - P1-01 solution restore, format verification, and Release build passed in Windows Actions run 51619949177. The test step succeeded, but no test project or test result was present yet.
+- P1-02 packaged WinUI app project passed Windows CI restore, formatting verification, and x64 Release build in run 51622075793 (0 warnings, 0 errors). No TRX tests were produced and the app was not interactively launched.

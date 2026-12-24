@@ -5,9 +5,9 @@
 - Product test and acceptance OS baseline: Windows 11 x64.
 - Target architecture: x64.
 - Exact minimum Windows build: to be recorded after Windows App SDK/API compatibility validation and before release.
-- The user now reports that the active machine is running Windows 11. Its exact edition, version, full build, and hardware profile are pending inventory.
-- The Windows 10 Enterprise 22H2 inventory captured on 2026-12-24 is retained as a historical snapshot; whether it describes this same physical machine before an OS change has not been established.
-- Product test baseline: Windows 11 x64. No product launch/acceptance test is recorded yet.
+- The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same physical x64 PC.
+- The 2026-12-24 hardware inventory applies to both OS installations: AMD Ryzen 3 5425U, 4 physical / 8 logical cores, and 15.35 GiB RAM. The Windows 11 version/full build and its system-volume capacity/free space are still pending.
+- Product test baseline: Windows 11 Home x64. No product launch/acceptance test is recorded yet.
 
 ## Pinned SDK baseline
 
@@ -20,7 +20,7 @@ The versions below were verified against Microsoft's official release pages on 2
 | Windows App SDK | 2.7.2 | Latest Stable channel release at baseline |
 | Architecture | x64 | Initial target |
 
-.NET 10 is an active LTS release with support through 14 November 2028. The SDK version is pinned in root `global.json`; CI uses the same exact SDK. The Windows App SDK package should be referenced as version 2.7.2 when the WinUI app project is created. Do not use Preview or Experimental builds in production projects.
+.NET 10 is an active LTS release with support through 14 November 2028. The SDK version is pinned in root `global.json`; CI uses the same exact SDK. The WinUI app project references Windows App SDK version 2.7.2. Do not use Preview or Experimental builds in production projects.
 
 Official references:
 - [.NET 10 downloads and SDK versions](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
@@ -65,7 +65,7 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
-**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user now reports using Windows 11. Capture its exact edition/build and hardware profile for P0-07 before treating the machine as an inventoried test host. The earlier Windows 10 inventory is a historical snapshot, not current Windows 11 evidence. Display/DPI validation is deferred to P11-12.
+**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user confirmed Windows 10 Enterprise 22H2 and Windows 11 Home are installed as a dual-boot configuration on the same physical x64 PC. The CPU/core/RAM values in the existing inventory apply to both installations. Capture the Windows 11 version/full build and active system-volume capacity/free space for P0-07. Display/DPI validation is deferred to P11-12.
 
 ## Deployment and packaging decision (P0-05)
 
@@ -89,7 +89,7 @@ The P0-07 profile must come from the current Windows 11 x64 machine that will be
 pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
 ~~~
 
-Review docs/test-environment.md after collection, verify the Windows 11 test-host values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The Windows 10 environment snapshot was captured on 2026-12-24 and is retained as historical data. The user confirms that other local drives have ample capacity, so the old C: free-space figure is not a project-wide storage constraint. Exact Windows 11 system and hardware values remain pending for P0-07. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
+Review the generated Windows 11 values, add them to docs/test-environment.md, and commit the completed profile through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The Windows 10 environment snapshot was captured on 2026-12-24 and is retained as historical data. The user confirms that other local drives have ample capacity, so the old C: free-space figure is not a project-wide storage constraint. The Windows 11 version/full build and current system-volume capacity/free space remain pending for P0-07; CPU, cores, RAM, and x64 hardware profile are carried forward from the existing inventory and confirmed by the user to be the same in both boot installations. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
 
 ## Bootstrap status
 
