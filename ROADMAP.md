@@ -15,7 +15,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P0-04** — Pin the stable SDK baseline — .NET SDK 10.0.405 / runtime 10.0.16 and Windows App SDK 2.7.2 Stable pinned; servicing baseline recorded.
 - [x] **P0-05** — Decide packaged versus unpackaged deployment — Packaged WinUI 3 MSIX prototype restored and built for win-x64 in Actions run 51606792928; ADR 0002 selects MSIX and defers OCR to P6-06.
 - [x] **P0-06** — Create the task board — All 133 handoff task IDs imported into this tracker.
-- [ ] **P0-07** — Define the first test machine
+- [ ] **P0-07** — Define the first test machine — Read-only inventory collector and report template prepared in the P0-07 task branch; acceptance awaits actual test-machine collection and manual review.
 
 ## Phase 1 — Create the application skeleton
 

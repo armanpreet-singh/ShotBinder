@@ -27,7 +27,8 @@ Do not restart completed tasks or mark work complete without acceptance evidence
 
 ## Branching and commits
 
-- Development branch: feature/v1-development.
+- Integration branch: feature/v1-development.
+- **All changes must go through a pull request targeting feature/v1-development.** Create a short-lived task branch from the latest integration-branch head, commit the focused task chunk there, and open a PR. Do not commit directly to feature/v1-development or the default branch.
 - Do not develop directly on the default branch.
 - Use focused commits with task IDs, for example:
   - P2-01: add Project domain model
@@ -48,7 +49,7 @@ Do not restart completed tasks or mark work complete without acceptance evidence
 - Keep PRs focused on one task or a tightly coupled task group.
 - Include task IDs, acceptance evidence, test results, and documentation changes.
 - Identify manual Windows validation that CI cannot perform.
-- Do not merge without explicit review/authorization.
+- Do not merge without explicit review/authorization. PRs remain open until the user explicitly authorizes merging.
 
 ## Documentation maintenance
 

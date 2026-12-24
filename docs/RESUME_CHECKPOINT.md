@@ -9,8 +9,8 @@
 
 - **Last completed task ID:** P0-05 — Decide packaged versus unpackaged deployment.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first test machine.
-- **Next task by backlog order:** P0-07 — record the actual test machine's Windows build, CPU, RAM, display scaling, and free disk space in `docs/test-environment.md`.
+- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first test machine (in progress on `feature/p0-07-test-machine-inventory`).
+- **Next task by backlog order:** P0-07 — run the collector on the actual Windows test machine, verify display scaling, and complete `docs/test-environment.md`.
 - **Roadmap progress:** 6 of 133 tasks checked (P0-01, P0-02, P0-03, P0-04, P0-05, P0-06). See `ROADMAP.md`.
 
 ## Latest commits
@@ -33,6 +33,7 @@
 
 - **P0-07 — Next:** Record the actual first test machine's Windows build, CPU, RAM, display scaling, and free disk space in `docs/test-environment.md`. Do not substitute the hosted Actions runner for the developer's machine.
 - **Developer's personal PC:** Toolchain verification was completed on the hosted Windows Actions image only. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before beginning the real WinUI app project.
+- **P0-07 preparation:** The task branch adds the inventory script, template, CI syntax validation, and PR workflow guidance. P0-07 remains incomplete until the real developer machine is measured.
 - **P1-01 and later:** Not started. Continue in task ID order after P0-07 is completed.
 
 ## Outstanding issues
@@ -61,8 +62,9 @@
 
 1. Read this file first.
 2. Verify the branch head, `ROADMAP.md`, implementation log, source tree, task tracker, commit history, and latest Actions run.
-3. Proceed to P0-07 and capture the actual test-machine profile. Do not claim local Windows build or launch success based on CI.
-4. After every completed implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
+3. Continue P0-07 through its task branch and pull request. Capture the actual test-machine profile locally; do not claim local Windows build or launch success based on CI.
+4. All repository changes must be submitted through pull requests targeting `feature/v1-development`; do not commit directly to the integration branch, and do not merge without explicit authorization.
+5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
 ## P0-02 verification details
 

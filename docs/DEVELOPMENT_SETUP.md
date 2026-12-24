@@ -79,6 +79,16 @@ pwsh -NoProfile -File .\scripts\Verify-PackagedWinUIPrototype.ps1
 
 The script installs a pinned Microsoft WinUI template pack for scaffolding, generates a temporary packaged project outside the repository, verifies the manifest identity and package versions, restores for win-x64, and builds Release. The template pack is a tooling-only dependency and is not shipped with ShotBinder. The CI probe builds the app but does not install or interactively launch it. The real ShotBinder.App project and local launch validation remain part of P1-02.
 
+## Test-machine profile (P0-07)
+
+The first test-machine profile must come from the actual Windows PC that will be used to build and launch ShotBinder, not the hosted Actions runner. From the repository root on that PC, run:
+
+~~~powershell
+pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
+~~~
+
+Review docs/test-environment.md after collection. Confirm every monitor's effective scaling against Settings → System → Display → Scale, then commit the verified report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. P0-07 remains open until the actual report has been reviewed and completed.
+
 ## Bootstrap status
 
 The repository contains project documentation, CI configuration, and development verification scripts. The P0-05 WinUI prototype is generated in a temporary directory by CI; no product source project or `ShotBinder.sln` exists yet.
