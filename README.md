@@ -67,7 +67,7 @@ cd shotbinder
 git switch feature/v1-development
 ~~~
 
-The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, platform-independent `src/ShotBinder.Core` class library, Windows-targeted `src/ShotBinder.Infrastructure` class library, and `tests/ShotBinder.Core.Tests` unit-test project are present. Infrastructure references Core, never the reverse. Core tests validate the platform-neutral assembly boundary.
+The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, platform-independent `src/ShotBinder.Core` class library, Windows-targeted `src/ShotBinder.Infrastructure` class library, and `tests/ShotBinder.Core.Tests` unit-test project are present. Infrastructure references Core, never the reverse. Core tests validate the platform-neutral assembly boundary. Repository-wide nullable reference types are enabled through the root `Directory.Build.props` file.
 
 ~~~powershell
 dotnet --info
@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell, platform-independent Core library, Windows-targeted Infrastructure project, and Core unit-test project are present. P1-04 passed Windows Actions run 51629860406 and merged in PR #5. P1-05 added two Core architecture tests, both passing in Windows Actions run 51631976419. PR #6 merged into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3`. Product workflows, interactive launch validation, and concrete Windows adapters remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.
+The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell, platform-independent Core library, Windows-targeted Infrastructure project, and Core unit-test project are present. P1-04 passed Windows Actions run 51629860406 and merged in PR #5. P1-05 added two Core architecture tests, both passing in Windows Actions run 51631976419. PR #6 merged at `d287fd490269de2280f592ddf239969d654c90c3`, and documentation closeout PR #7 merged at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`. P1-06 centralizes nullable reference types in root build properties and is pending CI validation. Product workflows, interactive launch validation, and concrete Windows adapters remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.

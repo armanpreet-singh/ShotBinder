@@ -4,6 +4,5 @@
     <RootNamespace>ShotBinder.Core</RootNamespace>
     <AssemblyName>ShotBinder.Core</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
   </PropertyGroup>
 </Project>

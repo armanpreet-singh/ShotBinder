@@ -238,3 +238,18 @@ This log records completed implementation chunks and verification evidence. It i
 **Correction:** Switch to the official `xunit.v3.mtp-off` 4.0.4 package variant, retaining `xunit.runner.visualstudio` and `Microsoft.NET.Test.Sdk`. This explicitly disables MTP for the test project while preserving xUnit.net v3 and the solution's current VSTest/TRX workflow. Strengthen the CI summary so missing TRX output or zero discovered tests fails instead of producing a false-green summary.
 
 **Verification:** Corrected on the P1-05 task branch. Windows Actions run [51631976419](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631976419) passed with 2 discovered tests, 2 passed, 0 failed, 0 skipped, and successful TRX summary validation. No local build or test run is claimed.
+
+
+## 2026-12-24 — P1-06: set nullable reference types
+
+**Task status:** Implementation added on `feature/p1-06-set-nullable-reference-types`; Windows CI restore, format verification, Release build, and test verification are pending.
+
+**Changed:**
+- Added root `Directory.Build.props` with `<Nullable>enable</Nullable>` in the shared property group. This setting is inherited by all SDK-style projects below the repository root.
+- Removed duplicate project-level `Nullable` declarations from `ShotBinder.App`, `ShotBinder.Core`, `ShotBinder.Infrastructure`, and `ShotBinder.Core.Tests`. Nullable analysis is now governed by one repository-wide setting rather than four repeated declarations.
+- Left target frameworks, implicit usings, package references, and other compiler/build properties unchanged.
+- Updated README, architecture, development setup, roadmap, changelog, and this checkpoint.
+
+**Verification:** No local build is claimed. Windows CI must confirm restore, formatting, Release build, and the two existing Core architecture tests under the inherited nullable setting before P1-06 is marked complete.
+
+**Next:** P1-07 — Add the main window after this PR is merged into `feature/v1-development`.
