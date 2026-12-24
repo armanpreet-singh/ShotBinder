@@ -32,6 +32,10 @@ jobs:
           # Enable NuGet caching once package lock files are committed with the solution.
           cache: false
 
+      - name: Verify Windows development toolchain
+        shell: pwsh
+        run: ./scripts/Verify-DevelopmentEnvironment.ps1
+
       - name: Locate solution
         id: solution
         shell: pwsh

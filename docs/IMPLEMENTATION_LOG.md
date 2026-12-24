@@ -37,3 +37,15 @@ This log records completed implementation chunks and verification evidence. It i
 **Correction:** Disable NuGet caching while the repository has no solution or package lock files. Re-enable it once lock files exist; this avoids a false-green or false-failure setup step while preserving deterministic SDK setup.
 
 **Verification:** A new Windows Actions run was triggered by this correction. Its final status is recorded in the resume checkpoint.
+
+
+## 2026-12-24 — P0-02: add repeatable Windows toolchain verification
+
+**Task status:** In progress pending CI execution; not yet marked complete.  
+**Changed:** Added `scripts/Verify-DevelopmentEnvironment.ps1` and a CI preflight that checks the exact SDK selected by `global.json`, Visual Studio .NET desktop and WinUI workloads, and a Windows SDK. Documented both workload IDs and how to run the verifier locally.
+
+**Why:** The previous CI setup step proved that .NET SDK 10.0.405 could be installed, but it did not prove the required Visual Studio workloads or a Windows SDK were present. The new preflight makes those conditions explicit.
+
+**Scope:** The hosted runner is a verified build environment candidate, not a claim about the developer's personal PC. P0-07 still requires a real test-machine profile. The verifier is read-only and does not install or modify tooling.
+
+**Verification:** Awaiting the first CI run containing the toolchain preflight.

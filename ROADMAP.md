@@ -10,7 +10,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 ## Phase 0 — Confirm decisions and prepare the environment
 
 - [x] **P0-01** — Confirm the Windows support floor — Windows 11 x64 baseline recorded; exact minimum build remains a pre-release validation item.
-- [ ] **P0-02** — Install the development toolchain — Blocked: requires verification on the Windows development machine.
+- [ ] **P0-02** — Install the development toolchain — Read-only verifier and Windows CI preflight added; acceptance awaits a successful toolchain verification run.
 - [x] **P0-03** — Create the source repository — Repository and development branch preserved; README and .gitignore established.
 - [x] **P0-04** — Pin the stable SDK baseline — .NET SDK 10.0.405 / runtime 10.0.16 and Windows App SDK 2.7.2 Stable pinned; servicing baseline recorded.
 - [ ] **P0-05** — Decide packaged versus unpackaged deployment
