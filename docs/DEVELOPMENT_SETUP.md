@@ -1,11 +1,13 @@
 # Development setup
 
-## Supported development baseline
+## Product test baseline
 
-- OS baseline: Windows 11 x64.
+- Product test and acceptance OS baseline: Windows 11 x64.
 - Target architecture: x64.
 - Exact minimum Windows build: to be recorded after Windows App SDK/API compatibility validation and before release.
-- Tested Windows versions: none recorded yet.
+- Windows 10 Enterprise 22H2 is the user's development workstation only; it is not the product test environment.
+- Product test host: Windows 11 x64, with exact edition/build and hardware profile pending inventory.
+- Tested product OS versions: none recorded yet.
 
 ## Pinned SDK baseline
 
@@ -63,7 +65,7 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
-**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. P0-07 remains separate and requires the actual test machine's OS build, CPU, RAM, display scaling, and free disk space.
+**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. The user develops on Windows 10 Enterprise 22H2 and will use a separate Windows 11 x64 machine for product testing. The Windows 10 workstation inventory is recorded separately and does not count as product validation. The Windows 11 test-host inventory remains the P0-07 requirement. Display/DPI validation is deferred to P11-12.
 
 ## Deployment and packaging decision (P0-05)
 
@@ -78,6 +80,16 @@ pwsh -NoProfile -File .\scripts\Verify-PackagedWinUIPrototype.ps1
 ~~~
 
 The script installs a pinned Microsoft WinUI template pack for scaffolding, generates a temporary packaged project outside the repository, verifies the manifest identity and package versions, restores for win-x64, and builds Release. The template pack is a tooling-only dependency and is not shipped with ShotBinder. The CI probe builds the app but does not install or interactively launch it. The real ShotBinder.App project and local launch validation remain part of P1-02.
+
+## Test-machine profile (P0-07)
+
+The P0-07 test-machine profile must come from the actual Windows 11 x64 PC that will be used for product launch and acceptance testing, not the Windows 10 development workstation or hosted Actions runner. From the repository root on that PC, run:
+
+~~~powershell
+pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
+~~~
+
+Review docs/test-environment.md after collection, verify the Windows 11 test-host values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. The Windows 10 development workstation profile was captured separately on 2026-12-24. The user confirms that other local drives have ample capacity, so the C: free-space figure is not a project-wide storage constraint. The Windows 11 product-test machine profile remains pending for P0-07. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12.
 
 ## Bootstrap status
 

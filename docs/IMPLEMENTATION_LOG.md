@@ -87,3 +87,30 @@ This log records completed implementation chunks and verification evidence. It i
 **Limitations:** The probe is a temporary blank app, not the product UI. It was built but not installed or interactively launched in headless CI. The repository still has no `ShotBinder.sln`, so solution restore, formatting, Release build, and test steps were skipped by design. The hosted runner does not establish the state or display profile of the developer's personal test machine. P0-07 remains open.
 
 **CI corrections:** The initial attempts surfaced and corrected three independent probe issues: separate Windows SDK Build Tools from the WinApp helper package, restore with the `win-x64` runtime identifier, and disable ReadyToRun optimization for the compile-only probe. The final run passed.
+
+## 2026-12-24 — P0-07 preparation: test-machine inventory collector
+
+**Task status:** In progress; P0-07 is not complete.
+
+**Changed in task branch:** Added scripts/Collect-TestEnvironment.ps1 and docs/test-environment.md. The read-only collector records the Windows edition/version/full build, CPU model and core counts, installed RAM, per-monitor resolution and effective scaling, and system-drive capacity/free space. It intentionally omits the computer name, account name, serial numbers, and network identifiers. It refuses to overwrite an existing report unless -Force is supplied.
+
+**Verification planned:** Windows CI parses the PowerShell source without executing it or recording the hosted runner as the test machine. The actual test-machine script execution and manual display-scale comparison must happen on the developer's Windows PC.
+
+**Acceptance remains open:** No actual developer-machine inventory was available in this session. Do not mark P0-07 complete until docs/test-environment.md contains verified values from that machine and the manual checklist is complete.
+
+**Workflow change:** Updated CONTRIBUTING.md to require task branches and pull requests targeting feature/v1-development. Direct commits to the integration branch are no longer the workflow; PRs stay open until explicit merge authorization.
+
+## 2026-12-24 — P0-07: define the first test machine
+
+**Task status:** In progress. The Windows 10 development-workstation inventory is recorded, but it is not the Windows 11 product-test machine required by P0-07.  
+**Development profile source:** User-run PowerShell inventory output supplied in this conversation, captured 2026-12-24 20:32:43 +05:30.
+
+**Recorded values:** Windows 10 Enterprise 22H2, build 19045.6456, 64-bit; AMD Ryzen 3 5425U with Radeon Graphics, 4 physical cores / 8 logical processors; 15.35 GiB RAM; C: drive 131.27 GiB total / 13.59 GiB free. See docs/test-environment.md.
+
+**Environment separation:** The user clarified that Windows 10 Enterprise 22H2 is used only as the development workstation. Product compatibility, launch, and acceptance testing will use a separate Windows 11 x64 machine. The Windows 11 test host's actual build and hardware profile have not yet been supplied, so P0-07 remains open. The user also confirmed that other local drives have ample free space; the 13.59 GiB C: free-space figure is only a per-volume measurement and is not a project-wide storage constraint.
+
+**External lifecycle check:** Microsoft's Windows 10 Enterprise lifecycle page lists the general 22H2 retirement date as 2025-10-14. An Enterprise ESU enrollment or applicable LTSC entitlement was not established by the inventory. Microsoft's Windows App SDK support table separately lists Windows 10 22H2 among supported client releases. The product's previously agreed Windows 11 baseline is unchanged.
+
+**Verification:** User supplied the complete PowerShell inventory output. Updated the profile, roadmap, setup instructions, implementation log, and resume checkpoint. The refined P0-07 PR CI run [51610082107](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51610082107) passed: PowerShell syntax validation, Windows toolchain check, and packaged WinUI prototype build. Solution-level checks were skipped because ShotBinder.sln does not exist yet.
+
+**Next:** Finish P0-07 by inventorying the actual Windows 11 product-test machine. P1-01 follows once P0-07 is complete and PR #1 is integrated into feature/v1-development; do not merge without explicit user authorization.

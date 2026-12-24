@@ -36,6 +36,22 @@ jobs:
         shell: pwsh
         run: ./scripts/Verify-DevelopmentEnvironment.ps1
 
+      - name: Validate test-machine collector PowerShell syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "scripts/Collect-TestEnvironment.ps1"),
+            [ref]$tokens,
+            [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count -gt 0) {
+            $parseErrors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+          Write-Host "Test-machine collector PowerShell syntax passed."
+
       - name: Build packaged WinUI 3 deployment probe
         shell: pwsh
         timeout-minutes: 20
