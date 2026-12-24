@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: \${{ github.workflow }}-\${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -59,14 +59,14 @@ jobs:
         if: steps.solution.outputs.exists == 'true'
         shell: pwsh
         run: |
-          dotnet restore "\${{ steps.solution.outputs.path }}"
+          dotnet restore "${{ steps.solution.outputs.path }}"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Verify formatting
         if: steps.solution.outputs.exists == 'true'
         shell: pwsh
         run: |
-          dotnet format "\${{ steps.solution.outputs.path }}" --verify-no-changes --no-restore
+          dotnet format "${{ steps.solution.outputs.path }}" --verify-no-changes --no-restore
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Release
@@ -74,7 +74,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          dotnet build "\${{ steps.solution.outputs.path }}" --configuration Release --no-restore "-bl:artifacts/ShotBinder.Build.binlog" 2>&1 | Tee-Object -FilePath artifacts/ShotBinder.Build.log
+          dotnet build "${{ steps.solution.outputs.path }}" --configuration Release --no-restore "-bl:artifacts/ShotBinder.Build.binlog" 2>&1 | Tee-Object -FilePath artifacts/ShotBinder.Build.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run tests
@@ -82,7 +82,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force TestResults | Out-Null
-          dotnet test "\${{ steps.solution.outputs.path }}" --configuration Release --no-build --no-restore --logger "trx;LogFileName=ShotBinder.trx" --results-directory TestResults
+          dotnet test "${{ steps.solution.outputs.path }}" --configuration Release --no-build --no-restore --logger "trx;LogFileName=ShotBinder.trx" --results-directory TestResults
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Publish test summary
