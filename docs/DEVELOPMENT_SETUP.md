@@ -93,7 +93,7 @@ Review the generated values before updating docs/test-environment.md through a p
 
 ## Bootstrap status
 
-The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, the packaged WinUI 3 `src/ShotBinder.App` project, platform-independent `src/ShotBinder.Core`, Windows-targeted `src/ShotBinder.Infrastructure`, and `tests/ShotBinder.Core.Tests`. Infrastructure references Core; Core.Tests references Core only. P1-04 passed restore, formatting, and Release build in Windows Actions run 51629860406. P1-05 is implemented on its task branch and awaits CI validation.
+The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, the packaged WinUI 3 `src/ShotBinder.App` project, platform-independent `src/ShotBinder.Core`, Windows-targeted `src/ShotBinder.Infrastructure`, and `tests/ShotBinder.Core.Tests`. Infrastructure references Core; Core.Tests references Core only. P1-04 passed restore, formatting, and Release build in Windows Actions run 51629860406. P1-05 passed restore, formatting, Release build, and both Core architecture tests in Windows Actions run 51631976419 (2 passed, 0 failed). PR #6 merged into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3`.
 
 
 
