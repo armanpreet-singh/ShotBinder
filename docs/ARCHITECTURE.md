@@ -48,3 +48,8 @@ Use ShotBinder.* namespaces. Core must not reference WinUI. Infrastructure may i
 Original capture files are immutable after commit. Processing writes derived files under Derived/. Normal V1 workflows must not require network access, and clipboard contents are not collected outside an explicitly active capture session.
 
 Implementation status: architecture approved by the V1 handoff; source projects have not yet been created.
+
+
+## Deployment baseline
+
+V1 uses packaged WinUI 3 with single-project MSIX packaging. Windows OCR is deferred from the V1 baseline to the P6-06 feasibility spike; no core capture or storage component may depend on OCR. See `docs/DECISIONS/0002-deployment-packaging-and-ocr.md`.

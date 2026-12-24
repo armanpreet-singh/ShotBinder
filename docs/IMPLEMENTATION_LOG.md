@@ -71,3 +71,19 @@ This log records completed implementation chunks and verification evidence. It i
 **Build/test status:** No solution exists yet. Restore, formatting, Release build, and test steps were skipped by design. This run verifies the toolchain only, not ShotBinder application compilation or runtime behavior.
 
 **Next:** P0-05 — prototype WinUI 3 packaging and decide the V1 OCR consequence. P0-07 remains outstanding and requires a documented test-machine hardware/display profile.
+
+
+## 2026-12-24 — P0-05: choose MSIX packaging and defer Windows OCR
+
+**Task ID completed:** P0-05  
+**Decision:** Use a packaged WinUI 3 desktop application with single-project MSIX packaging for V1. Defer Windows OCR from the V1 baseline to the P6-06 feasibility spike. Consider P6-07 only if the local OCR spike passes and the capability is explicitly approved. Capture, storage, organization, comparison, compression, and export remain independent of OCR. See `docs/DECISIONS/0002-deployment-packaging-and-ocr.md`.
+
+**Prototype:** Added `scripts/Verify-PackagedWinUIPrototype.ps1` and a Windows CI step. The script uses Microsoft's pinned WinUI C# template pack `0.0.8-alpha` only as a scaffolding tool, generates a temporary packaged blank app outside the repository, verifies the generated `.csproj`, Windows App SDK package, Windows SDK Build Tools package, WinApp helper package, and MSIX manifest identity, then restores and compiles for `win-x64`.
+
+**Pinned prototype inputs:** .NET SDK 10.0.405; .NET target `net10.0-windows10.0.26100.0`; Windows App SDK 2.7.2; Windows SDK Build Tools 10.0.26100.9457; WinApp helper 0.9.0. The template pack is not a ShotBinder runtime dependency.
+
+**Verification:** GitHub Actions run [51606792928](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51606792928) completed successfully on the Windows runner. The packaged prototype build reported zero warnings and zero errors. The generated package identity was present in `Package.appxmanifest`.
+
+**Limitations:** The probe is a temporary blank app, not the product UI. It was built but not installed or interactively launched in headless CI. The repository still has no `ShotBinder.sln`, so solution restore, formatting, Release build, and test steps were skipped by design. The hosted runner does not establish the state or display profile of the developer's personal test machine. P0-07 remains open.
+
+**CI corrections:** The initial attempts surfaced and corrected three independent probe issues: separate Windows SDK Build Tools from the WinApp helper package, restore with the `win-x64` runtime identifier, and disable ReadyToRun optimization for the compile-only probe. The final run passed.

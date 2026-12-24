@@ -32,7 +32,7 @@ Cloud sync, collaboration, mobile apps, accounts/billing, a general-purpose imag
 - xUnit or MSTest, to be selected during project bootstrap
 - GitHub Actions on Windows runners
 
-Pinned bootstrap baseline (24 December 2026): .NET SDK 10.0.405 with the .NET 10.0.16 LTS servicing runtime, and Windows App SDK 2.7.2 Stable. See global.json and docs/DEVELOPMENT_SETUP.md. Preview and Experimental packages are not permitted in release builds.
+Pinned bootstrap baseline (24 December 2026): .NET SDK 10.0.405 with the .NET 10.0.16 LTS servicing runtime, and Windows App SDK 2.7.2 Stable. V1 uses packaged WinUI 3 MSIX deployment; Windows OCR is deferred to the P6-06 feasibility spike. See global.json, docs/DEVELOPMENT_SETUP.md, and ADR 0002. Preview and Experimental runtime packages are not permitted in release builds.
 
 ## System requirements
 
@@ -52,7 +52,7 @@ Use a Windows development machine with:
 - A supported Visual Studio installation with the .NET desktop and Windows app development workloads.
 - The .NET 10 SDK.
 - A Windows SDK compatible with the selected stable Windows App SDK.
-- MSIX tooling if packaged deployment is selected in P0-05.
+- Visual Studio MSIX packaging tools and a Windows SDK with MSIX packaging components.
 - Git.
 
 The exact toolchain and test-machine profile are tracked in ROADMAP.md and will be recorded in docs/DEVELOPMENT_SETUP.md.
@@ -85,6 +85,7 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 - Architecture: docs/ARCHITECTURE.md
 - Database schema: docs/DATABASE_SCHEMA.md
 - Development setup: docs/DEVELOPMENT_SETUP.md
+- Deployment decision: docs/DECISIONS/0002-deployment-packaging-and-ocr.md
 - SDK pin: global.json
 - Testing strategy: docs/TESTING.md
 - Performance requirements: docs/PERFORMANCE.md

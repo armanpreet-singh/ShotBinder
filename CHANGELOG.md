@@ -14,6 +14,8 @@ All notable changes to ShotBinder are documented here.
 - Established ShotBinder as the canonical product name in repository documentation.
 - Recorded Windows 11 x64 as the initial development baseline.
 - Added a Windows toolchain preflight to CI before solution discovery.
+- Selected packaged WinUI 3 MSIX deployment for V1; Windows OCR is deferred to P6-06.
+- Added a temporary packaged WinUI 3 prototype build to Windows CI, verified with Windows App SDK 2.7.2 and x64.
 
 ### Fixed
 
@@ -26,3 +28,5 @@ All notable changes to ShotBinder are documented here.
 - Added .NET/Visual Studio build-output and Windows packaging exclusions to `.gitignore`.
 
 - Verified P0-02 on the hosted Windows build environment using the pinned .NET 10 SDK and required Visual Studio workloads.
+- Verified the packaged WinUI 3 prototype in Actions run 51606792928. The probe compiled for win-x64 with zero warnings and zero errors; solution-level build and test steps remain skipped until ShotBinder.sln exists.
+- Recorded the deployment and OCR decision in docs/DECISIONS/0002-deployment-packaging-and-ocr.md.

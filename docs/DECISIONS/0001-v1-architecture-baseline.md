@@ -21,7 +21,7 @@ ShotBinder V1 is a lightweight local-first Windows screenshot workflow. It must 
 
 ## Consequences
 
-The application avoids an embedded browser runtime as its desktop shell, polling loops, and unnecessary background services. Platform-independent logic can be tested separately from Windows desktop integration. Packaging and OCR remain a separate feasibility decision in P0-05.
+The application avoids an embedded browser runtime as its desktop shell, polling loops, and unnecessary background services. Platform-independent logic can be tested separately from Windows desktop integration. The deployment packaging and V1 OCR decision is recorded in ADR 0002.
 
 
 ## Toolchain pin (2026-12-24)

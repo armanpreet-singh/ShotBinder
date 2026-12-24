@@ -7,49 +7,51 @@
 
 ## Progress snapshot
 
-- **Last completed task ID:** P0-02 — Install the development toolchain.
+- **Last completed task ID:** P0-05 — Decide packaged versus unpackaged deployment.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Next incomplete, dependency-ready task ID:** P0-05 — Decide packaged versus unpackaged deployment.
-- **Next task by backlog order:** P0-05 — prototype the WinUI 3 app in the preferred MSIX mode and record the OCR decision.
-- **Roadmap progress:** 5 of 133 tasks checked (P0-01, P0-02, P0-03, P0-04, P0-06). See `ROADMAP.md` for all task IDs and acceptance notes.
+- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first test machine.
+- **Next task by backlog order:** P0-07 — record the actual test machine's Windows build, CPU, RAM, display scaling, and free disk space in `docs/test-environment.md`.
+- **Roadmap progress:** 6 of 133 tasks checked (P0-01, P0-02, P0-03, P0-04, P0-05, P0-06). See `ROADMAP.md`.
 
 ## Latest commits
 
-- **Latest completed task implementation commit:** `10b3dec312ef75c57466645458144b69c56f3d1b` — `fix(devtools): correct PowerShell SDK status output`; this fixes the P0-02 verifier and is the commit validated by Actions run 51604470102.
-- **P0-02 implementation introduced in:** `e847e42952fd83c4dc754934041e0f9caabbb223` — `P0-02: add Windows development toolchain verification`.
-- **Previous checkpoint baseline:** `0dcceeb8581aaee4b815fad48cdb139e7844ceb9`.
-- The existing `main` branch and its initial commit were preserved. Development work is on `feature/v1-development`.
+- **Latest P0-05 implementation/fix commit:** `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed` — `fix(build): disable ReadyToRun in packaged CI probe`.
+- **P0-05 prototype script introduced in:** `f4f0024a533f12c266adbca1c84d0f63d3dda9a5` — `P0-05: add packaged WinUI prototype verification`.
+- Intermediate corrections fixed workflow expression escaping, separated Windows SDK Build Tools from the WinApp helper dependency, and added the `win-x64` runtime restore.
+- **Checkpoint baseline before P0-05:** `827fabcde17a375e7f66b60fc4068d6887363898`.
+- The existing `main` branch and its initial commit were preserved. Development work remains on `feature/v1-development`.
 
 ## Build and test status
 
-- **Local build:** Not run. There is no `ShotBinder.sln` or application project yet.
-- **Local tests:** Not run. There is no test project yet.
-- **Latest GitHub Actions run:** <https://github.com/armanpreet-singh/ShotBinder/actions/runs/51603172199> — run `51603172199`, commit `1d5034c`, **completed successfully**.
-- In that Actions run, checkout, .NET SDK setup, solution discovery, test-summary publication, and job cleanup succeeded. Restore, format verification, Release build, and tests were correctly skipped because `ShotBinder.sln` does not exist. They are **not reported as passing**.
-- Two earlier CI runs failed because setup-dotnet caching expected `**/*.csproj` before project files existed. The workflow now disables NuGet caching during bootstrap; re-enable it when package lock files are committed.
-- CI triggers on pushes to `feature/v1-development`, pull requests, and manual dispatch. Documentation-only pushes are excluded from push-triggered builds so a checkpoint update does not immediately stale its own CI status.
+- **P0-05 packaged prototype:** Passed in Windows GitHub Actions run [51606792928](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51606792928), commit `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed`.
+- The temporary WinUI 3 app was generated in packaged mode, its MSIX manifest identity was verified, dependencies were restored for `win-x64`, and Release compilation completed with zero warnings and zero errors.
+- The temporary prototype was built, not installed or interactively launched. The real `ShotBinder.App` and interactive launch check remain part of P1-02.
+- **Root solution build/tests:** Not run. `ShotBinder.sln` does not exist. In run 51606792928, solution restore, format verification, root Release build, and tests were skipped by design. They are not reported as passing.
+- **Local developer machine:** Not inspected. The CI runner's hardware/display configuration does not substitute for the actual test machine profile.
 
 ## In-progress and blocked work
 
-- **P0-05 — Next:** Prototype the WinUI 3 app in the selected packaging mode and record the OCR consequence. Keep the task open until the prototype is built/launched and the one-page ADR is committed.
-- **P0-07 — Outstanding:** Record the actual first test machine's Windows build, CPU, RAM, display scaling, and free disk space in `docs/test-environment.md`.
-- **Developer's personal PC:** Not inspected from this session. The P0-02 acceptance check is complete on the hosted Windows development/build environment; run `scripts/Verify-DevelopmentEnvironment.ps1` locally before WinUI work.
-- **P1-01 and later:** Not started. Follow the P0-05 packaging decision before creating the solution and app project.
+- **P0-07 — Next:** Record the actual first test machine's Windows build, CPU, RAM, display scaling, and free disk space in `docs/test-environment.md`. Do not substitute the hosted Actions runner for the developer's machine.
+- **Developer's personal PC:** Toolchain verification was completed on the hosted Windows Actions image only. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before beginning the real WinUI app project.
+- **P1-01 and later:** Not started. Continue in task ID order after P0-07 is completed.
 
 ## Outstanding issues
 
 1. The GitHub repository metadata still reports the registered repository name as `ShotBinder` (capital S and B). The connected GitHub actions available in this session do not expose a repository-rename operation. The README clone URL uses the requested lowercase `shotbinder` path; GitHub resolves repository URL casing, but the displayed repository name has not been changed.
-2. The exact minimum supported Windows 11 build remains to be recorded after Windows App SDK/API compatibility validation and before release.
+2. The exact minimum supported Windows 11 build remains to be recorded after API compatibility and test-machine validation, before release.
 3. There is no separate GitHub Issues/Projects board. `ROADMAP.md` currently serves as the authoritative actionable checklist and contains all 133 task IDs.
 4. CI dependency caching is intentionally disabled until project/package lock files exist.
+5. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
 
 ## Implementation decisions to preserve
 
 - Canonical product, solution, application, namespace, and executable naming: `ShotBinder`, `ShotBinder.sln`, `ShotBinder.App`, `ShotBinder.*`, and `ShotBinder.exe`. Use `shotbinder` for the lowercase repository path where a URL/slug is required.
 - Development branch: `feature/v1-development`; do not develop directly on `main`.
-- .NET SDK pin: `10.0.405` in root `global.json`; .NET 10 runtime servicing baseline: `10.0.16` (LTS). P0-02 is verified on the hosted Windows Actions image.
+- .NET SDK pin: `10.0.405` in root `global.json`; .NET 10 runtime servicing baseline: `10.0.16` (LTS).
 - Windows App SDK baseline: `2.7.2` Stable. Apply this exact package version in the WinUI project when P1-02 creates it. Recheck stable servicing versions before release; do not use Preview or Experimental packages in production.
 - Windows 11 x64 is the initial development/test baseline; no older Windows support is claimed until tested.
+- **Deployment:** packaged WinUI 3 desktop app with single-project MSIX. See `docs/DECISIONS/0002-deployment-packaging-and-ocr.md`.
+- **OCR:** excluded from the V1 baseline and deferred to P6-06 feasibility. P6-07 is conditional on a passing spike and explicit approval. Core capture/storage/export must not depend on OCR.
 - Keep V1 local-first and single-process. Core stays independent of WinUI; Windows-specific integrations belong behind Infrastructure interfaces.
 - Clipboard capture is event-driven and active only while a session is Capturing. Do not register or override `Win+Shift+S`, enumerate Clipboard History, or collect clipboard content while capture is inactive.
 - Preserve original captures. Processed images are written under `Derived/`; use bounded queues/caches and lazy full-resolution loading.
@@ -59,9 +61,8 @@
 
 1. Read this file first.
 2. Verify the branch head, `ROADMAP.md`, implementation log, source tree, task tracker, commit history, and latest Actions run.
-3. Proceed to P0-05; collect the actual test-machine profile for P0-07.
+3. Proceed to P0-07 and capture the actual test-machine profile. Do not claim local Windows build or launch success based on CI.
 4. After every completed implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
-
 
 ## P0-02 verification details
 
@@ -71,4 +72,16 @@
 - .NET SDK: 10.0.405; runtime: 10.0.16.
 - Visual Studio: 18.13.12503.80 with `Microsoft.VisualStudio.Workload.ManagedDesktop` and `Microsoft.VisualStudio.Workload.Universal`.
 - Windows SDK: 10.0.26100.0.
-- Build/test commands are still not run because the repository has no solution or test project.
+
+## P0-05 verification details
+
+- Decision record: `docs/DECISIONS/0002-deployment-packaging-and-ocr.md`.
+- Prototype verifier: `scripts/Verify-PackagedWinUIPrototype.ps1`.
+- CI run: [51606792928](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51606792928), success.
+- Generated target framework: `net10.0-windows10.0.26100.0`.
+- Windows App SDK: 2.7.2.
+- Windows SDK Build Tools: 10.0.26100.9457.
+- WinApp helper: 0.9.0.
+- Generated `Package.appxmanifest` contained a non-empty package identity.
+- `win-x64` Release build completed with zero warnings and zero errors.
+- The temporary app was not installed or launched; `ShotBinder.sln` and the real app project do not exist yet.

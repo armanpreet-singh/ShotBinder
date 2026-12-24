@@ -37,7 +37,7 @@ Install Visual Studio with both of these workloads in the same complete Visual S
 - **.NET desktop development** — `Microsoft.VisualStudio.Workload.ManagedDesktop`.
 - **WinUI application development** — `Microsoft.VisualStudio.Workload.Universal`.
 
-Also install .NET SDK 10.0.405 and a Windows 10/11 SDK compatible with the selected Windows App SDK and eventual minimum supported Windows build. MSIX signing/package tooling will be confirmed once P0-05 chooses a deployment mode.
+Also install .NET SDK 10.0.405 and a Windows 10/11 SDK compatible with the selected Windows App SDK and eventual minimum supported Windows build. V1 uses packaged WinUI 3 MSIX deployment, so install the Visual Studio MSIX packaging tools and Windows SDK packaging components on the development machine. The CI probe confirms the hosted runner has a usable packaged build path; it does not verify this developer machine.
 
 ### Verified CI build environment (24 December 2026)
 
@@ -64,6 +64,20 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
 **Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. P0-07 remains separate and requires the actual test machine's OS build, CPU, RAM, display scaling, and free disk space.
+
+## Deployment and packaging decision (P0-05)
+
+V1 uses a **packaged WinUI 3 desktop app with single-project MSIX packaging**. The blank WinUI prototype was generated in packaged mode and built successfully for win-x64 in [Actions run 51606792928](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51606792928).
+
+Windows OCR is **not part of the V1 baseline**. The package identity remains available for a later local feasibility test in P6-06. P6-07 may be considered only if that spike passes and the feature is explicitly approved. Capture, storage, image management, comparison, compression, and export must not depend on OCR. See [ADR 0002](DECISIONS/0002-deployment-packaging-and-ocr.md).
+
+To reproduce the temporary packaged WinUI probe on Windows:
+
+~~~powershell
+pwsh -NoProfile -File .\scripts\Verify-PackagedWinUIPrototype.ps1
+~~~
+
+The script installs a pinned Microsoft WinUI template pack for scaffolding, generates a temporary packaged project outside the repository, verifies the manifest identity and package versions, restores for win-x64, and builds Release. The template pack is a tooling-only dependency and is not shipped with ShotBinder. The CI probe builds the app but does not install or interactively launch it. The real ShotBinder.App project and local launch validation remain part of P1-02.
 
 ## Bootstrap status
 

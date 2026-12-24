@@ -27,7 +27,7 @@ The listener is removed on pause, finish, and application shutdown. Text and non
 - Tray integration may use Shell_NotifyIcon.
 - Notifications may use Windows App SDK AppNotificationManager.
 - WIC codecs must be verified for each supported format.
-- Windows OCR has package-identity constraints; keep OCR optional until the packaging/API feasibility task is complete.
+- V1 uses packaged MSIX, which provides package identity for APIs that require it. Windows OCR is deferred from the V1 baseline to P6-06; do not make core capture or storage depend on OCR.
 - WebView2 is initialized lazily for PDF output only.
 
 ## Current status
