@@ -212,7 +212,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-24 — P1-05: create the unit-test project
 
-**Task status:** Implemented on `feature/p1-05-create-unit-test-project`; CI restore, formatting, Release build, actual test discovery, and TRX output verification are pending.
+**Task ID completed:** P1-05. PR [#6](https://github.com/armanpreet-singh/ShotBinder/pull/6) merged into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3` on 2026-12-24.
 
 **Changed:**
 - Added `tests/ShotBinder.Core.Tests/ShotBinder.Core.Tests.csproj`, a non-packable `net10.0` test project with nullable reference types and implicit usings enabled.
@@ -222,11 +222,11 @@ This log records completed implementation chunks and verification evidence. It i
 - Added the test project and Debug/Release configurations to `ShotBinder.sln`.
 - Updated README, architecture, testing, setup, roadmap, changelog, and this checkpoint. P1-04 was marked complete based on its merged PR and passing CI.
 
-**Verification:** Implementation committed on this task branch. No local .NET build or test run is claimed. Windows CI must confirm package restore, formatting, Release build, test discovery, and non-empty TRX results before P1-05 is marked complete.
+**Verification:** Windows Actions run [51631976419](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631976419) passed for commit `166b317ac3c3a34011c13d69485906bd7979a644`. Toolchain verification, packaged WinUI probe, dependency restore, formatting, Release build, the test step, and the TRX summary step all passed. Test output: **2 passed, 0 failed, 0 skipped**. The strengthened summary step also rejects absent TRX files or zero discovered tests. No local .NET build or test run is claimed.
 
 **Scope note:** Core does not yet contain product domain models or use cases. The initial tests protect architecture and target-framework boundaries; behavioral unit tests will be added with the relevant domain/use-case tasks rather than testing placeholder behavior.
 
-**Next:** Review P1-05 CI, verify test count and TRX summary, then mark P1-05 complete only if the tests are discovered and pass.
+**Next:** P1-05 is complete and merged. P1-06 follows after this documentation closeout is merged.
 
 
 ## 2026-12-24 — P1-05 CI correction: align xUnit runner with .NET 10
@@ -237,4 +237,4 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Correction:** Switch to the official `xunit.v3.mtp-off` 4.0.4 package variant, retaining `xunit.runner.visualstudio` and `Microsoft.NET.Test.Sdk`. This explicitly disables MTP for the test project while preserving xUnit.net v3 and the solution's current VSTest/TRX workflow. Strengthen the CI summary so missing TRX output or zero discovered tests fails instead of producing a false-green summary.
 
-**Verification:** Correction committed on the existing P1-05 PR branch. A new Windows Actions run must verify the runner now discovers and passes both tests and writes TRX output. No local build or test run is claimed.
+**Verification:** Corrected on the P1-05 task branch. Windows Actions run [51631976419](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631976419) passed with 2 discovered tests, 2 passed, 0 failed, 0 skipped, and successful TRX summary validation. No local build or test run is claimed.
