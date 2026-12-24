@@ -21,6 +21,7 @@
 - **P1-01 task commit:** `48bdaeb0940f725a22bea8fc1aa905aa4af933b7`.
 - **P1-02 implementation commit:** `4d6a492f84164eacb24b988d6fdf8356a4388cc3`.
 - **P1-02 checkpoint/documentation commit before the Windows 11 inventory closeout:** `54ab00180ac61bb3a02b8082afa7fe2160d7fbae`.
+- **P0-07 inventory closeout commit:** `35accea47735d4085c39506eea3221ca1029234e` — recorded the actual Windows 11 Home Single Language inventory and completed P0-07.
 - **Current P1-02 branch:** `feature/p1-02-create-winui-app`, based on the verified integration baseline above.
 - **P0-07 PR #1:** merged as `9d1835d4c2755bf96ee9120a81cc9320500146a9`.
 - **P1-01 PR #2:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/2), merge commit `4da2cce3b31633127b25e37d7c49ce0f3af502ed`.

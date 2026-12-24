@@ -4,7 +4,7 @@
 
 The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are installed as a dual-boot configuration on the same physical x64 PC. The machine is not two separate hardware systems.
 
-The Windows 11 Home Single Language installation is the official V1 product-test baseline. The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same physical x64 PC.
+The Windows 11 Home Single Language installation is the official V1 product-test baseline on this dual-boot PC. The CPU, core counts, and installed RAM are shared across both OS installations.
 
 **Windows 11 inventory captured:** 2026-12-25 03:32:41 +05:30 (timestamp emitted by the test PC).
 
