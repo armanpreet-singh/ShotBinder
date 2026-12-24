@@ -8,6 +8,7 @@ $ErrorActionPreference = "Stop"
 
 $TemplatePackage = "Microsoft.WindowsAppSDK.WinUI.CSharp.Templates@0.0.8-alpha"
 $WindowsAppSdkVersion = "2.7.2"
+$WindowsSdkBuildToolsVersion = "10.0.26100.9457"
 $WinAppBuildToolsVersion = "0.9.0"
 $ProjectName = "ShotBinder.PackagingProbe"
 
@@ -51,7 +52,8 @@ Invoke-DotNet -Arguments @(
     "--packaging", "Packaged",
     "--dotnet-version", "net10.0",
     "--wasdk-version", $WindowsAppSdkVersion,
-    "--build-tools-version", $WinAppBuildToolsVersion
+    "--build-tools-version", $WindowsSdkBuildToolsVersion,
+    "--winapp-version", $WinAppBuildToolsVersion
 )
 
 $projects = @(Get-ChildItem -LiteralPath $ProbeRoot -Filter "*.csproj" -File -Recurse)
@@ -91,24 +93,44 @@ if ($windowsAppSdkPackageVersion -ne $WindowsAppSdkVersion) {
     throw "Expected Windows App SDK $WindowsAppSdkVersion; generated project references '$windowsAppSdkPackageVersion'."
 }
 
-$buildToolsReference = $packageReferences |
-    Where-Object { $_.GetAttribute("Include") -eq "Microsoft.Windows.SDK.BuildTools.WinApp" } |
+$windowsSdkBuildToolsReference = $packageReferences |
+    Where-Object { $_.GetAttribute("Include") -eq "Microsoft.Windows.SDK.BuildTools" } |
     Select-Object -First 1
 
-if ($null -eq $buildToolsReference) {
-    throw "The packaged project is missing Microsoft.Windows.SDK.BuildTools.WinApp."
+if ($null -eq $windowsSdkBuildToolsReference) {
+    throw "The packaged project is missing Microsoft.Windows.SDK.BuildTools."
 }
 
-$buildToolsPackageVersion = $buildToolsReference.GetAttribute("Version")
-if ([string]::IsNullOrWhiteSpace($buildToolsPackageVersion)) {
-    $buildToolsPackageVersionNode = $buildToolsReference.SelectSingleNode("*[local-name()='Version']")
-    if ($null -ne $buildToolsPackageVersionNode) {
-        $buildToolsPackageVersion = $buildToolsPackageVersionNode.InnerText
+$windowsSdkBuildToolsPackageVersion = $windowsSdkBuildToolsReference.GetAttribute("Version")
+if ([string]::IsNullOrWhiteSpace($windowsSdkBuildToolsPackageVersion)) {
+    $windowsSdkBuildToolsPackageVersionNode = $windowsSdkBuildToolsReference.SelectSingleNode("*[local-name()='Version']")
+    if ($null -ne $windowsSdkBuildToolsPackageVersionNode) {
+        $windowsSdkBuildToolsPackageVersion = $windowsSdkBuildToolsPackageVersionNode.InnerText
     }
 }
 
-if ($buildToolsPackageVersion -ne $WinAppBuildToolsVersion) {
-    throw "Expected WinApp build tooling $WinAppBuildToolsVersion; generated project references '$buildToolsPackageVersion'."
+if ($windowsSdkBuildToolsPackageVersion -ne $WindowsSdkBuildToolsVersion) {
+    throw "Expected Windows SDK Build Tools $WindowsSdkBuildToolsVersion; generated project references '$windowsSdkBuildToolsPackageVersion'."
+}
+
+$winAppReference = $packageReferences |
+    Where-Object { $_.GetAttribute("Include") -eq "Microsoft.Windows.SDK.BuildTools.WinApp" } |
+    Select-Object -First 1
+
+if ($null -eq $winAppReference) {
+    throw "The packaged project is missing Microsoft.Windows.SDK.BuildTools.WinApp."
+}
+
+$winAppPackageVersion = $winAppReference.GetAttribute("Version")
+if ([string]::IsNullOrWhiteSpace($winAppPackageVersion)) {
+    $winAppPackageVersionNode = $winAppReference.SelectSingleNode("*[local-name()='Version']")
+    if ($null -ne $winAppPackageVersionNode) {
+        $winAppPackageVersion = $winAppPackageVersionNode.InnerText
+    }
+}
+
+if ($winAppPackageVersion -ne $WinAppBuildToolsVersion) {
+    throw "Expected WinApp build tooling $WinAppBuildToolsVersion; generated project references '$winAppPackageVersion'."
 }
 
 $manifests = @(Get-ChildItem -LiteralPath $ProbeRoot -Filter "Package.appxmanifest" -File -Recurse)
@@ -132,7 +154,8 @@ Write-Host ([Environment]::NewLine + "Verified packaged WinUI prototype configur
 Write-Host "  Project: $projectPath"
 Write-Host "  Target framework: $($targetFrameworkNode.InnerText)"
 Write-Host "  Windows App SDK: $windowsAppSdkPackageVersion"
-Write-Host "  WinApp build tools: $buildToolsPackageVersion"
+Write-Host "  Windows SDK Build Tools: $windowsSdkBuildToolsPackageVersion"
+Write-Host "  WinApp launch helper: $winAppPackageVersion"
 Write-Host "  Package identity: $identityName"
 
 Invoke-DotNet -Arguments @(
