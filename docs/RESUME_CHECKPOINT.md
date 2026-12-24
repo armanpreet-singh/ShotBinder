@@ -8,11 +8,11 @@
 
 ## Progress snapshot
 
-- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-05.
+- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Current implementation chunk:** P1-06 — Set nullable reference types. Root `Directory.Build.props` now enables nullable analysis for all projects; duplicated project-level declarations have been removed. Windows CI validation is pending.
+- **Current implementation chunk:** P1-06 — Set nullable reference types. The root `Directory.Build.props` policy and all four inherited projects passed Windows CI run 51634451551, including both existing Core tests. PR #8 is open and awaits merge.
 - **Next implementation task after P1-06 is merged:** P1-07 — Add the main window.
-- **Roadmap progress:** 12 of 133 tasks checked. P1-04 and P1-05 are complete. See `ROADMAP.md`.
+- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are complete. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
@@ -23,7 +23,7 @@
 - **P1-05 PR #6:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/6) into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3` on 2026-12-24. Windows Actions run [51631976419](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631976419) passed for the tested code/config head.
 - **P1-05 documentation PR #7:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/7) at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`; Windows Actions run [51632835082](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51632835082) passed.
 - **P1-06 task branch:** `feature/p1-06-set-nullable-reference-types`, created from integration commit `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`.
-- **P1-06 PR:** pending creation; target is `feature/v1-development`. Do not merge without explicit user authorization.
+- **P1-06 PR #8:** [open](https://github.com/armanpreet-singh/ShotBinder/pull/8), target `feature/v1-development`; CI run [51634451551](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51634451551) passed for implementation commit `3842cd2e183467e5b193e1f8c10313d66d0333ce`. PR is not merged. Do not merge without explicit user authorization.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
 ## P1-06 implementation
@@ -31,7 +31,7 @@
 - Added root `Directory.Build.props` with `Nullable=enable` so all SDK-style projects inherit nullable reference types.
 - Removed the repeated nullable setting from App, Core, Infrastructure, and Core.Tests project files.
 - Retained project-specific target frameworks, implicit usings, and package settings.
-- Windows CI validation for the current P1-06 branch is pending; no local build is claimed.
+- Windows Actions run 51634451551 passed restore, formatting, Release build, and both existing Core tests (2 passed, 0 failed, 0 skipped). No local build is claimed.
 
 ## P1-04 implementation
 
@@ -50,7 +50,7 @@
 - **P1-03 CI:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) passed toolchain verification, collector syntax validation, packaged WinUI probe, solution restore, formatting verification, and Release build for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. Core and App assemblies were produced with 0 warnings and 0 errors.
 - **P1-03 final-head CI:** Run [51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for the documentation-updated PR #4 head.
 - **P1-05:** Complete and merged. CI run 51631191425 exposed the xUnit MTP v2/VSTest mismatch. The project switched to `xunit.v3.mtp-off`, retained the VSTest adapter, and made missing/empty TRX output fail CI. Run 51631976419 passed with **2 passed, 0 failed, 0 skipped**, including TRX summary validation. No local build or test run is claimed.
-- **P1-06:** Implemented on the current task branch; CI restore, formatting, Release build, and test verification are pending.
+- **P1-06:** Complete on the current task branch. Windows Actions run 51634451551 passed restore, formatting, Release build, and TRX reporting with 2 passed, 0 failed, 0 skipped.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -64,7 +64,7 @@
 
 ## Outstanding issues
 
-1. Verify P1-06 Windows CI for the final PR head, including nullable-enabled Release build and the two existing Core tests; mark P1-06 complete only after CI passes.
+1. Merge PR #8 into `feature/v1-development` after review; then start P1-07 on a fresh branch from the updated integration head.
 2. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 3. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
 4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
@@ -93,7 +93,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 is complete: PR #5 merged and Windows CI run 51629860406 passed. P1-05 is complete: PR #6 merged at `d287fd490269de2280f592ddf239969d654c90c3`, and PR #7 documentation closeout merged at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`. Windows CI run 51631976419 passed both discovered tests. P1-06 is in progress on a fresh branch from the latest integration head.
+3. P1-04 is complete: PR #5 merged and Windows CI run 51629860406 passed. P1-05 is complete: PR #6 merged at `d287fd490269de2280f592ddf239969d654c90c3`, and PR #7 merged at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`; CI run 51631976419 passed both tests. P1-06 is implemented on `feature/p1-06-set-nullable-reference-types`, and Windows CI run 51634451551 passed with 2 tests. PR #8 awaits user merge.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
