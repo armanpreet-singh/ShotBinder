@@ -39,7 +39,7 @@
 - **P1-04:** Complete. PR #5 merged at `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; Windows Actions run 51629860406 passed restore, formatting, and Release build.
 - **P1-03 CI:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) passed toolchain verification, collector syntax validation, packaged WinUI probe, solution restore, formatting verification, and Release build for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. Core and App assemblies were produced with 0 warnings and 0 errors.
 - **P1-03 final-head CI:** Run [51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for the documentation-updated PR #4 head.
-- **P1-05:** The Core test project and two architecture tests are implemented on the current task branch. CI test discovery and non-empty TRX evidence are pending; no local build or test run is claimed.
+- **P1-05:** The Core test project and two architecture tests are implemented on the current task branch. Initial CI run 51631191425 passed restore, formatting, and Release build but the test step failed because xUnit's default MTP v2 integration conflicted with the VSTest-style .NET 10 invocation. The branch now switches to `xunit.v3.mtp-off` and makes missing/empty TRX output a CI failure. Verify the rerun produces passing test results; no local build or test run is claimed.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 

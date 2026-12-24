@@ -107,20 +107,35 @@ jobs:
         run: |
           $results = Get-ChildItem -Path TestResults -Filter '*.trx' -File -Recurse -ErrorAction SilentlyContinue
           if (-not $results) {
-            "### ShotBinder test results" + [Environment]::NewLine + "No TRX results were produced. The solution may not exist yet, or the test step did not run." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-            exit 0
+            "### ShotBinder test results" + [Environment]::NewLine + "**Failure:** no TRX results were produced although the solution test step ran." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            throw "No TRX results were produced. A successful test step must discover and report at least one test."
           }
 
           $summary = @('### ShotBinder test results', '', '| Result | Count |', '|---|---:|')
+          $totalTests = 0
+          $failedTests = 0
           foreach ($file in $results) {
             [xml]$trx = Get-Content -Path $file.FullName -Raw
             $counters = $trx.TestRun.ResultSummary.Counters
-            $summary += "| Passed | $($counters.passed) |"
-            $summary += "| Failed | $($counters.failed) |"
-            $summary += "| Not executed | $($counters.notExecuted) |"
-            $summary += "| Total | $($counters.total) |"
+            $passed = [int]$counters.passed
+            $failed = [int]$counters.failed
+            $notExecuted = [int]$counters.notExecuted
+            $total = [int]$counters.total
+
+            if ($total -le 0) {
+              throw "TRX file '$($file.FullName)' contains zero discovered tests."
+            }
+
+            $totalTests += $total
+            $failedTests += $failed
+            $summary += "| Passed | $passed |"
+            $summary += "| Failed | $failed |"
+            $summary += "| Not executed | $notExecuted |"
+            $summary += "| Total | $total |"
           }
           $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($totalTests -le 0) { throw "No tests were discovered." }
+          if ($failedTests -gt 0) { throw "$failedTests test(s) failed." }
 
       - name: Upload diagnostic logs on failure
         if: failure()

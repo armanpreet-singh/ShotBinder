@@ -9,13 +9,13 @@
 
 ## Core unit-test project
 
-P1-05 establishes the Core test project with xUnit.net v3 and the VSTest adapter so the existing `dotnet test` workflow and TRX reporting remain usable.
+P1-05 establishes the Core test project with xUnit.net v3 and its VSTest adapter. The project intentionally uses the `xunit.v3.mtp-off` package variant so the repository's pinned .NET 10 SDK continues to use the existing VSTest-based `dotnet test` workflow and TRX reporting. This avoids enabling Microsoft Testing Platform for only one test project while the solution CI and developer commands remain VSTest-based.
 
 Pinned package versions in `ShotBinder.Core.Tests.csproj`:
 
 | Package | Version | Purpose |
 |---|---:|---|
-| `xunit.v3` | 4.0.4 | xUnit.net v3 test framework |
+| `xunit.v3.mtp-off` | 4.0.4 | xUnit.net v3 test framework with Microsoft Testing Platform support disabled; keeps this project on VSTest |
 | `xunit.runner.visualstudio` | 4.0.2 | VSTest adapter for Visual Studio and `dotnet test` |
 | `Microsoft.NET.Test.Sdk` | 18.13.0 | .NET test host and SDK integration |
 
