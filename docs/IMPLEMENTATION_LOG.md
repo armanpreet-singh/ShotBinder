@@ -193,3 +193,21 @@ This log records completed implementation chunks and verification evidence. It i
 **Test limitation:** The CI `dotnet test` step exited successfully, but no test project exists yet and no TRX results were produced. This is not unit-test coverage. No local Windows build is claimed.
 
 **Next:** P1-04 — Create the Infrastructure project after this PR is merged into `feature/v1-development`.
+
+
+## 2026-12-24 — P1-04: create the Infrastructure project
+
+**Task status:** Implementation added on `feature/p1-04-create-infrastructure-project`; Windows CI restore, format verification, and Release build are pending.
+
+**Changed:**
+- Added `src/ShotBinder.Infrastructure/ShotBinder.Infrastructure.csproj` as an SDK-style C# class library targeting `net10.0-windows10.0.26100.0`, with minimum Windows platform version `10.0.17763.0`.
+- Enabled nullable reference types and implicit usings; set the root namespace and assembly name to `ShotBinder.Infrastructure`.
+- Added a project reference from Infrastructure to `ShotBinder.Core`. Core does not reference Infrastructure.
+- Added Infrastructure to `ShotBinder.sln` with Debug and Release / Any CPU solution configurations.
+- Added no NuGet dependencies yet. WinUI and Windows App SDK are not referenced by Infrastructure; native/Windows packages will be added only when a concrete adapter task requires them.
+
+**Architecture boundary:** Infrastructure is the Windows-specific implementation boundary for Core interfaces. This task creates the assembly and dependency direction only; clipboard, file storage, imaging, SQLite, WebView2, document, and other concrete adapters remain assigned to later tasks.
+
+**Verification:** Pending the P1-04 Windows Actions run. No local build is claimed. No unit-test project exists yet, so a successful CI test command without TRX output is not product test coverage.
+
+**Next:** Review the CI result, record its exact run ID, then mark P1-04 complete. P1-05 follows after this PR is merged into `feature/v1-development`.

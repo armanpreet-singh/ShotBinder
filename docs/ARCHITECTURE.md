@@ -17,14 +17,15 @@ tests/
   ShotBinder.IntegrationTests/Clipboard, storage, export integration tests
 ~~~
 
-Use ShotBinder.* namespaces. Core must not reference WinUI. Infrastructure may implement Core interfaces but App must not own Windows platform adapters.
+Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters.
 
 ## Module boundaries
 
 | Module | Responsibility |
 |---|---|
 | App/UI | Dashboard, project/session views, gallery, comparison, compression, document builder, settings |
-| Core | Project/session state machine, use cases, validation, interfaces |
+| Core | Project/session state machine, use cases, validation, interfaces; platform-independent `net10.0` |
+| Infrastructure | Windows-specific implementations of Core interfaces: clipboard/Win32, WIC, SQLite/file storage, WebView2, Open XML, and ZIP adapters |
 | Capture adapter | Clipboard listener, format inspection, prompt data copy, capture event delivery |
 | Windows adapter | Hotkeys, tray icon, notifications, pickers, application lifecycle |
 | Storage | Project folders, SQLite repositories, atomic file writes, recovery scan |
@@ -47,7 +48,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI. Infrastructure may i
 
 Original capture files are immutable after commit. Processing writes derived files under Derived/. Normal V1 workflows must not require network access, and clipboard contents are not collected outside an explicitly active capture session.
 
-Implementation status: P1-01 created the root `ShotBinder.sln`; P1-02 added the packaged WinUI 3 `ShotBinder.App` startup shell; P1-03 added the platform-independent `ShotBinder.Core` class library targeting `net10.0`, with no WinUI, Windows App SDK, or platform-specific package references. Solution restore, formatting verification, and Release build passed in Windows Actions run 51628500132 (0 warnings, 0 errors). Infrastructure and test projects remain scheduled for P1-04 and P1-05. Domain models and use cases are introduced by later tasks; main-window functionality and primary navigation remain separate tasks.
+Implementation status: P1-01 created the root solution; P1-02 added the packaged WinUI 3 App shell; P1-03 added platform-independent Core targeting `net10.0`; P1-04 adds the Windows-targeted Infrastructure class library referencing Core. Infrastructure is the boundary for Windows APIs and infrastructure dependencies; concrete adapters are introduced by feature tasks. Domain models/use cases and concrete adapters remain assigned to later roadmap tasks; main-window functionality and primary navigation remain separate tasks.
 
 
 ## Deployment baseline

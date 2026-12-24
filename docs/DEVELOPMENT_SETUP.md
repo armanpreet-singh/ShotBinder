@@ -93,11 +93,11 @@ Review the generated values before updating docs/test-environment.md through a p
 
 ## Bootstrap status
 
-The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, the packaged WinUI 3 `src/ShotBinder.App` project, and the platform-independent `src/ShotBinder.Core` class library. Both projects passed the solution Release build in Windows Actions run 51628500132. Infrastructure and test projects are scheduled for P1-04 and P1-05.
+The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, the packaged WinUI 3 `src/ShotBinder.App` project, platform-independent `src/ShotBinder.Core`, and Windows-targeted `src/ShotBinder.Infrastructure`. Core/App Release build passed in Windows Actions run 51628500132. Infrastructure references Core; P1-04 CI validation and P1-05 tests are pending.
 
 
 
-## Solution commands as projects are added (P1-03 through P1-05)
+## Solution commands as projects are added (P1-04 through P1-05)
 
 ~~~powershell
 dotnet --info
