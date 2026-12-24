@@ -149,3 +149,26 @@ This log records completed implementation chunks and verification evidence. It i
 **Still pending for P0-07:** Windows 11 display version and full OS build/revision, plus the active Windows 11 system-volume total/free capacity. Do not copy the Windows 10 C: volume measurement to Windows 11 because a dual-boot setup may use a separate partition or volume.
 
 **Documentation correction:** The earlier statement implying a separate Windows 11 test PC was inaccurate. `docs/test-environment.md`, setup guidance, roadmap, and resume checkpoint now describe one dual-boot physical PC. P0-07 remains open until the Windows 11 OS and active system-volume details are verified.
+
+
+## P0-07 completion — Windows 11 test-machine inventory
+
+**Task status:** Complete. This closes the environment-profile acceptance criteria for P0-07; it does not claim that ShotBinder has been built, installed, or interactively launched locally.
+
+**Source:** The user ran scripts/Collect-TestEnvironment.ps1 from a clean repository clone while booted into Windows 11 and supplied the complete output. The collector timestamp was **2026-12-25 03:32:41 +05:30**, as emitted by the test PC.
+
+**Recorded Windows 11 profile:**
+- Edition: Microsoft Windows 11 Home Single Language (CoreSingleLanguage).
+- Display version and full build: 25H2, build 26200.8037.
+- Architecture: AMD64 (x64).
+- CPU: AMD Ryzen 3 5425U with Radeon Graphics; 4 physical cores / 8 logical processors.
+- Installed RAM: 15.4 GiB, rounded to one decimal place.
+- Active system volume: C:, 335 GiB total / 221.9 GiB free.
+
+**Unit note:** The collector prints these quantities with a GB suffix but divides bytes by PowerShell's binary 1GB unit. The documentation therefore records the supplied memory and disk values as GiB. The 15.4 GiB Windows 11 reading is consistent with the earlier 15.35 GiB Windows 10 inventory within rounding.
+
+**Environment scope:** Windows 10 Enterprise 22H2 and Windows 11 Home Single Language are dual-boot installations on the same physical PC. The Windows 10 C: capacity/free-space values remain historical and are not applied to the Windows 11 installation. The user previously confirmed that other local drives have ample free space.
+
+**Deferred checks:** Display/DPI/multi-monitor testing remains P11-12. The submitted display table contained terminal encoding artifacts, so no display acceptance claim is made from it.
+
+**Result:** P0-07 is checked in ROADMAP.md and the Windows 11 profile is recorded in docs/test-environment.md. The local collector execution verifies inventory only; local toolchain verification, app build, MSIX installation, and interactive launch remain outstanding.

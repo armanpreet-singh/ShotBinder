@@ -14,7 +14,7 @@ All notable changes to ShotBinder are documented here.
 
 ### Changed
 - Established ShotBinder as the canonical product name in repository documentation.
-- Recorded Windows 11 x64 as the official V1 product-test baseline. The user confirmed Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same x64 PC. The existing CPU/RAM inventory applies to both OS installations; Windows 11 full build and system-volume free space remain pending.
+- Recorded Windows 11 Home Single Language 25H2 (build 26200.8037) as the V1 product-test baseline on the same physical PC that dual-boots Windows 10 Enterprise 22H2. Windows 11 C: was measured at 335 GiB total / 221.9 GiB free; display/DPI validation remains deferred to P11-12.
 - Added a Windows toolchain preflight to CI before solution discovery.
 - Selected packaged WinUI 3 MSIX deployment for V1; Windows OCR is deferred to P6-06.
 - Added a temporary packaged WinUI 3 prototype build to Windows CI, verified with Windows App SDK 2.7.2 and x64.
@@ -36,3 +36,5 @@ All notable changes to ShotBinder are documented here.
 
 - P1-01 solution restore, format verification, and Release build passed in Windows Actions run 51619949177. The test step succeeded, but no test project or test result was present yet.
 - P1-02 packaged WinUI app project passed Windows CI restore, formatting verification, and x64 Release build in run 51622075793 (0 warnings, 0 errors). No TRX tests were produced and the app was not interactively launched.
+
+- P0-07 Windows 11 test-machine inventory supplied by the user: Home Single Language 25H2, build 26200.8037, AMD64, Ryzen 3 5425U (4C/8T), 15.4 GiB RAM, C: 335 GiB total / 221.9 GiB free. The collector was executed locally; no local application build or launch is claimed.

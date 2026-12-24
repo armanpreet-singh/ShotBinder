@@ -4,29 +4,35 @@
 
 The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are installed as a dual-boot configuration on the same physical x64 PC. The machine is not two separate hardware systems.
 
-The Windows 11 Home installation is the official V1 product-test baseline. The user confirmed that the CPU, core counts, and installed RAM are the same in both boot installations. Windows 11's exact display version/full build and its active system-volume capacity/free space have not yet been collected.
+The Windows 11 Home Single Language installation is the official V1 product-test baseline. The user confirmed that Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same physical x64 PC.
+
+**Windows 11 inventory captured:** 2026-12-25 03:32:41 +05:30 (timestamp emitted by the test PC).
 
 | Windows 11 field | Value |
 |---|---|
-| Edition | Windows 11 Home |
-| OS architecture | x64 (same physical PC and hardware profile as the measured x64 installation) |
-| Display version | Pending inventory |
-| Full OS build/revision | Pending inventory |
+| Edition | Microsoft Windows 11 Home Single Language (CoreSingleLanguage) |
+| Display version | 25H2 |
+| Full OS build/revision | 26200.8037 |
+| OS architecture | AMD64 (x64) |
 | CPU | AMD Ryzen 3 5425U with Radeon Graphics |
 | Physical cores | 4 |
 | Logical processors | 8 |
-| Installed RAM | 15.35 GiB |
-| Active Windows 11 system drive | Pending inventory |
-| System drive total capacity | Pending inventory |
-| System drive free space | Pending inventory |
+| Installed RAM | 15.4 GiB |
+| Active Windows 11 system drive | C: |
+| System drive total capacity | 335 GiB |
+| System drive free space | 221.9 GiB |
 
-Run the collector from the repository root while booted into Windows 11. Use a separate output path so the historical Windows 10 measurement is not overwritten:
+The inventory collector labels these quantities as GB, but it divides byte counts by PowerShell's binary 1GB unit. The values are therefore recorded here as GiB. The RAM value is rounded to one decimal place and is consistent with the earlier 15.35 GiB Windows 10 inventory.
+
+The C: figures describe only the Windows 11 installation's system volume at capture time. The user confirms that other local drives have ample free space; do not interpret this per-volume measurement as total-machine storage capacity.
+
+To refresh this record, run the collector from the repository root while booted into Windows 11, using a separate temporary output path so the historical Windows 10 measurement is not overwritten:
 
 ~~~powershell
-pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -OutputPath .\docs\windows11-test-machine-inventory.md
+pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -OutputPath $env:TEMP\ShotBinder-Windows11-Inventory.md -Force
 ~~~
 
-Review the generated report and verify its values against Windows Settings before copying the measured Windows 11 OS build and system-volume data into this document. The collector omits computer/account names, serial numbers, and network identifiers.
+Review the generated report before updating this document. The collector omits computer/account names, serial numbers, and network identifiers.
 
 ## Historical Windows 10 Enterprise inventory
 
@@ -56,4 +62,4 @@ Display resolution, DPI scaling, and multi-monitor behavior are deferred to P11-
 
 ## Acceptance
 
-P0-07 remains open until the current Windows 11 Home version/full build and active system-volume capacity/free space are verified and recorded. CPU, core counts, RAM, and x64 hardware details are recorded from the earlier inventory and confirmed by the user to be the same in both boot installations. The Windows 10 OS build does not substitute for Windows 11 OS-version evidence.
+P0-07 is complete. The Windows 11 Home Single Language edition, 25H2 display version, full build 26200.8037, x64 architecture, hardware profile, and active C: system-volume capacity/free space are recorded above. The Windows 10 OS build and system-volume measurements remain a separate historical snapshot. Display resolution, DPI scaling, and multi-monitor behavior remain deferred to P11-12; this inventory does not claim a local ShotBinder build, package installation, or interactive launch.

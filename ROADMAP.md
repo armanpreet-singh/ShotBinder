@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** M0 — Environment ready (in progress)  
 **Branch:** feature/v1-development  
-**Completed:** 8 / 133  
+**Completed:** 9 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -15,7 +15,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P0-04** — Pin the stable SDK baseline — .NET SDK 10.0.405 / runtime 10.0.16 and Windows App SDK 2.7.2 Stable pinned; servicing baseline recorded.
 - [x] **P0-05** — Decide packaged versus unpackaged deployment — Packaged WinUI 3 MSIX prototype restored and built for win-x64 in Actions run 51606792928; ADR 0002 selects MSIX and defers OCR to P6-06.
 - [x] **P0-06** — Create the task board — All 133 handoff task IDs imported into this tracker.
-- [ ] **P0-07** — Define the first test machine — Windows 10 Enterprise 22H2 and Windows 11 Home are dual-boot installations on the same x64 PC. The Windows 11 OS version/full build and its system-volume capacity/free space remain unverified. The existing hardware inventory is confirmed by the user to apply to both OS installations: Ryzen 3 5425U, 4 physical / 8 logical cores, 15.35 GiB RAM. Display/DPI testing is deferred to P11-12.
+- [x] **P0-07** — Define the first test machine — Recorded the Windows 11 Home Single Language product-test baseline: 25H2, build 26200.8037, AMD64/x64, Ryzen 3 5425U (4C/8T), 15.4 GiB RAM, and C: 335 GiB total / 221.9 GiB free. Display/DPI testing remains deferred to P11-12.
 
 ## Phase 1 — Create the application skeleton
 
