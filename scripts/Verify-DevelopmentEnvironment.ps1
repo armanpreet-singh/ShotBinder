@@ -93,9 +93,11 @@ if (Test-Path -LiteralPath $windowsSdkInclude -PathType Container) {
             Select-Object -ExpandProperty Name
     )
 }
-Write-Check -Name "Windows SDK" -Passed ($windowsSdkVersions.Count -gt 0) -Detail (
-    if ($windowsSdkVersions.Count -gt 0) { $windowsSdkVersions -join ", " } else { "No Windows SDK include directory was found." }
-)
+$windowsSdkDetail = "No Windows SDK include directory was found."
+if ($windowsSdkVersions.Count -gt 0) {
+    $windowsSdkDetail = $windowsSdkVersions -join ", "
+}
+Write-Check -Name "Windows SDK" -Passed ($windowsSdkVersions.Count -gt 0) -Detail $windowsSdkDetail
 
 Write-Host ""
 if ($failures.Count -gt 0) {

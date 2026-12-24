@@ -49,3 +49,6 @@ This log records completed implementation chunks and verification evidence. It i
 **Scope:** The hosted runner is a verified build environment candidate, not a claim about the developer's personal PC. P0-07 still requires a real test-machine profile. The verifier is read-only and does not install or modify tooling.
 
 **Verification:** Awaiting the first CI run containing the toolchain preflight.
+
+
+**First CI attempt:** The exact SDK and both Visual Studio workloads were detected successfully. The Windows SDK detail-message expression used an invalid PowerShell invocation form and caused the script to exit before emitting the Windows SDK result. Corrected by assigning the detail string before calling the verifier helper; the task remains incomplete pending a successful rerun.
