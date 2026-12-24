@@ -172,3 +172,21 @@ This log records completed implementation chunks and verification evidence. It i
 **Deferred checks:** Display/DPI/multi-monitor testing remains P11-12. The submitted display table contained terminal encoding artifacts, so no display acceptance claim is made from it.
 
 **Result:** P0-07 is checked in ROADMAP.md and the Windows 11 profile is recorded in docs/test-environment.md. The local collector execution verifies inventory only; local toolchain verification, app build, MSIX installation, and interactive launch remain outstanding.
+
+
+## 2026-12-24 — P1-03: create the Core project
+
+**Task status:** Implementation added on `feature/p1-03-create-core-project`; Windows CI restore, format verification, and Release build are pending.
+
+**Changed:**
+- Added `src/ShotBinder.Core/ShotBinder.Core.csproj` as an SDK-style C# class library targeting the platform-neutral `net10.0` target.
+- Enabled nullable reference types and implicit usings.
+- Set the root namespace and assembly name to `ShotBinder.Core`.
+- Added the Core project to `ShotBinder.sln` with Debug and Release / Any CPU solution configurations.
+- Added no NuGet dependencies and no references to WinUI, Windows App SDK, or Windows-specific APIs.
+
+**Architecture boundary:** Core remains independently buildable and testable without a Windows desktop runtime. Domain models and use cases remain assigned to their own later roadmap tasks; this task establishes the project boundary only.
+
+**Verification:** Pending the P1-03 Windows Actions run. No local build is claimed. No unit-test project exists yet, so a successful CI test command without TRX output will not be described as product test coverage.
+
+**Next:** Review the CI result, record its exact run ID, then mark P1-03 complete. P1-04 follows after this PR is merged into `feature/v1-development`.
