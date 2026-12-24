@@ -4,23 +4,23 @@
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p1-04-create-infrastructure-project`
+**Current task branch:** `feature/p1-05-create-unit-test-project`
 
 ## Progress snapshot
 
-- **Last completed task IDs:** P0-01 through P0-07, P1-01, P1-02, and P1-03.
+- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-04.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Current implementation chunk:** P1-04 — Create the Infrastructure project. The Windows-targeted class library and Core project reference have been added to the solution on the task branch. Windows CI restore, formatting verification, and Release build are pending.
-- **Next implementation task after P1-04 PR #5 is merged:** P1-05 — Create the unit-test project on a new branch from the latest integration-branch head.
-- **Roadmap progress:** 10 of 133 tasks checked. P1-04 remains unchecked until CI restore, format, and Release build pass. See `ROADMAP.md`.
+- **Current implementation chunk:** P1-05 — Create the unit-test project. `tests/ShotBinder.Core.Tests` and two Core architecture tests have been added on the current task branch. Windows CI validation is pending.
+- **Next implementation task after P1-05 is merged:** P1-06 — Set nullable reference types, after verifying whether any additional repository-wide nullable configuration is needed.
+- **Roadmap progress:** 11 of 133 tasks checked. P1-04 is complete; P1-05 remains unchecked until CI confirms real test discovery and passing TRX results. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
-- **Latest verified integration baseline:** `a8599c0f00bbb27770779f72388e0819172345a6` — merge commit for PR #4 (P1-03).
-- **P1-03 PR #4:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/4) into `feature/v1-development`.
-- **P1-03 final-head CI:** [run 51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for head `a5e5da6b8735a40783327621750ab0c7d46c613b`.
-- **P1-04 task branch:** `feature/p1-04-create-infrastructure-project`, created from integration commit `a8599c0f00bbb27770779f72388e0819172345a6`.
-- **P1-04 PR #5:** pending creation; target is `feature/v1-development`. Do not merge without explicit user authorization.
+- **Latest verified integration baseline:** `ad9bc7f144f070340e1cce30c64358ff37e9dbdf` — merge commit for PR #5 (P1-04).
+- **P1-04 PR #5:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/5) into `feature/v1-development` on 2026-12-24.
+- **P1-04 final-head CI:** [run 51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) passed for head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`, including toolchain check, packaged WinUI probe, restore, formatting, Release build, and the then-empty test step.
+- **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`.
+- **P1-05 PR:** pending creation; target is `feature/v1-development`. Do not merge without explicit user authorization.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
 ## P1-04 implementation
@@ -36,10 +36,10 @@
 
 ## Build and test status
 
-- **P1-04:** Implementation is committed on the current task branch. Windows CI restore, formatting verification, and Release build are pending. No local build is claimed.
+- **P1-04:** Complete. PR #5 merged at `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; Windows Actions run 51629860406 passed restore, formatting, and Release build.
 - **P1-03 CI:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) passed toolchain verification, collector syntax validation, packaged WinUI probe, solution restore, formatting verification, and Release build for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. Core and App assemblies were produced with 0 warnings and 0 errors.
 - **P1-03 final-head CI:** Run [51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for the documentation-updated PR #4 head.
-- **Tests:** No unit-test project exists yet. The CI `dotnet test` step may exit successfully without TRX results; do not claim unit-test coverage until P1-05 produces actual test results.
+- **P1-05:** The Core test project and two architecture tests are implemented on the current task branch. Initial CI run 51631191425 passed restore, formatting, and Release build but the test step failed because xUnit's default MTP v2 integration conflicted with the VSTest-style .NET 10 invocation. The branch now switches to `xunit.v3.mtp-off` and makes missing/empty TRX output a CI failure. Verify the rerun produces passing test results; no local build or test run is claimed.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -53,13 +53,12 @@
 
 ## Outstanding issues
 
-1. Verify P1-04 Windows CI for the final PR #5 head; mark P1-04 complete only after restore, formatting, and Release build pass.
-2. After PR #5 is merged, start P1-05 on a new task branch from the latest `feature/v1-development` head.
-3. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
-4. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
-5. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
-6. CI dependency caching remains disabled until package lock files exist.
-7. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
+1. Verify P1-05 Windows CI for the final task-branch head, including actual test discovery and non-empty passing TRX results; mark P1-05 complete only after those checks pass.
+2. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
+3. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
+4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
+5. CI dependency caching remains disabled until package lock files exist.
+6. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
 
 ## Implementation decisions to preserve
 
@@ -83,7 +82,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. Finish P1-04 by verifying the PR #5 Windows CI run and recording the final PR/head state. After PR #5 is merged, continue P1-05 on a new task branch from the latest integration head.
+3. P1-04 is complete: PR #5 merged and Windows CI run 51629860406 passed. P1-05 is now in progress on `feature/p1-05-create-unit-test-project` from integration head `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 

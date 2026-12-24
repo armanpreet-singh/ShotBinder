@@ -29,7 +29,7 @@ Cloud sync, collaboration, mobile apps, accounts/billing, a general-purpose imag
 - WebView2 PrintToPdfAsync for PDF output
 - Open XML SDK for DOCX output
 - System.IO.Compression for ZIP packages
-- xUnit or MSTest, to be selected during project bootstrap
+- xUnit.net v3 for automated Core unit tests
 - GitHub Actions on Windows runners
 
 Pinned bootstrap baseline (24 December 2026): .NET SDK 10.0.405 with the .NET 10.0.16 LTS servicing runtime, and Windows App SDK 2.7.2 Stable. V1 uses packaged WinUI 3 MSIX deployment; Windows OCR is deferred to the P6-06 feasibility spike. See global.json, docs/DEVELOPMENT_SETUP.md, and ADR 0002. Preview and Experimental runtime packages are not permitted in release builds.
@@ -67,7 +67,7 @@ cd shotbinder
 git switch feature/v1-development
 ~~~
 
-The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, platform-independent `src/ShotBinder.Core` class library, and Windows-targeted `src/ShotBinder.Infrastructure` class library are present. Infrastructure references Core, never the reverse. P1-05 adds the automated test project.
+The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, platform-independent `src/ShotBinder.Core` class library, Windows-targeted `src/ShotBinder.Infrastructure` class library, and `tests/ShotBinder.Core.Tests` unit-test project are present. Infrastructure references Core, never the reverse. Core tests validate the platform-neutral assembly boundary.
 
 ~~~powershell
 dotnet --info
@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell, platform-independent Core library, and Windows-targeted Infrastructure project are present. The Core and App Release build passed in Windows Actions run 51628500132; P1-04 Windows CI validation is pending. Automated test projects, product workflows, interactive launch validation, and concrete Windows adapters remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.
+The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell, platform-independent Core library, Windows-targeted Infrastructure project, and Core unit-test project are present. P1-04 passed Windows Actions run 51629860406 and merged in PR #5. P1-05 is implemented on its task branch and awaits CI validation. Product workflows, interactive launch validation, and concrete Windows adapters remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.

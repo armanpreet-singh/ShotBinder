@@ -26,6 +26,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or 
 | App/UI | Dashboard, project/session views, gallery, comparison, compression, document builder, settings |
 | Core | Project/session state machine, use cases, validation, interfaces; platform-independent `net10.0` |
 | Infrastructure | Windows-specific implementations of Core interfaces: clipboard/Win32, WIC, SQLite/file storage, WebView2, Open XML, and ZIP adapters |
+| Core.Tests | Platform-neutral unit and architecture tests for Core; references Core, never App or Infrastructure |
 | Capture adapter | Clipboard listener, format inspection, prompt data copy, capture event delivery |
 | Windows adapter | Hotkeys, tray icon, notifications, pickers, application lifecycle |
 | Storage | Project folders, SQLite repositories, atomic file writes, recovery scan |
@@ -48,7 +49,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or 
 
 Original capture files are immutable after commit. Processing writes derived files under Derived/. Normal V1 workflows must not require network access, and clipboard contents are not collected outside an explicitly active capture session.
 
-Implementation status: P1-01 created the root solution; P1-02 added the packaged WinUI 3 App shell; P1-03 added platform-independent Core targeting `net10.0`; P1-04 adds the Windows-targeted Infrastructure class library referencing Core. Infrastructure is the boundary for Windows APIs and infrastructure dependencies; concrete adapters are introduced by feature tasks. Domain models/use cases and concrete adapters remain assigned to later roadmap tasks; main-window functionality and primary navigation remain separate tasks.
+Implementation status: P1-01 created the root solution; P1-02 added the packaged WinUI 3 App shell; P1-03 added platform-independent Core targeting `net10.0`; P1-04 added the Windows-targeted Infrastructure class library referencing Core; P1-05 added `ShotBinder.Core.Tests` targeting `net10.0` with xUnit.net v3. Core.Tests verifies Core's platform-neutral target framework and direct assembly-reference boundary. Infrastructure is the boundary for Windows APIs and infrastructure dependencies; concrete adapters are introduced by feature tasks. Domain models/use cases and concrete adapters remain assigned to later roadmap tasks; main-window functionality and primary navigation remain separate tasks.
 
 
 ## Deployment baseline

@@ -197,17 +197,44 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-24 — P1-04: create the Infrastructure project
 
-**Task status:** Implementation added on `feature/p1-04-create-infrastructure-project`; Windows CI restore, format verification, and Release build are pending.
+**Task ID completed:** P1-04.
 
 **Changed:**
 - Added `src/ShotBinder.Infrastructure/ShotBinder.Infrastructure.csproj` as an SDK-style C# class library targeting `net10.0-windows10.0.26100.0`, with minimum Windows platform version `10.0.17763.0`.
 - Enabled nullable reference types and implicit usings; set the root namespace and assembly name to `ShotBinder.Infrastructure`.
 - Added a project reference from Infrastructure to `ShotBinder.Core`. Core does not reference Infrastructure.
 - Added Infrastructure to `ShotBinder.sln` with Debug and Release / Any CPU solution configurations.
-- Added no NuGet dependencies yet. WinUI and Windows App SDK are not referenced by Infrastructure; native/Windows packages will be added only when a concrete adapter task requires them.
+- Added no NuGet dependencies. WinUI and Windows App SDK remain confined to the App project; native/Windows packages will be added only when a concrete adapter task requires them.
 
-**Architecture boundary:** Infrastructure is the Windows-specific implementation boundary for Core interfaces. This task creates the assembly and dependency direction only; clipboard, file storage, imaging, SQLite, WebView2, document, and other concrete adapters remain assigned to later tasks.
+**Verification:** PR [#5](https://github.com/armanpreet-singh/ShotBinder/pull/5) merged into `feature/v1-development` at `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`. Windows Actions run [51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) completed successfully for final PR head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`. The Windows toolchain check, collector syntax check, packaged WinUI probe, solution restore, formatting verification, Release build, and test command all passed. At that time no unit-test project existed and no TRX test results were produced; the successful test command is not unit-test coverage. No local Windows build is claimed.
 
-**Verification:** Pending the P1-04 Windows Actions run. No local build is claimed. No unit-test project exists yet, so a successful CI test command without TRX output is not product test coverage.
+**Next:** P1-05 — Create the unit-test project.
 
-**Next:** Review the CI result, record its exact run ID, then mark P1-04 complete. P1-05 follows after this PR is merged into `feature/v1-development`.
+## 2026-12-24 — P1-05: create the unit-test project
+
+**Task status:** Implemented on `feature/p1-05-create-unit-test-project`; CI restore, formatting, Release build, actual test discovery, and TRX output verification are pending.
+
+**Changed:**
+- Added `tests/ShotBinder.Core.Tests/ShotBinder.Core.Tests.csproj`, a non-packable `net10.0` test project with nullable reference types and implicit usings enabled.
+- Added a project reference to `ShotBinder.Core` only. The test project has no reference to App or Infrastructure.
+- Selected xUnit.net v3 with `xunit.v3.mtp-off` 4.0.4, `xunit.runner.visualstudio` 4.0.2, and `Microsoft.NET.Test.Sdk` 18.13.0. The `mtp-off` variant disables Microsoft Testing Platform for this test project and retains the existing VSTest `dotnet test` and TRX workflow.
+- Added architecture tests asserting that Core targets platform-neutral .NET 10 and has no direct references to App, Infrastructure, WinUI, Windows App SDK, or Windows API assemblies.
+- Added the test project and Debug/Release configurations to `ShotBinder.sln`.
+- Updated README, architecture, testing, setup, roadmap, changelog, and this checkpoint. P1-04 was marked complete based on its merged PR and passing CI.
+
+**Verification:** Implementation committed on this task branch. No local .NET build or test run is claimed. Windows CI must confirm package restore, formatting, Release build, test discovery, and non-empty TRX results before P1-05 is marked complete.
+
+**Scope note:** Core does not yet contain product domain models or use cases. The initial tests protect architecture and target-framework boundaries; behavioral unit tests will be added with the relevant domain/use-case tasks rather than testing placeholder behavior.
+
+**Next:** Review P1-05 CI, verify test count and TRX summary, then mark P1-05 complete only if the tests are discovered and pass.
+
+
+## 2026-12-24 — P1-05 CI correction: align xUnit runner with .NET 10
+
+**Observed failure:** Windows Actions run [51631191425](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631191425) passed the toolchain check, packaged WinUI probe, dependency restore, formatting verification, and Release build (0 warnings, 0 errors). The test step failed before discovery with the Microsoft.Testing.Platform v2 diagnostic: VSTest target is no longer supported by MTP on .NET 10 SDK and later unless the new `dotnet test` experience is selected.
+
+**Root cause:** The default `xunit.v3` 4.0.4 package includes Microsoft Testing Platform v2 support, while ShotBinder's pinned .NET 10 workflow explicitly uses the VSTest-style `dotnet test --logger trx` command and its existing TRX parser. The runner configuration was inconsistent; the two architecture tests themselves compiled successfully.
+
+**Correction:** Switch to the official `xunit.v3.mtp-off` 4.0.4 package variant, retaining `xunit.runner.visualstudio` and `Microsoft.NET.Test.Sdk`. This explicitly disables MTP for the test project while preserving xUnit.net v3 and the solution's current VSTest/TRX workflow. Strengthen the CI summary so missing TRX output or zero discovered tests fails instead of producing a false-green summary.
+
+**Verification:** Correction committed on the existing P1-05 PR branch. A new Windows Actions run must verify the runner now discovers and passes both tests and writes TRX output. No local build or test run is claimed.
