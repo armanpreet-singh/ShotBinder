@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - feature/v1-development
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   pull_request:
   workflow_dispatch:
 
