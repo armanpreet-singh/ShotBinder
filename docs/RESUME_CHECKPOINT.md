@@ -8,11 +8,11 @@
 
 ## Progress snapshot
 
-- **Last completed task IDs:** P0-01 through P0-07, P1-01, and P1-02.
+- **Last completed task IDs:** P0-01 through P0-07, P1-01, P1-02, and P1-03 (P1-03 is complete and CI-verified on its task branch; PR #4 is awaiting review/merge).
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Current implementation chunk:** P1-03 — Create the Core project. The platform-independent class-library project and solution entry have been added on the current task branch. Windows CI verification is pending.
+- **Current implementation chunk:** P1-03 — Create the Core project. The platform-independent `net10.0` class library is in the solution. Windows CI restore, formatting verification, and Release build passed.
 - **Next implementation task after P1-03 PR #4 is merged:** P1-04 — Create the Infrastructure project on a new branch from the latest integration-branch head.
-- **Roadmap progress:** 9 of 133 tasks checked. P1-03 remains unchecked until CI restore, format verification, and Release build pass. See `ROADMAP.md`.
+- **Roadmap progress:** 10 of 133 tasks checked. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
@@ -20,24 +20,25 @@
 - **P1-02 / P0-07 PR #3:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/3) into `feature/v1-development`.
 - **PR #3 final-head CI:** [run 51626966954](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51626966954) passed for head `dc00ddd7e6b3c1e6d49b522b105b3d203de7e49e`.
 - **P1-03 task branch:** `feature/p1-03-create-core-project`, created from integration commit `7cec12ab095ece15e05e022a54937e236e3942d4`.
-- **P1-03 PR #4:** pending creation; target is `feature/v1-development`. Do not merge without explicit user authorization.
+- **P1-03 implementation commit:** `64461fbff3c5cfd815d15a4c099febba7bf5d906`.
+- **P1-03 PR #4:** [open](https://github.com/armanpreet-singh/ShotBinder/pull/4), targets `feature/v1-development`; CI passed. Do not merge without explicit user authorization.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
-## Current P1-03 change
+## P1-03 implementation
 
 - Added `src/ShotBinder.Core/ShotBinder.Core.csproj` as an SDK-style C# class library targeting platform-neutral `net10.0`.
 - Nullable reference types and implicit usings are enabled.
 - Root namespace and assembly name are `ShotBinder.Core`.
-- Added the project to `ShotBinder.sln` with Debug and Release / Any CPU configurations.
+- Added the project to `ShotBinder.sln` with Debug and Release / Any CPU solution configurations.
 - No NuGet dependencies or references to WinUI, Windows App SDK, or Windows-specific APIs.
 - Domain models and use cases remain assigned to later roadmap tasks. This task establishes the project boundary only.
 
 ## Build and test status
 
-- **P1-03:** Implementation is committed on the current task branch. Windows CI restore, format verification, and Release build are pending. No local build is claimed.
-- **P1-02 actual app build:** Windows Actions run [51622075793](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51622075793) passed the packaged deployment probe, solution restore, formatting, and the actual `ShotBinder.App` x64 Release build with 0 warnings and 0 errors.
-- **P1-02 follow-up CI:** Runs [51622762748](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51622762748) and [51626966954](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51626966954) completed successfully; the latter verified PR #3's final head.
-- **Tests:** No unit-test project exists yet. The CI test step may exit successfully without producing TRX files; do not claim unit-test coverage until P1-05 creates tests and results are generated.
+- **P1-03 CI:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) completed successfully for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. Windows toolchain verification, collector syntax validation, packaged WinUI probe, solution restore, formatting verification, and Release build all passed.
+- **P1-03 build output:** `ShotBinder.Core.dll` and `ShotBinder.App.dll` were produced by the solution Release build with **0 warnings and 0 errors**.
+- **Tests:** The CI `dotnet test` step exited successfully, but no test project exists yet and no TRX results were produced. This is not unit-test coverage. P1-05 creates the unit-test project.
+- **P1-02 actual app build:** Windows Actions run [51622075793](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51622075793) also passed the packaged deployment probe, solution restore, formatting, and app Release build with 0 warnings and 0 errors.
 - **App launch/package:** CI built the app assembly but did not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -51,7 +52,7 @@
 
 ## Outstanding issues
 
-1. Verify the P1-03 Windows Actions run for the current PR head. After it passes, update the implementation log and mark P1-03 complete in the roadmap.
+1. Review and merge P1-03 PR #4 into `feature/v1-development` when authorized. Do not merge it to `main`.
 2. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 3. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
 4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
@@ -80,7 +81,7 @@
 
 1. Read this file first.
 2. Verify the integration branch head, current task branch, `ROADMAP.md`, implementation log, source tree, commit history, PR state, and latest Actions run.
-3. Finish P1-03 by verifying its Windows CI run and updating the checkpoint with the final PR/head state. After PR #4 is merged, continue with P1-04 on a new task branch from the latest verified integration head.
+3. After PR #4 is merged, start P1-04 on a new task branch from the latest verified `feature/v1-development` head.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 

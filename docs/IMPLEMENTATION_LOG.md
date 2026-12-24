@@ -176,7 +176,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-24 — P1-03: create the Core project
 
-**Task status:** Implementation added on `feature/p1-03-create-core-project`; Windows CI restore, format verification, and Release build are pending.
+**Task ID completed:** P1-03.
 
 **Changed:**
 - Added `src/ShotBinder.Core/ShotBinder.Core.csproj` as an SDK-style C# class library targeting the platform-neutral `net10.0` target.
@@ -184,9 +184,12 @@ This log records completed implementation chunks and verification evidence. It i
 - Set the root namespace and assembly name to `ShotBinder.Core`.
 - Added the Core project to `ShotBinder.sln` with Debug and Release / Any CPU solution configurations.
 - Added no NuGet dependencies and no references to WinUI, Windows App SDK, or Windows-specific APIs.
+- Updated README, architecture, development setup, roadmap, changelog, and this checkpoint.
 
 **Architecture boundary:** Core remains independently buildable and testable without a Windows desktop runtime. Domain models and use cases remain assigned to their own later roadmap tasks; this task establishes the project boundary only.
 
-**Verification:** Pending the P1-03 Windows Actions run. No local build is claimed. No unit-test project exists yet, so a successful CI test command without TRX output will not be described as product test coverage.
+**Verification:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) completed successfully for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. The Windows toolchain check, collector syntax check, packaged WinUI probe, solution restore, formatting verification, and Release build passed. The solution build produced `ShotBinder.Core.dll` and `ShotBinder.App.dll` with **0 warnings and 0 errors**.
 
-**Next:** Review the CI result, record its exact run ID, then mark P1-03 complete. P1-04 follows after this PR is merged into `feature/v1-development`.
+**Test limitation:** The CI `dotnet test` step exited successfully, but no test project exists yet and no TRX results were produced. This is not unit-test coverage. No local Windows build is claimed.
+
+**Next:** P1-04 — Create the Infrastructure project after this PR is merged into `feature/v1-development`.

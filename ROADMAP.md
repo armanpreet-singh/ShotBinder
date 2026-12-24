@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** M0 — Environment ready (in progress)  
 **Branch:** feature/v1-development  
-**Completed:** 9 / 133  
+**Completed:** 10 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -21,7 +21,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 - [x] **P1-01** — Create the solution — Added `ShotBinder.sln`; Windows CI run 51619949177 passed restore, format verification, and Release build.
 - [x] **P1-02** — Create the WinUI 3 app project — Packaged x64 WinUI app restores and Release-builds in Windows Actions run 51622075793 with 0 warnings and 0 errors. No test project/TRX results or interactive launch yet.
-- [ ] **P1-03** — Create the Core project — Added the platform-independent `net10.0` class library and solution entry on the task branch; awaiting Windows CI restore, format, and Release build.
+- [x] **P1-03** — Create the Core project — Added the platform-independent `net10.0` class library with nullable/implicit usings and solution configurations. Windows Actions run 51628500132 passed restore, formatting verification, and Release build (0 warnings, 0 errors). No test project/TRX results exist yet.
 - [ ] **P1-04** — Create the Infrastructure project
 - [ ] **P1-05** — Create the unit-test project
 - [ ] **P1-06** — Set nullable reference types

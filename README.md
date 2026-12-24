@@ -67,7 +67,7 @@ cd shotbinder
 git switch feature/v1-development
 ~~~
 
-The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, and platform-independent `src/ShotBinder.Core` class library are now present. P1-04 and P1-05 add Infrastructure and automated test projects.
+The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, and platform-independent `src/ShotBinder.Core` class library are now present. The Core library and app both pass the Windows CI Release build. P1-04 and P1-05 add Infrastructure and automated test projects.
 
 ~~~powershell
 dotnet --info
@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell and platform-independent Core library are present. Infrastructure, automated test projects, product workflows, interactive launch validation, and Windows integration remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.
+The repository bootstrap is in progress on `feature/v1-development`. The packaged WinUI 3 application shell and platform-independent Core library are present; the solution Release build passed in Windows Actions run 51628500132 with 0 warnings and 0 errors. Infrastructure, automated test projects, product workflows, interactive launch validation, and Windows integration remain outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.
