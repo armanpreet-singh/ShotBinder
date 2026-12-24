@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - feature/v1-development
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Locate solution
+        id: solution
+        shell: pwsh
+        run: |
+          $solution = Get-ChildItem -Path . -Filter 'ShotBinder.sln' -File -Recurse | Select-Object -First 1
+          if ($null -eq $solution) {
+            "exists=false" >> $env:GITHUB_OUTPUT
+            Write-Host "::notice::ShotBinder.sln is not present yet. Restore, format, build, and test will run after P1-01 creates the solution."
+          }
+          else {
+            "exists=true" >> $env:GITHUB_OUTPUT
+            "path=$($solution.FullName)" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Restore dependencies
+        if: steps.solution.outputs.exists == 'true'
+        shell: pwsh
+        run: |
+          dotnet restore "${{ steps.solution.outputs.path }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify formatting
+        if: steps.solution.outputs.exists == 'true'
+        shell: pwsh
+        run: |
+          dotnet format "${{ steps.solution.outputs.path }}" --verify-no-changes --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Release
+        if: steps.solution.outputs.exists == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          dotnet build "${{ steps.solution.outputs.path }}" --configuration Release --no-restore "-bl:artifacts/ShotBinder.Build.binlog" 2>&1 | Tee-Object -FilePath artifacts/ShotBinder.Build.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run tests
+        if: steps.solution.outputs.exists == 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force TestResults | Out-Null
+          dotnet test "${{ steps.solution.outputs.path }}" --configuration Release --no-build --no-restore --logger "trx;LogFileName=ShotBinder.trx" --results-directory TestResults
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish test summary
+        if: always()
+        shell: pwsh
+        run: |
+          $results = Get-ChildItem -Path TestResults -Filter '*.trx' -File -Recurse -ErrorAction SilentlyContinue
+          if (-not $results) {
+            "### ShotBinder test results" + [Environment]::NewLine + "No TRX results were produced. The solution may not exist yet, or the test step did not run." | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            exit 0
+          }
+
+          $summary = @('### ShotBinder test results', '', '| Result | Count |', '|---|---:|')
+          foreach ($file in $results) {
+            [xml]$trx = Get-Content -Path $file.FullName -Raw
+            $counters = $trx.TestRun.ResultSummary.Counters
+            $summary += "| Passed | $($counters.passed) |"
+            $summary += "| Failed | $($counters.failed) |"
+            $summary += "| Not executed | $($counters.notExecuted) |"
+            $summary += "| Total | $($counters.total) |"
+          }
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Upload diagnostic logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shotbinder-ci-diagnostics
+          if-no-files-found: ignore
+          path: |
+            artifacts/
+            TestResults/
+            **/*.log

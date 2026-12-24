@@ -1,0 +1,50 @@
+# Architecture
+
+## Product constraints
+
+ShotBinder V1 is a single-process, local-first Windows desktop application. It has no account, cloud-sync, local-server, or separate-worker-service requirement. Keep the solution small and add assemblies only when a real dependency boundary justifies them.
+
+## Intended solution layout
+
+~~~text
+ShotBinder.sln
+src/
+  ShotBinder.App/             WinUI 3 views, navigation, application lifecycle
+  ShotBinder.Core/            Domain models, use cases, validation, interfaces
+  ShotBinder.Infrastructure/  SQLite, files, Win32 interop, WIC, WebView2, Open XML
+tests/
+  ShotBinder.Core.Tests/      Domain and use-case unit tests
+  ShotBinder.IntegrationTests/Clipboard, storage, export integration tests
+~~~
+
+Use ShotBinder.* namespaces. Core must not reference WinUI. Infrastructure may implement Core interfaces but App must not own Windows platform adapters.
+
+## Module boundaries
+
+| Module | Responsibility |
+|---|---|
+| App/UI | Dashboard, project/session views, gallery, comparison, compression, document builder, settings |
+| Core | Project/session state machine, use cases, validation, interfaces |
+| Capture adapter | Clipboard listener, format inspection, prompt data copy, capture event delivery |
+| Windows adapter | Hotkeys, tray icon, notifications, pickers, application lifecycle |
+| Storage | Project folders, SQLite repositories, atomic file writes, recovery scan |
+| Imaging | Decode, thumbnail, resize, encode, hash, compression |
+| Comparison | Side-by-side, overlay, optional pixel-difference calculations |
+| Documents | HTML templates, WebView2 PDF, Open XML DOCX |
+| Packaging | ZIP manifest, archive creation, integrity verification |
+| Diagnostics | Low-volume logs, timing, memory and error instrumentation |
+
+## Runtime and data flow
+
+- One desktop process and a bounded in-process job queue.
+- Clipboard intake is event-driven and active only while a selected session is in the Capturing state.
+- Clipboard data is copied promptly; decoding, hashing, and disk writes happen after clipboard access is released.
+- Capture files are staged, validated, and moved into Originals before their metadata transaction is committed.
+- Thumbnails are generated on demand or through a bounded queue.
+- WebView2 is initialized only for PDF export and released when no export remains.
+
+## Preservation and privacy
+
+Original capture files are immutable after commit. Processing writes derived files under Derived/. Normal V1 workflows must not require network access, and clipboard contents are not collected outside an explicitly active capture session.
+
+Implementation status: architecture approved by the V1 handoff; source projects have not yet been created.

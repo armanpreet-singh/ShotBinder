@@ -1,0 +1,197 @@
+# ShotBinder V1 Roadmap
+
+This is the repository's authoritative implementation tracker. It contains all 133 task IDs from the approved V1 development handoff. Task IDs and scope are retained; product references use the approved ShotBinder name.
+
+**Current milestone:** M0 — Environment ready (in progress)  
+**Branch:** feature/v1-development  
+**Completed:** 3 / 133  
+**Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
+
+## Phase 0 — Confirm decisions and prepare the environment
+
+- [x] **P0-01** — Confirm the Windows support floor — Windows 11 x64 baseline recorded; exact minimum build remains a pre-release validation item.
+- [ ] **P0-02** — Install the development toolchain — Blocked: requires verification on the Windows development machine.
+- [x] **P0-03** — Create the source repository — Repository and development branch preserved; README and .gitignore established.
+- [ ] **P0-04** — Pin the stable SDK baseline
+- [ ] **P0-05** — Decide packaged versus unpackaged deployment
+- [x] **P0-06** — Create the task board — All 133 handoff task IDs imported into this tracker.
+- [ ] **P0-07** — Define the first test machine
+
+## Phase 1 — Create the application skeleton
+
+- [ ] **P1-01** — Create the solution
+- [ ] **P1-02** — Create the WinUI 3 app project
+- [ ] **P1-03** — Create the Core project
+- [ ] **P1-04** — Create the Infrastructure project
+- [ ] **P1-05** — Create the unit-test project
+- [ ] **P1-06** — Set nullable reference types
+- [ ] **P1-07** — Add the main window
+- [ ] **P1-08** — Add primary navigation
+- [ ] **P1-09** — Add basic diagnostics logging
+- [ ] **P1-10** — Add a global exception boundary
+
+## Phase 2 — Build project storage and the domain model
+
+- [ ] **P2-01** — Add the Project model
+- [ ] **P2-02** — Add the Session model
+- [ ] **P2-03** — Add the CaptureItem model
+- [ ] **P2-04** — Define the project folder layout
+- [ ] **P2-05** — Sanitize project and file names
+- [ ] **P2-06** — Create the project descriptor
+- [ ] **P2-07** — Add `Microsoft.Data.Sqlite`
+- [ ] **P2-08** — Create the initial SQLite schema
+- [ ] **P2-09** — Add schema versioning
+- [ ] **P2-10** — Add the project repository
+- [ ] **P2-11** — Add the session repository
+- [ ] **P2-12** — Add the capture repository
+- [ ] **P2-13** — Add an atomic file writer
+- [ ] **P2-14** — Add storage repository tests
+
+## Phase 3 — Implement projects and sessions in the UI
+
+- [ ] **P3-01** — Build the Dashboard empty state
+- [ ] **P3-02** — Add Create Project dialog
+- [ ] **P3-03** — Show the project list
+- [ ] **P3-04** — Open a project
+- [ ] **P3-05** — Rename a project
+- [ ] **P3-06** — Add project deletion confirmation
+- [ ] **P3-07** — Add Create Session dialog
+- [ ] **P3-08** — Implement the session state machine
+- [ ] **P3-09** — Add session controls
+- [ ] **P3-10** — Add capture status and counter placeholders
+
+## Phase 4 — Integrate Windows screenshot capture
+
+- [ ] **P4-01** — Create the clipboard listener host
+- [ ] **P4-02** — Register the clipboard format listener
+- [ ] **P4-03** — Unregister cleanly
+- [ ] **P4-04** — Gate clipboard intake by session state
+- [ ] **P4-05** — Detect supported clipboard image formats
+- [ ] **P4-06** — Copy clipboard data quickly
+- [ ] **P4-07** — Convert clipboard image to a lossless capture file
+- [ ] **P4-08** — Add capture staging and verification
+- [ ] **P4-09** — Commit capture metadata
+- [ ] **P4-10** — Add user-configurable ShotBinder hotkeys
+- [ ] **P4-11** — Add a system tray icon
+- [ ] **P4-12** — Add capture notifications
+- [ ] **P4-13** — Add Pause/Undo behavior
+- [ ] **P4-14** — Add manual image import
+- [ ] **P4-15** — Run the 20-screenshot proof of concept
+
+## Phase 5 — Build the gallery and image management
+
+- [ ] **P5-01** — Implement thumbnail generation
+- [ ] **P5-02** — Persist thumbnails to disk
+- [ ] **P5-03** — Add a bounded thumbnail cache
+- [ ] **P5-04** — Create the screenshot gallery grid
+- [ ] **P5-05** — Virtualize the gallery
+- [ ] **P5-06** — Add single selection
+- [ ] **P5-07** — Add multi-selection
+- [ ] **P5-08** — Add drag/drop reorder
+- [ ] **P5-09** — Add rename
+- [ ] **P5-10** — Add delete-to-project-trash
+- [ ] **P5-11** — Add image details panel
+- [ ] **P5-12** — Add one-image full-resolution viewer
+- [ ] **P5-13** — Add gallery sorting and filtering
+
+## Phase 6 — Add screenshot intelligence
+
+- [ ] **P6-01** — Record image metadata at ingest
+- [ ] **P6-02** — Add exact duplicate fingerprinting
+- [ ] **P6-03** — Add duplicate handling UI
+- [ ] **P6-04** — Add best-effort source application metadata
+- [ ] **P6-05** — Add editable filename suggestions
+- [ ] **P6-06** — Run the Windows OCR feasibility spike
+- [ ] **P6-07** — Add opt-in OCR indexing only if P6-06 passes
+
+## Phase 7 — Build compression and resizing
+
+- [ ] **P7-01** — Define the image-processing interface
+- [ ] **P7-02** — Verify built-in codec support
+- [ ] **P7-03** — Create single-image resize
+- [ ] **P7-04** — Add JPEG quality control
+- [ ] **P7-05** — Add lossless PNG optimization path
+- [ ] **P7-06** — Add the compression settings panel
+- [ ] **P7-07** — Add the sequential batch queue
+- [ ] **P7-08** — Add progress and cancellation
+- [ ] **P7-09** — Save outputs as derived assets
+- [ ] **P7-10** — Add approximate target-size mode
+- [ ] **P7-11** — Decide WebP support
+
+## Phase 8 — Add screenshot comparison
+
+- [ ] **P8-01** — Add comparison pair selection
+- [ ] **P8-02** — Build side-by-side comparison
+- [ ] **P8-03** — Add synchronized zoom and pan
+- [ ] **P8-04** — Build opacity overlay
+- [ ] **P8-05** — Define mismatched-dimension behavior
+- [ ] **P8-06** — Add basic difference visualization
+- [ ] **P8-07** — Save comparison metadata
+- [ ] **P8-08** — Add comparison export
+
+## Phase 9 — Build PDF and DOCX generation
+
+- [ ] **P9-01** — Define a common document specification
+- [ ] **P9-02** — Create local HTML templates
+- [ ] **P9-03** — Initialize WebView2 lazily
+- [ ] **P9-04** — Generate a basic PDF
+- [ ] **P9-05** — Add page and print settings
+- [ ] **P9-06** — Add one-image-per-page layout
+- [ ] **P9-07** — Add two- and four-image layouts
+- [ ] **P9-08** — Add gallery and detailed-report layouts
+- [ ] **P9-09** — Add captions and numbering
+- [ ] **P9-10** — Add PDF headers/footers/page numbers
+- [ ] **P9-11** — Create a basic DOCX generator
+- [ ] **P9-12** — Add DOCX page layouts
+- [ ] **P9-13** — Add DOCX headers/footers/page numbers
+- [ ] **P9-14** — Add export validation and cleanup
+
+## Phase 10 — Build one-click project handoff
+
+- [ ] **P10-01** — Create the export selection dialog
+- [ ] **P10-02** — Copy selected original screenshots
+- [ ] **P10-03** — Copy selected derived assets
+- [ ] **P10-04** — Include selected documents
+- [ ] **P10-05** — Write package manifest
+- [ ] **P10-06** — Add README generation
+- [ ] **P10-07** — Create ZIP archive
+- [ ] **P10-08** — Verify the ZIP archive
+- [ ] **P10-09** — Add export progress and cancellation
+
+## Phase 11 — Recovery, performance, and release hardening
+
+- [ ] **P11-01** — Add startup recovery scan
+- [ ] **P11-02** — Add missing-file handling
+- [ ] **P11-03** — Add orphan-file handling
+- [ ] **P11-04** — Handle disk-full errors
+- [ ] **P11-05** — Handle locked files and access denied
+- [ ] **P11-06** — Add performance instrumentation
+- [ ] **P11-07** — Measure idle resource use
+- [ ] **P11-08** — Test 500-capture project
+- [ ] **P11-09** — Test bounded thumbnail memory
+- [ ] **P11-10** — Test 100-image compression batch
+- [ ] **P11-11** — Test PDF resource release
+- [ ] **P11-12** — Test DPI and multi-monitor behavior
+- [ ] **P11-13** — Audit privacy and network behavior
+- [ ] **P11-14** — Build and test the MSIX installer
+- [ ] **P11-15** — Complete release smoke test
+
+## Milestone gates
+
+| Milestone | Status | Gate |
+|---|---|---|
+| M0 — Environment ready | In progress | App builds and launches on the documented test OS |
+| M1 — Project foundation | Not started | Create/reopen projects and sessions; data survives restart |
+| M2 — Capture proof | Not started | 20 Snipping Tool captures enter the active session exactly once |
+| M3 — Usable workspace | Not started | Gallery organization and 500-item virtualization pass |
+| M4 — Processing | Not started | Derived resize/compression outputs preserve originals |
+| M5 — Compare | Not started | Side-by-side and overlay comparisons save/reopen |
+| M6 — Documents | Not started | PDF and DOCX outputs pass validation |
+| M7 — Handoff | Not started | Selected ZIP package validates |
+| M8 — V1 release | Not started | Recovery, performance, privacy, installer, and end-to-end checks pass |
+
+## Current blockers and notes
+
+- P0-02 requires a Windows development environment with the selected Visual Studio workloads, .NET 10 SDK, and Windows SDK. Repository access cannot verify those local installations.
+- The exact minimum Windows 11 build will be recorded after API compatibility and test-machine validation, before release.
+- No application solution or source project exists yet. The CI workflow reports a bootstrap notice and skips solution-dependent checks until ShotBinder.sln is introduced.
