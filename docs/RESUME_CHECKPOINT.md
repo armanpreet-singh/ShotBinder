@@ -7,18 +7,18 @@
 
 ## Progress snapshot
 
-- **Last completed task ID:** P0-07 — Define the first test machine.
+- **Last completed task ID:** P0-06 — Create the task board.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Next incomplete, dependency-ready task ID:** P1-01 — Create the solution (ready after PR #1 is merged into `feature/v1-development`).
-- **Next task by backlog order:** P1-01 — Create `ShotBinder.sln` after the P0-07 PR is integrated.
-- **Roadmap progress:** 7 of 133 tasks checked (P0-01 through P0-07). See `ROADMAP.md`.
+- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first Windows 11 product-test machine.
+- **Next task by backlog order:** P0-07 — inventory the Windows 11 machine that will be used for product compatibility and acceptance testing.
+- **Roadmap progress:** 6 of 133 tasks checked (P0-01 through P0-06). See `ROADMAP.md`.
 
 ## Latest commits
 
 - **Latest completed integration-branch baseline:** `acb79e24572886f17d988b8793cabbe659d0e7fe` — documentation synchronization through P0-06.
 - **P0-07 initial task-branch commit:** `b6090b39ba215dc7b05061984c5b78f36520f1ba` — added the first collector draft.
 - **Latest P0-07 scope-refinement commit:** `8821cbd38392b55a2df475ebc097ff457a0f95e3` — narrowed the inventory to OS/build, architecture, CPU, RAM, and system-drive capacity; moved display/DPI coverage to P11-12.
-- **P0-07 profile commit:** `6477351ea13ea3b7cf09ce26269c5fd309b8738e` — records the actual Windows 10 development workstation profile and explicitly preserves the Windows 11 product baseline.
+- **P0-07 development-workstation profile commit:** `6477351ea13ea3b7cf09ce26269c5fd309b8738e` — records the user's Windows 10 development workstation separately; it is not the Windows 11 product-test profile.
 
 - **Latest P0-05 implementation/fix commit:** `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed` — `fix(build): disable ReadyToRun in packaged CI probe`.
 - **P0-05 prototype script introduced in:** `f4f0024a533f12c266adbca1c84d0f63d3dda9a5` — `P0-05: add packaged WinUI prototype verification`.
@@ -38,7 +38,8 @@
 
 ## In-progress and blocked work
 
-- **P0-07 — Completed:** User supplied the actual development workstation inventory. Recorded in `docs/test-environment.md`: Windows 10 Enterprise 22H2 (build 19045.6456), 64-bit, Ryzen 3 5425U (4C/8T), 15.35 GiB RAM, and C: with 13.59 GiB free. This workstation does not satisfy the agreed Windows 11 x64 product test baseline; a Windows 11 machine remains required for supported-OS launch validation and the M0 milestone gate. Display/DPI validation is deferred to P11-12.
+- **Development workstation profile:** User supplied Windows 10 Enterprise 22H2 (build 19045.6456), 64-bit, Ryzen 3 5425U (4C/8T), 15.35 GiB RAM, and C: with 13.59 GiB free. This is for development only. User confirms other local drives have ample free space, so C: capacity is not a project-wide storage constraint.
+- **P0-07 — In progress:** Inventory the separate Windows 11 x64 machine that will be used for product compatibility, launch, and acceptance testing. The OS baseline is confirmed; actual test-host build and hardware inventory remain pending. Display/DPI validation is deferred to P11-12.
 - **Developer's personal PC:** Toolchain verification was completed on the hosted Windows Actions image only. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before beginning the real WinUI app project.
 - **P0-07 preparation:** PR #1 adds the inventory script, template, CI syntax validation, and PR workflow guidance. The collector scope is limited to OS/build, architecture, CPU, RAM, and system-drive capacity. P0-07 remains incomplete until the real developer machine is measured and the PR is reviewed/merged with explicit authorization.
 - **P1-01 and later:** Not started. Continue in task ID order after P0-07 is completed.
@@ -57,7 +58,7 @@
 - Development branch: `feature/v1-development`; do not develop directly on `main`.
 - .NET SDK pin: `10.0.405` in root `global.json`; .NET 10 runtime servicing baseline: `10.0.16` (LTS).
 - Windows App SDK baseline: `2.7.2` Stable. Apply this exact package version in the WinUI project when P1-02 creates it. Recheck stable servicing versions before release; do not use Preview or Experimental packages in production.
-- Windows 11 x64 is the initial development/test baseline; no older Windows support is claimed until tested.
+- Windows 11 x64 is the official V1 product-test baseline. The user's Windows 10 Enterprise 22H2 workstation is used for development only and is not product-test evidence.
 - **Deployment:** packaged WinUI 3 desktop app with single-project MSIX. See `docs/DECISIONS/0002-deployment-packaging-and-ocr.md`.
 - **OCR:** excluded from the V1 baseline and deferred to P6-06 feasibility. P6-07 is conditional on a passing spike and explicit approval. Core capture/storage/export must not depend on OCR.
 - Keep V1 local-first and single-process. Core stays independent of WinUI; Windows-specific integrations belong behind Infrastructure interfaces.
@@ -69,7 +70,7 @@
 
 1. Read this file first.
 2. Verify the branch head, `ROADMAP.md`, implementation log, source tree, task tracker, commit history, and latest Actions run.
-3. Continue P0-07 through its task branch and pull request. Capture the actual test-machine profile locally; do not claim local Windows build or launch success based on CI.
+3. Continue P0-07 through its task branch and pull request. Capture the actual Windows 11 product-test machine profile; the user's Windows 10 development workstation is documented separately. Do not claim local Windows build or launch success based on CI.
 4. All repository changes must be submitted through pull requests targeting `feature/v1-development`; do not commit directly to the integration branch, and do not merge without explicit authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
