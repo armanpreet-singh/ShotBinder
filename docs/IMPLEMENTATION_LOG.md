@@ -27,3 +27,13 @@ This log records completed implementation chunks and verification evidence. It i
 **Source verification:** Microsoft's official .NET download and support policy pages and Windows App SDK stable downloads/release-channel pages were checked on 2026-12-24. .NET 10 remains active LTS; Windows App SDK 2.7.2 is listed as the current Stable release.
 
 **Local verification:** Not run. No ShotBinder solution or project exists yet, and the connected repository service does not report the installed local Windows toolchain. CI is the first executable check and is tracked in the resume checkpoint.
+
+
+## 2026-12-24 — CI bootstrap correction
+
+**Related task:** P0-04 / CI bootstrap maintenance  
+**Observed failure:** The first Windows Actions run installed .NET SDK 10.0.405 and runtime 10.0.16 successfully, then failed because setup-dotnet's cache dependency path (`**/*.csproj`) matched no files before P1-01/P1-05 create projects. Restore, format, build, and test steps were therefore skipped.
+
+**Correction:** Disable NuGet caching while the repository has no solution or package lock files. Re-enable it once lock files exist; this avoids a false-green or false-failure setup step while preserving deterministic SDK setup.
+
+**Verification:** A new Windows Actions run was triggered by this correction. Its final status is recorded in the resume checkpoint.

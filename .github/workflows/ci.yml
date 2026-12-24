@@ -26,8 +26,8 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.405
-          cache: true
-          cache-dependency-path: '**/*.csproj'
+          # Enable NuGet caching once package lock files are committed with the solution.
+          cache: false
 
       - name: Locate solution
         id: solution

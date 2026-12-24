@@ -24,3 +24,4 @@ All notable changes to ShotBinder are documented here.
 - Added .NET/Visual Studio build-output and Windows packaging exclusions to .gitignore.
 
 - Pinned the .NET 10 SDK and Windows App SDK stable baseline for repeatable bootstrap builds.
+- Fixed bootstrap CI setup: NuGet caching stays disabled until package lock files exist, preventing setup-dotnet from failing on an empty solution tree.
