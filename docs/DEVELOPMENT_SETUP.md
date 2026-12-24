@@ -91,9 +91,19 @@ pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -OutputPath $env:TEM
 
 Review the generated values before updating docs/test-environment.md through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. Windows 10 remains documented as a historical dual-boot snapshot with its own system-volume measurement. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12. The P0-07 baseline is recorded; local build, package installation, and interactive launch checks remain separate validation work.
 
+## C# project defaults
+
+The root `Directory.Build.props` enables nullable reference types for every SDK-style project in the repository:
+
+~~~xml
+<Nullable>enable</Nullable>
+~~~
+
+Do not disable nullable reference types in an individual project. New application, library, and test projects inherit this setting automatically, so the compiler checks nullable annotations and flow across the whole solution. The setting is centralized rather than repeated in each project file.
+
 ## Bootstrap status
 
-The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, the packaged WinUI 3 `src/ShotBinder.App` project, platform-independent `src/ShotBinder.Core`, Windows-targeted `src/ShotBinder.Infrastructure`, and `tests/ShotBinder.Core.Tests`. Infrastructure references Core; Core.Tests references Core only. P1-04 passed restore, formatting, and Release build in Windows Actions run 51629860406. P1-05 passed restore, formatting, Release build, and both Core architecture tests in Windows Actions run 51631976419 (2 passed, 0 failed). PR #6 merged into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3`.
+The repository contains project documentation, CI configuration, development verification scripts, `ShotBinder.sln`, the packaged WinUI 3 `src/ShotBinder.App` project, platform-independent `src/ShotBinder.Core`, Windows-targeted `src/ShotBinder.Infrastructure`, and `tests/ShotBinder.Core.Tests`. Infrastructure references Core; Core.Tests references Core only. P1-04 passed restore, formatting, and Release build in Windows Actions run 51629860406. P1-05 passed restore, formatting, Release build, and both Core architecture tests in Windows Actions run 51631976419 (2 passed, 0 failed). PR #6 merged into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3`; documentation closeout PR #7 merged at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`. P1-06 centralizes nullable reference types in root `Directory.Build.props`. Windows Actions run 51634451551 passed restore, formatting, Release build, and two Core tests (2 passed, 0 failed). PR #8 awaits merge.
 
 
 

@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** M0 — Environment ready (in progress)  
 **Branch:** feature/v1-development  
-**Completed:** 12 / 133  
+**Completed:** 13 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -24,7 +24,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P1-03** — Create the Core project — Added the platform-independent `net10.0` class library with nullable/implicit usings and solution configurations. Windows Actions run 51628500132 passed restore, formatting verification, and Release build (0 warnings, 0 errors). No test project/TRX results exist yet.
 - [x] **P1-04** — Create the Infrastructure project — Added a Windows-targeted `net10.0-windows10.0.26100.0` class library referencing Core. PR #5 merged; Windows Actions run 51629860406 passed restore, formatting verification, and Release build.
 - [x] **P1-05** — Create the unit-test project — Added `tests/ShotBinder.Core.Tests` with xUnit.net v3 and two Core architecture tests. Windows Actions run 51631976419 passed restore, formatting, Release build, and TRX reporting (2 passed, 0 failed, 0 skipped). PR #6 merged into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3`.
-- [ ] **P1-06** — Set nullable reference types
+- [x] **P1-06** — Set nullable reference types — Centralized `Nullable=enable` in root `Directory.Build.props`; App, Core, Infrastructure, and Core.Tests inherit the policy. Windows Actions run 51634451551 passed restore, formatting, Release build, and TRX reporting (2 passed, 0 failed, 0 skipped). PR #8 is open awaiting merge.
 - [ ] **P1-07** — Add the main window
 - [ ] **P1-08** — Add primary navigation
 - [ ] **P1-09** — Add basic diagnostics logging
@@ -196,4 +196,4 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - The exact minimum Windows 11 build will be recorded after API compatibility and test-machine validation, before release.
 - P0-05 selected packaged WinUI 3 MSIX deployment. The temporary prototype build passed in Actions run 51606792928. P1-02 added the packaged `ShotBinder.App` project; its x64 Release build passed in Actions run 51622075793.
 - Windows OCR is deferred from the V1 baseline to the P6-06 feasibility spike. Do not add OCR dependencies to capture, storage, or export foundations.
-- `ShotBinder.sln`, the packaged `src/ShotBinder.App` project, Core, Infrastructure, and `tests/ShotBinder.Core.Tests` are present. P1-03 through P1-05 are complete. PR #6 awaits merge; P1-02 CI built the app but did not install or interactively launch it.
+- `ShotBinder.sln`, the packaged `src/ShotBinder.App` project, Core, Infrastructure, and `tests/ShotBinder.Core.Tests` are present. P1-03 through P1-05 are complete and PRs #6 and #7 are merged. P1-06 centralizes nullable reference types in root `Directory.Build.props` and passed Windows Actions run 51634451551. PR #8 awaits merge. P1-02 CI built the app but did not install or interactively launch it.

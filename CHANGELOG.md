@@ -16,6 +16,7 @@ All notable changes to ShotBinder are documented here.
 - Read-only PowerShell development-environment verifier for the pinned .NET SDK, Visual Studio workloads, and Windows SDK; verified by Windows CI.
 
 ### Changed
+- Centralized nullable reference types as a repository-wide compiler default in root `Directory.Build.props` for App, Core, Infrastructure, and Core.Tests (P1-06). Windows Actions run 51634451551 passed restore, formatting, Release build, and the two Core tests.
 - Established ShotBinder as the canonical product name in repository documentation.
 - Recorded Windows 11 Home Single Language 25H2 (build 26200.8037) as the V1 product-test baseline on the same physical PC that dual-boots Windows 10 Enterprise 22H2. Windows 11 C: was measured at 335 GiB total / 221.9 GiB free; display/DPI validation remains deferred to P11-12.
 - Added a Windows toolchain preflight to CI before solution discovery.

@@ -5,7 +5,6 @@
     <RootNamespace>ShotBinder.Infrastructure</RootNamespace>
     <AssemblyName>ShotBinder.Infrastructure</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
