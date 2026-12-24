@@ -16,7 +16,7 @@ All notable changes to ShotBinder are documented here.
 - Added a Windows toolchain preflight to CI before solution discovery.
 - Selected packaged WinUI 3 MSIX deployment for V1; Windows OCR is deferred to P6-06.
 - Added a temporary packaged WinUI 3 prototype build to Windows CI, verified with Windows App SDK 2.7.2 and x64.
-- Prepared a read-only Windows test-machine inventory script and a profile template for P0-07; the actual machine profile remains pending local collection.
+- Prepared a read-only Windows test-machine inventory script and a profile template for P0-07 covering Windows build, architecture, CPU, RAM, and system-drive capacity; the actual machine profile remains pending local collection. Display/DPI validation is deferred to P11-12.
 
 ### Fixed
 

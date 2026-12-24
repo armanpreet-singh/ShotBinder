@@ -7,13 +7,16 @@
 
 ## Progress snapshot
 
-- **Last completed task ID:** P0-05 — Decide packaged versus unpackaged deployment.
+- **Last completed task ID:** P0-06 — Create the task board.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first test machine (in progress on `feature/p0-07-test-machine-inventory`).
-- **Next task by backlog order:** P0-07 — run the collector on the actual Windows test machine, verify display scaling, and complete `docs/test-environment.md`.
+- **Next incomplete, dependency-ready task ID:** P0-07 — Define the first test machine (in progress on `feature/p0-07-test-machine-inventory`, PR #1).
+- **Next task by backlog order:** P0-07 — run the collector on the actual Windows test machine, verify the inventory values, and complete `docs/test-environment.md`.
 - **Roadmap progress:** 6 of 133 tasks checked (P0-01, P0-02, P0-03, P0-04, P0-05, P0-06). See `ROADMAP.md`.
 
 ## Latest commits
+
+- **Latest completed integration-branch baseline:** `acb79e24572886f17d988b8793cabbe659d0e7fe` — documentation synchronization through P0-06.
+- **P0-07 task-branch starting commit:** `b6090b39ba215dc7b05061984c5b78f36520f1ba` — `P0-07: add Windows test-machine inventory collector` (PR #1; subsequent scope refinement is being added to this branch).
 
 - **Latest P0-05 implementation/fix commit:** `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed` — `fix(build): disable ReadyToRun in packaged CI probe`.
 - **P0-05 prototype script introduced in:** `f4f0024a533f12c266adbca1c84d0f63d3dda9a5` — `P0-05: add packaged WinUI prototype verification`.
@@ -23,6 +26,8 @@
 
 ## Build and test status
 
+- **P0-07 PR CI:** GitHub Actions run [51608989515](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51608989515) passed. PowerShell syntax validation, Windows toolchain verification, and the packaged WinUI prototype build passed. Solution-level checks were skipped because the solution does not exist yet.
+
 - **P0-05 packaged prototype:** Passed in Windows GitHub Actions run [51606792928](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51606792928), commit `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed`.
 - The temporary WinUI 3 app was generated in packaged mode, its MSIX manifest identity was verified, dependencies were restored for `win-x64`, and Release compilation completed with zero warnings and zero errors.
 - The temporary prototype was built, not installed or interactively launched. The real `ShotBinder.App` and interactive launch check remain part of P1-02.
@@ -31,9 +36,9 @@
 
 ## In-progress and blocked work
 
-- **P0-07 — Next:** Record the actual first test machine's Windows build, CPU, RAM, display scaling, and free disk space in `docs/test-environment.md`. Do not substitute the hosted Actions runner for the developer's machine.
+- **P0-07 — Next:** Record the actual first test machine's Windows build, OS architecture, CPU, RAM, and free system-drive space in `docs/test-environment.md`. Display resolution, DPI scaling, and multi-monitor behavior are deferred to P11-12. Do not substitute the hosted Actions runner for the developer's machine.
 - **Developer's personal PC:** Toolchain verification was completed on the hosted Windows Actions image only. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before beginning the real WinUI app project.
-- **P0-07 preparation:** The task branch adds the inventory script, template, CI syntax validation, and PR workflow guidance. P0-07 remains incomplete until the real developer machine is measured.
+- **P0-07 preparation:** PR #1 adds the inventory script, template, CI syntax validation, and PR workflow guidance. The collector scope is limited to OS/build, architecture, CPU, RAM, and system-drive capacity. P0-07 remains incomplete until the real developer machine is measured and the PR is reviewed/merged with explicit authorization.
 - **P1-01 and later:** Not started. Continue in task ID order after P0-07 is completed.
 
 ## Outstanding issues
