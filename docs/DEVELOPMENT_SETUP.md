@@ -63,7 +63,7 @@ pwsh -NoProfile -File .\scripts\Verify-DevelopmentEnvironment.ps1
 
 The script checks the SDK selected by root `global.json`, both Visual Studio workloads in one instance, and the presence of a Windows SDK. It does not install or modify anything. GitHub Actions runs the same check on its Windows runner before project discovery.
 
-**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. P0-07 remains separate and requires the actual test machine's Windows build, OS architecture, CPU, RAM, and free system-drive space. Display resolution, DPI scaling, and multi-monitor behavior are deferred to P11-12, when the application UI can be exercised.
+**Scope of verification:** A successful GitHub Actions run proves the hosted Windows build image has the required components. It does not prove the developer's personal Windows machine has them; run the script locally before beginning WinUI implementation. P0-07 remains separate and requires the actual test machine's OS build, CPU, RAM, display scaling, and free disk space.
 
 ## Deployment and packaging decision (P0-05)
 
@@ -87,7 +87,7 @@ The first test-machine profile must come from the actual Windows PC that will be
 pwsh -NoProfile -File .\scripts\Collect-TestEnvironment.ps1 -Force
 ~~~
 
-Review docs/test-environment.md after collection, verify the hardware values, and commit the completed report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. Display resolution, DPI scaling, and multi-monitor validation are deferred to P11-12. P0-07 remains open until the actual report has been reviewed and completed.
+Review docs/test-environment.md after collection. Confirm every monitor's effective scaling against Settings → System → Display → Scale, then commit the verified report through a pull request. The collector omits the computer name, account name, serial numbers, and network identifiers. P0-07 remains open until the actual report has been reviewed and completed.
 
 ## Bootstrap status
 

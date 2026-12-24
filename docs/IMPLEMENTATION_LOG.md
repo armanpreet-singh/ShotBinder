@@ -92,9 +92,9 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Task status:** In progress; P0-07 is not complete.
 
-**Changed in task branch:** Added scripts/Collect-TestEnvironment.ps1 and docs/test-environment.md. The read-only collector records the actual Windows edition/version/full build, OS architecture, CPU model and physical/logical core counts, installed RAM, and system-drive capacity/free space. It intentionally omits the computer name, account name, serial numbers, and network identifiers. It refuses to overwrite an existing report unless -Force is supplied. Display resolution, DPI scaling, and multi-monitor behavior have been removed from this setup inventory and deferred to P11-12, when the app UI can be exercised.
+**Changed in task branch:** Added scripts/Collect-TestEnvironment.ps1 and docs/test-environment.md. The read-only collector records the Windows edition/version/full build, CPU model and core counts, installed RAM, per-monitor resolution and effective scaling, and system-drive capacity/free space. It intentionally omits the computer name, account name, serial numbers, and network identifiers. It refuses to overwrite an existing report unless -Force is supplied.
 
-**Verification:** Windows Actions run [51608989515](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51608989515) completed successfully. The workflow parsed the PowerShell source without executing it or recording the hosted runner as the test machine, verified the Windows toolchain, and built the packaged WinUI prototype. Solution restore, format, Release build, and tests remain skipped because ShotBinder.sln does not exist yet.
+**Verification planned:** Windows CI parses the PowerShell source without executing it or recording the hosted runner as the test machine. The actual test-machine script execution and manual display-scale comparison must happen on the developer's Windows PC.
 
 **Acceptance remains open:** No actual developer-machine inventory was available in this session. Do not mark P0-07 complete until docs/test-environment.md contains verified values from that machine and the manual checklist is complete.
 

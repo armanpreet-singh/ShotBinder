@@ -16,7 +16,8 @@
 ## Latest commits
 
 - **Latest completed integration-branch baseline:** `acb79e24572886f17d988b8793cabbe659d0e7fe` — documentation synchronization through P0-06.
-- **P0-07 task-branch starting commit:** `b6090b39ba215dc7b05061984c5b78f36520f1ba` — `P0-07: add Windows test-machine inventory collector` (PR #1; subsequent scope refinement is being added to this branch).
+- **P0-07 initial task-branch commit:** `b6090b39ba215dc7b05061984c5b78f36520f1ba` — added the first collector draft.
+- **Latest P0-07 scope-refinement commit:** `8821cbd38392b55a2df475ebc097ff457a0f95e3` — narrowed the inventory to OS/build, architecture, CPU, RAM, and system-drive capacity; moved display/DPI coverage to P11-12.
 
 - **Latest P0-05 implementation/fix commit:** `b76c1194de35d2d00a2ca8e8fc140fc2df97aeed` — `fix(build): disable ReadyToRun in packaged CI probe`.
 - **P0-05 prototype script introduced in:** `f4f0024a533f12c266adbca1c84d0f63d3dda9a5` — `P0-05: add packaged WinUI prototype verification`.
