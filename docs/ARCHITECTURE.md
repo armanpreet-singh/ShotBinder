@@ -47,7 +47,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI. Infrastructure may i
 
 Original capture files are immutable after commit. Processing writes derived files under Derived/. Normal V1 workflows must not require network access, and clipboard contents are not collected outside an explicitly active capture session.
 
-Implementation status: architecture approved by the V1 handoff; source projects have not yet been created.
+Implementation status: the root ShotBinder.sln solution shell is created in P1-01. The source projects remain scheduled for P1-02 through P1-05.
 
 
 ## Deployment baseline

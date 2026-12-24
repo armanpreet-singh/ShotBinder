@@ -114,3 +114,14 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:** User supplied the complete PowerShell inventory output. Updated the profile, roadmap, setup instructions, implementation log, and resume checkpoint. The refined P0-07 PR CI run [51610082107](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51610082107) passed: PowerShell syntax validation, Windows toolchain check, and packaged WinUI prototype build. Solution-level checks were skipped because ShotBinder.sln does not exist yet.
 
 **Next:** Finish P0-07 by inventorying the actual Windows 11 product-test machine. P1-01 follows once P0-07 is complete and PR #1 is integrated into feature/v1-development; do not merge without explicit user authorization.
+
+
+## 2026-12-24 — P1-01: create the solution
+
+**Task status:** In progress pending Windows CI validation.
+
+**Changed on task branch:** Added the root `ShotBinder.sln` using the traditional Visual Studio SLN format required by the repository's naming and CI contract. The solution has standard Debug and Release / Any CPU configurations and intentionally contains no project entries yet. P1-02 through P1-05 own creation and addition of the App, Core, Infrastructure, and test projects.
+
+**Format choice:** The repository pins .NET SDK 10.0.405. In .NET 10, `dotnet new sln` defaults to SLNX; the explicit `--format sln` option is required for the approved `ShotBinder.sln` path. See Microsoft's .NET 10 compatibility note: https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default.
+
+**Verification:** Pending the Windows Actions run for this task branch. This environment does not have the .NET SDK installed locally, so no local restore/build/test result is claimed.
