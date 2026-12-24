@@ -8,19 +8,19 @@
 
 ## Progress snapshot
 
-- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-04.
+- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-05.
 - **Current milestone:** M0 — Environment ready (in progress).
-- **Current implementation chunk:** P1-05 — Create the unit-test project. `tests/ShotBinder.Core.Tests` and two Core architecture tests have been added on the current task branch. Windows CI validation is pending.
-- **Next implementation task after P1-05 is merged:** P1-06 — Set nullable reference types, after verifying whether any additional repository-wide nullable configuration is needed.
-- **Roadmap progress:** 11 of 133 tasks checked. P1-04 is complete; P1-05 remains unchecked until CI confirms real test discovery and passing TRX results. See `ROADMAP.md`.
+- **Current implementation chunk:** P1-05 — Create the unit-test project. The Core test project and two architecture tests passed Windows CI run 51631976419.
+- **Next implementation task after PR #6 is merged:** P1-06 — Set nullable reference types, after verifying whether any additional repository-wide nullable configuration is needed.
+- **Roadmap progress:** 12 of 133 tasks checked. P1-04 and P1-05 are complete; PR #6 awaits merge. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
 - **Latest verified integration baseline:** `ad9bc7f144f070340e1cce30c64358ff37e9dbdf` — merge commit for PR #5 (P1-04).
 - **P1-04 PR #5:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/5) into `feature/v1-development` on 2026-12-24.
 - **P1-04 final-head CI:** [run 51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) passed for head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`, including toolchain check, packaged WinUI probe, restore, formatting, Release build, and the then-empty test step.
-- **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`.
-- **P1-05 PR:** pending creation; target is `feature/v1-development`. Do not merge without explicit user authorization.
+- **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; tested code/config head `166b317ac3c3a34011c13d69485906bd7979a644`.
+- **P1-05 PR #6:** [open](https://github.com/armanpreet-singh/ShotBinder/pull/6), target `feature/v1-development`; not merged. Windows Actions run [51631976419](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631976419) passed for the tested code/config head.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
 ## P1-04 implementation
@@ -39,7 +39,7 @@
 - **P1-04:** Complete. PR #5 merged at `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; Windows Actions run 51629860406 passed restore, formatting, and Release build.
 - **P1-03 CI:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) passed toolchain verification, collector syntax validation, packaged WinUI probe, solution restore, formatting verification, and Release build for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. Core and App assemblies were produced with 0 warnings and 0 errors.
 - **P1-03 final-head CI:** Run [51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for the documentation-updated PR #4 head.
-- **P1-05:** The Core test project and two architecture tests are implemented on the current task branch. Initial CI run 51631191425 passed restore, formatting, and Release build but the test step failed because xUnit's default MTP v2 integration conflicted with the VSTest-style .NET 10 invocation. The branch now switches to `xunit.v3.mtp-off` and makes missing/empty TRX output a CI failure. Verify the rerun produces passing test results; no local build or test run is claimed.
+- **P1-05:** Complete. CI run 51631191425 exposed the xUnit MTP v2/VSTest mismatch. The branch switched to `xunit.v3.mtp-off`, retained the VSTest adapter, and made missing/empty TRX output fail CI. Run 51631976419 passed with **2 passed, 0 failed, 0 skipped**, including TRX summary validation. No local build or test run is claimed.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -53,7 +53,7 @@
 
 ## Outstanding issues
 
-1. Verify P1-05 Windows CI for the final task-branch head, including actual test discovery and non-empty passing TRX results; mark P1-05 complete only after those checks pass.
+1. PR #6 awaits user merge into `feature/v1-development`. Do not start P1-06 until the merge is confirmed.
 2. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 3. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
 4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
@@ -82,7 +82,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 is complete: PR #5 merged and Windows CI run 51629860406 passed. P1-05 is now in progress on `feature/p1-05-create-unit-test-project` from integration head `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`.
+3. P1-04 is complete: PR #5 merged and Windows CI run 51629860406 passed. P1-05 is complete on `feature/p1-05-create-unit-test-project`; Windows CI run 51631976419 passed both discovered tests. PR #6 awaits user merge.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
