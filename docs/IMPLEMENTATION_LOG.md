@@ -552,7 +552,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-09: add SQLite schema versioning
 
-**Task status:** In progress on `feature/p2-09-sqlite-schema-versioning`, based on P2-08 merge commit `ccb9c04019886485506f287b699e44328a95e13b`.
+**Task status:** Complete; PR [#21](https://github.com/armanpreet-singh/ShotBinder/pull/21) merged into `feature/v1-development` at `60a5c57f8055cf3bb84bcf3808bf4d3115da93e6`.
 
 **Implementation:**
 - Added `ShotBinder.Infrastructure.Storage.ProjectDatabaseSchemaVersionManager`, using SQLite's native `PRAGMA user_version` as the database DDL version.
@@ -564,6 +564,25 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** `ProjectDatabaseSchemaVersionManagerTests` covers initial version stamping, idempotence, refusal to version an empty database, refusal to version an incomplete baseline, rejection of a newer version without modifying it, and the open-connection precondition.
 
-**Verification:** P2-09 Windows CI has not yet run. The P2-08 PR-head run #84 passed 106 tests with a zero-warning/zero-error Release build. P2-08 post-merge run #85 was still executing its test step at the last check.
+**Verification:**
+- PR-head Windows Actions run [#89](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51760920135) passed toolchain verification, packaged WinUI probe, restore, format verification, Release build (0 warnings, 0 errors), and 113 tests (91 Core + 22 Infrastructure, 0 failed, 0 skipped).
+- Post-merge integration run [#90](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51761408800) also passed toolchain verification, packaged WinUI probe, restore, format verification, Release build (0 warnings, 0 errors), and 113 tests (91 Core + 22 Infrastructure, 0 failed, 0 skipped).
+- No local Windows build/test is claimed.
 
-**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-09 complete.
+**Next:** P2-10 — add the project repository.
+
+## 2026-12-25 — P2-10: add the project repository
+
+**Task status:** In progress on `feature/p2-10-project-repository`, based on P2-09 merge commit `60a5c57f8055cf3bb84bcf3808bf4d3115da93e6`.
+
+**Implementation:**
+- Added `ShotBinder.Infrastructure.Storage.ProjectRepository` with parameterized create, lookup-by-ID, update, and delete operations for the per-project `Projects` table.
+- Kept `RootPath` out of SQLite and rehydrated it from the root directory supplied to the repository. Create and update reject a Project with a different root directory.
+- Serialized IDs using canonical Guid `N` strings and UTC timestamps using invariant ISO-8601 round-trip text. Invalid stored metadata is surfaced as `InvalidDataException`.
+- The repository uses, but does not own or dispose, the caller's open SQLite connection. It does not create directories/database files or initialize/version the schema. Delete behavior is governed by the schema's `ON DELETE RESTRICT` foreign key.
+
+**Tests added:** `ProjectRepositoryTests` covers metadata round-trip and RootPath omission, duplicate-create protection, missing lookups, empty IDs, update behavior, delete behavior, foreign-key delete restrictions, root-directory binding, and the open-connection precondition.
+
+**Verification:** P2-10 Windows CI is pending on this branch. P2-09 PR-head run #89 and post-merge run #90 both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 113 tests (91 Core + 22 Infrastructure, 0 failed, 0 skipped).
+
+**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-10 complete.

@@ -117,3 +117,7 @@ The entity is immutable after construction. It does not validate path roots or e
 - Before ZIP export, close/checkpoint the database and include the data needed to preserve project structure.
 
 Implementation status: P2-08 adds the initial six-table schema and transactional initializer in Infrastructure. Schema version tracking/migrations remain P2-09; project, session, and capture repositories remain P2-10 through P2-12. P2-04 separately defines the canonical project directory layout.
+
+## Project repository (P2-10)
+
+The Infrastructure `ProjectRepository` maps the `Projects` table to the Core `Project` model. It inserts, reads by ID, updates, and deletes rows with parameterized SQLite commands. The `Id` value is stored as a lowercase canonical Guid `N` string. `CreatedUtc` is stored as invariant ISO-8601 round-trip text with a zero UTC offset. `RootPath` remains derived from the selected project directory and is not stored in the database; repository reads receive it from the repository's constructor argument. The repository does not create the database or initialize its schema. Callers open the project database, initialize the schema, record/validate the SQLite DDL version, and enable foreign-key enforcement on every connection before using storage repositories. Deletion honors the schema's `ON DELETE RESTRICT` relationship to Sessions.
