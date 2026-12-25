@@ -863,7 +863,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Branch:** `feature/p3-10-capture-placeholders`  
 **PR:** [#37](https://github.com/armanpreet-singh/ShotBinder/pull/37), targeting `feature/v1-development`.  
-**Status:** Implemented; PR-head Windows CI passed. Manual Windows acceptance and post-merge CI remain pending.
+**Status:** Merged in PR [#37](https://github.com/armanpreet-singh/ShotBinder/pull/37) at `752a8785385525d4fd3ad1208acbbb2276154f8f`. PR-head and post-merge Windows CI passed; manual Windows UI acceptance remains outstanding.
 
 - Added a compact capture summary area to every session row on the project detail page.
 - The capture-status value is explicitly `Pending integration`; the capture-count value is `Not tracked yet`. Supporting text explains that live values will appear when screenshot capture is implemented.
@@ -872,8 +872,30 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files modified:** `src/ShotBinder.App/ProjectDetailPage.xaml`; `ROADMAP.md`; `CHANGELOG.md`; `docs/ARCHITECTURE.md`; `docs/TESTING.md`; `docs/IMPLEMENTATION_LOG.md`; `docs/RESUME_CHECKPOINT.md`.
 
-**Automated verification:** PR-head Windows Actions run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) completed successfully on head `932d8477b7d2c56080fdeb534cc41431a429a1f2`. The packaged WinUI deployment probe, restore, formatting, and Release build passed with 0 warnings/errors. Core tests passed 127/127 and Infrastructure tests passed 134/134 (261 passed, 0 failed, 0 skipped). Post-merge integration CI is pending.
+**Automated verification:** PR-head Windows run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) and post-merge integration run [#51811588964](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51811588964) passed the packaged WinUI deployment probe, restore, formatting, and Release build with 0 warnings/errors. Both runs passed 127 Core + 134 Infrastructure = 261 tests, 0 failed, 0 skipped.
 
 **Manual Windows acceptance:** Pending. Verify all session states, placeholder wording, unchanged placeholders through lifecycle transitions and relaunch, unchanged empty state, theme resources, keyboard use, and minimum-window layout. See the P3-10 section in `docs/TESTING.md`.
 
-**Next:** P4-01 — Create the clipboard listener host, after P3-10 CI and UI acceptance are recorded.
+**Next:** P4-01 — Create the clipboard listener host. P3-10 manual UI acceptance remains in the outstanding Windows acceptance backlog.
+
+
+## 2026-12-25 — P4-01: create the clipboard listener host
+
+**Branch:** `feature/p4-01-clipboard-listener-host`  
+**Status:** Implemented in PR [#38](https://github.com/armanpreet-singh/ShotBinder/pull/38); PR-head Windows CI passed. Merge and post-merge validation are pending.
+
+- Added `ShotBinder.Infrastructure.Capture.ClipboardListenerHost`, which creates an invisible Win32 message-only window using `HWND_MESSAGE`.
+- The host creates a unique native window class per instance and dispatches `WM_CLIPBOARDUPDATE` to a managed `ClipboardUpdated` event on the owning thread.
+- Native callback ownership is rooted while the HWND exists. Subscriber exceptions are contained at the unmanaged window-procedure boundary, and one failing subscriber does not block later subscribers.
+- Disposal is same-thread only and destroys the HWND before unregistering its native window class. Multiple host instances remain independent.
+- This task does not call `AddClipboardFormatListener`, does not add/remove clipboard registration, does not open/read clipboard data, and does not wire the host into App launch/shutdown. Registration is P4-02; explicit removal is P4-03; lifecycle integration follows in later Phase 4 work.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardListenerHost.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardListenerHostTests.cs`.
+
+**Automated tests added:** Six Windows Infrastructure tests cover invisible message-only window creation, synthetic `WM_CLIPBOARDUPDATE` event dispatch and zero return value, subscriber exception isolation, independent host instances, idempotent native destruction, and owner-thread disposal enforcement.
+
+**Automated verification:** PR-head Windows Actions run [#51813738265](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51813738265) passed the toolchain checks, packaged WinUI deployment probe, restore, formatting, and Release build with 0 warnings/errors. Core tests passed 127/127 and Infrastructure tests passed 140/140 (267 passed, 0 failed, 0 skipped). Post-merge integration CI is pending.
+
+**Manual acceptance:** No separate interactive app acceptance is required for this host-only chunk. The Windows-targeted Infrastructure tests exercise the native HWND lifecycle and message dispatch. Real clipboard registration/notifications are deliberately deferred to P4-02.
+
+**Next:** P4-02 — Register the clipboard format listener.
