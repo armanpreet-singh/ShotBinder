@@ -486,7 +486,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Verification:**
 - PR-head Windows Actions run [#73](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51752023347) passed formatting and packaged WinUI probe, Release build (**0 warnings, 0 errors**), Core tests (**91 passed**), Infrastructure tests (**6 passed**), and TRX summary (**97 passed, 0 failed, 0 skipped**).
-- Post-merge integration run [#74](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51753014566) started on merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`; its final result was pending when this checkpoint was prepared.
+- Post-merge integration run [#74](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51753014566) also passed formatting, Release build (**0 warnings, 0 errors**), Core tests (**91 passed**), Infrastructure tests (**6 passed**), and TRX summary (**97 passed, 0 failed, 0 skipped**).
 - No local build or test run is claimed.
 
 **Next:** P2-06 — create and load the root project descriptor without persisting the machine-specific RootPath.
