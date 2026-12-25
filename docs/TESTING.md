@@ -87,6 +87,9 @@ Current log events are deliberately limited to app initialization/launch/window 
 
 The tests run through the same Windows CI `dotnet test ShotBinder.sln` and TRX summary as the Core architecture tests. They are Windows-targeted because Infrastructure is Windows-targeted.
 
+## Project descriptor store tests (P2-06)
+
+`ProjectDescriptorStoreTests` use isolated temporary directories on the Windows CI runner. Verify the camel-case descriptor fields, UTC creation time, schema version, omission of `RootPath`, and round-trip rehydration of the root path from the containing directory. Also verify that an existing descriptor is not overwritten, malformed or incomplete JSON is rejected, and invalid Project metadata is surfaced as invalid descriptor data. Descriptor writes are not atomic in this task; P2-13 covers atomic file writing. Tests do not create the remaining project folders or a SQLite database.
 ## Diagnostics logging manual smoke test (P1-09)
 
 Run this check on the documented Windows 11 x64 product-test environment using the packaged app:

@@ -4,19 +4,20 @@
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p2-05-name-sanitization`
+**Current task branch:** `feature/p2-06-project-descriptor`
 
 ## Progress snapshot
 
-- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06, and P2-01 through P2-04. P1-07 through P1-10 implementations are merged and automated verification passed; their manual Windows acceptance remains open.
+- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06, and P2-01 through P2-05. P1-07 through P1-10 implementations are merged and automated verification passed; their manual Windows acceptance remains open.
 - **Current milestone:** Phase 2 — Build project storage and the domain model (in progress).
-- **Current implementation chunk:** P2-05 — Sanitize project and file names on `feature/p2-05-name-sanitization`, based on P2-04 merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`. The task adds a pure Core helper for Windows-safe filename components while preserving Project/Session display names and GUID-based internal paths. Draft PR and task CI are pending.
-- **Next incomplete task:** P2-05 — finish name-sanitization tests and verify the task PR's Windows formatting, Release build, and TRX results. P1-07 through P1-10 manual Windows acceptance remains open.
-- **Roadmap progress:** 17 of 133 tasks checked. P1-04 through P1-06 are checked. P1-07 through P1-10 remain unchecked pending manual Windows acceptance; P2-01 through P2-04 are checked. See `ROADMAP.md`.
+- **Current implementation chunk:** P2-06 — Create the project descriptor on `feature/p2-06-project-descriptor`, based on P2-05 merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`. Implement the root `project.json` contract and Infrastructure store, deriving RootPath from the containing directory and refusing overwrite. The first CI attempt (#75) stopped at formatting due to xUnit1051 cancellation-token analyzer warnings; test execution was skipped, not failed. The test calls were corrected in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`; PR-head CI run #76 is in progress.
+- **Next incomplete task:** P2-06 — verify formatting, Release build, and TRX results on corrected PR head `26798a85cee3c63c7efc2d7299c72373f529bb1c` (run #76 currently in progress). PR #18 remains draft/open and unmerged. P1-07 through P1-10 manual Windows acceptance remains open.
+- **Roadmap progress:** 18 of 133 tasks checked. P1-04 through P1-06 are checked. P1-07 through P1-10 remain unchecked pending manual Windows acceptance; P2-01 through P2-05 are checked. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
-- **Latest integration baseline:** `6d18bf32ee0baf709ff3c960288b671e2740575d` — merge commit for P2-04 PR #16. PR-head Windows Actions run [#72](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51749441680) passed formatting, packaged WinUI probe, Release build (0 warnings, 0 errors), 58 Core tests, 6 Infrastructure tests, and TRX summary (64 passed, 0 failed, 0 skipped). No separate post-merge integration run was found for this merge commit.
+- **Latest integration baseline:** `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4` — merge commit for P2-05 PR #17. PR-head Windows Actions run [#73](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51752023347) passed formatting, packaged WinUI probe, Release build (0 warnings, 0 errors), 91 Core tests, 6 Infrastructure tests, and TRX summary (97 passed, 0 failed, 0 skipped). Post-merge integration run [#74](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51753014566) also passed formatting, Release build (0 warnings, 0 errors), and 97 tests (91 Core + 6 Infrastructure, 0 failed, 0 skipped).
+- **P2-06 PR #18:** [open draft](https://github.com/armanpreet-singh/ShotBinder/pull/18), base `feature/v1-development`, head branch `feature/p2-06-project-descriptor`. Initial run [#75](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51754332367) failed at `dotnet format` because the new Infrastructure tests omitted `TestContext.Current.CancellationToken` at 12 async call sites; Release build and tests were skipped, so no test failures were recorded. Fixed in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`. Corrected-head run [#76](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51755287338) is in progress. PR #18 is not merged.
 - **P1-04 PR #5:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/5) into `feature/v1-development` on 2026-12-24.
 - **P1-04 final-head CI:** [run 51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) passed for head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`, including toolchain check, packaged WinUI probe, restore, formatting, Release build, and the then-empty test step.
 - **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; tested code/config head `166b317ac3c3a34011c13d69485906bd7979a644`.
@@ -35,9 +36,18 @@
 - **P2-02 task branch:** `feature/p2-02-session-model`, created from P2-01 merge commit `f68965cee7f34ff1c4b53671ca56eda0ca167938`; source commit `9a03c9e4d357916bc6cf60111bce4bf25e278b8d`. PR [#14](https://github.com/armanpreet-singh/ShotBinder/pull/14) merged at `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. PR-head run #65 passed formatting, Release build, and 33 tests (27 Core + 6 Infrastructure, 0 failed, 0 skipped). Post-merge integration run #66 passed formatting, Release build, and all 33 tests (27 Core + 6 Infrastructure, 0 failed, 0 skipped).
 - **P2-03 task branch:** `feature/p2-03-capture-item-model`, created from P2-02 merge commit `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) merged at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. PR-head run #68 passed formatting, Release build, and 64 tests (58 Core + 6 Infrastructure, 0 failed, 0 skipped). Post-merge integration run #69 passed formatting, Release build, and all 64 tests (58 Core + 6 Infrastructure, 0 failed, 0 skipped).
 - **P2-04 task branch:** `feature/p2-04-project-folder-layout`, created from P2-03 merge commit `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) merged at `6d18bf32ee0baf709ff3c960288b671e2740575d`; PR-head Windows Actions run #72 passed formatting, Release build (0 warnings, 0 errors), and 64 tests (58 Core + 6 Infrastructure, 0 failed, 0 skipped). No post-merge run was found.
-- **P2-05 task branch:** `feature/p2-05-name-sanitization`, created from P2-04 merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`; name sanitization helper, tests, and synchronized documentation are in progress.
+- **P2-05 task branch:** `feature/p2-05-name-sanitization`, created from P2-04 merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`. PR [#17](https://github.com/armanpreet-singh/ShotBinder/pull/17) merged at `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`; PR-head Windows run #73 passed with 0 warnings, 0 errors and 97 tests. Post-merge run #74 also passed formatting, Release build (0 warnings, 0 errors), and 97 tests (91 Core + 6 Infrastructure, 0 failed, 0 skipped).
+- **P2-06 task branch:** `feature/p2-06-project-descriptor`, created from P2-05 merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`; descriptor contract/store, tests, and docs are being implemented.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
+
+## P2-06 implementation
+
+- Add `ShotBinder.Infrastructure.Projects.ProjectDescriptorStore` to write/read root `project.json`.
+- Persist Id, Name, CreatedUtc, and SchemaVersion only; derive RootPath from the directory used to load the descriptor.
+- Create the project root when needed, refuse to overwrite an existing descriptor, and validate metadata through the Core Project constructor.
+- Atomic writing stays with P2-13. This task creates no remaining project folders or SQLite database.
+- Add Windows Infrastructure tests for JSON contract, round-trip, no-overwrite, malformed/incomplete JSON, and invalid metadata. CI is pending.
 
 ## P1-07 implementation
 
@@ -173,7 +183,7 @@
 2. Complete P1-08 manual Dashboard, Projects, Settings, keyboard, and resize smoke tests. Its PR-head and post-merge Windows CI are green.
 3. Complete P1-09 manual Windows launch/log-file acceptance; PR source CI, docs CI, and post-merge integration CI are green.
 4. Complete P1-10's disposable Windows exception smoke test, checking local Critical/Error diagnostics, privacy omissions, and preserved default exception behavior.
-5. Complete P2-05 filename sanitizer implementation and verify its Windows CI.
+5. Complete P2-06 project descriptor implementation and verify its Windows CI.
 6. Run `scripts/Verify-DevelopmentEnvironment.ps1`
 7. Validate a local Windows 11 Release build
 8. The exact minimum supported Windows 11 build
@@ -203,8 +213,8 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 through P1-06 are complete and merged. P1-07 through P1-10 implementations are merged with automated checks recorded; manual Windows acceptance remains open. P1-10 PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 and post-merge run #58 passed eight tests each. P2-01 PR #13 is merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head run #62 and post-merge run #63 passed 20 tests. P2-02 PR #14 is merged at `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`; PR-head run #65 and post-merge run #66 passed 33 tests. P2-03 PR #15 is merged at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`; PR-head run #68 and post-merge run #69 passed 64 tests. P2-04 PR #16 is merged at `6d18bf32ee0baf709ff3c960288b671e2740575d`; PR-head run #72 passed formatting, Release build (0 warnings, 0 errors), and 64 tests; no separate post-merge run was found. P2-05 is active on `feature/p2-05-name-sanitization`.
-4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
+3. P1-04 through P1-06 are complete and merged. P1-07 through P1-10 implementations are merged with automated checks recorded; manual Windows acceptance remains open. P1-10 PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 and post-merge run #58 passed eight tests each. P2-01 PR #13 is merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head run #62 and post-merge run #63 passed 20 tests. P2-02 PR #14 is merged at `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`; PR-head run #65 and post-merge run #66 passed 33 tests. P2-03 PR #15 is merged at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`; PR-head run #68 and post-merge run #69 passed 64 tests. P2-04 PR #16 is merged at `6d18bf32ee0baf709ff3c960288b671e2740575d`; PR-head run #72 passed formatting, Release build (0 warnings, 0 errors), and 64 tests; no separate post-merge run was found. P2-05 PR #17 is merged at `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`; PR-head run #73 passed Release build (0 warnings, 0 errors) and 97 tests, and post-merge run #74 also passed all 97 tests with 0 warnings and 0 errors. P2-06 is active on `feature/p2-06-project-descriptor`.
+4. P2-06 PR #18 remains open and unmerged. Verify corrected-head run #76 before proceeding. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
 ## P0-02 verification details

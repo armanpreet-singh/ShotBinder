@@ -470,19 +470,41 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-05: sanitize project and file names
 
-**Task status:** In progress on `feature/p2-05-name-sanitization`, based on P2-04 merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`. Draft PR and Windows CI are pending.
+**Task status:** Merged in PR [#17](https://github.com/armanpreet-singh/ShotBinder/pull/17) at `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`.
 
 **Implementation:**
-- Add `ShotBinder.Core.Files.FileNameSanitizer` as a pure, platform-independent helper that converts a proposed name into one safe Windows filename component.
+- Added `ShotBinder.Core.Files.FileNameSanitizer` as a pure, platform-independent helper that converts a proposed name into one safe Windows filename component.
 - Replace Windows-invalid filename characters and U+0000–U+001F control characters with underscores; trim leading ASCII spaces and trailing ASCII spaces/periods; use `Untitled` if no usable component remains.
 - Prefix reserved DOS device names, including names with extensions and the superscript COM/LPT forms.
 - Treat input as one leaf component rather than parsing or accepting a path. Preserve valid Unicode and leading dots.
 - Keep `Project.Name`, `Session.Name`, and `Project.RootPath` unchanged. Sanitized names are not unique identifiers and do not replace the GUID-based canonical paths.
 - Do not claim file creation, path containment, uniqueness, or a universal path-length guarantee. The filesystem/storage layer retains those responsibilities.
+- Recorded the V1 stack decision in ADR 0003: retain C#/.NET 10 and WinUI 3; a Rust component is benchmark-gated and must be narrowly scoped.
 
 **Tests:**
-- Cover blank input, invalid characters, control characters, trimming, dot-only fallback, leading-dot/Unicode preservation, reserved names, path-like input, long components, and unchanged Project display names in the Core unit-test project.
+- Cover blank input, invalid characters, control characters, trimming, dot-only fallback, leading-dot/Unicode preservation, reserved names, path-like input, long components, and unchanged Project display names in Core.
 
-**Verification:** Windows CI is pending on the task PR. No local build, test, or filesystem validation is claimed.
+**Verification:**
+- PR-head Windows Actions run [#73](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51752023347) passed formatting and packaged WinUI probe, Release build (**0 warnings, 0 errors**), Core tests (**91 passed**), Infrastructure tests (**6 passed**), and TRX summary (**97 passed, 0 failed, 0 skipped**).
+- Post-merge integration run [#74](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51753014566) also passed formatting, Release build (**0 warnings, 0 errors**), Core tests (**91 passed**), Infrastructure tests (**6 passed**), and TRX summary (**97 passed, 0 failed, 0 skipped**).
+- No local build or test run is claimed.
 
-**Next:** Review the sanitizer behavior and docs, then inspect the Windows CI formatting, Release build, and TRX results before marking P2-05 complete.
+**Next:** P2-06 — create and load the root project descriptor without persisting the machine-specific RootPath.
+
+## 2026-12-25 — P2-06: create the project descriptor
+
+**Task status:** In progress on `feature/p2-06-project-descriptor`, based on P2-05 merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`. Draft PR [#18](https://github.com/armanpreet-singh/ShotBinder/pull/18) is open against `feature/v1-development`.
+
+**Contract:**
+- Store project ID, display name, UTC creation time, and positive schema version in root `project.json`.
+- Derive `Project.RootPath` from the directory containing the descriptor when loading; do not serialize it.
+- Use UTF-8 JSON with camel-case property names. Preserve the project display name exactly.
+- The Infrastructure store creates only the project root and descriptor file; remaining project folders and SQLite are later storage work.
+- Refuse to overwrite an existing descriptor. Direct writes are non-atomic until P2-13 introduces the shared atomic writer.
+- Reject malformed/incomplete JSON and invalid Project metadata. Ignore unknown JSON properties for additive format evolution; schema migration belongs to P2-09.
+
+**Tests:** JSON contract, omission of RootPath, round-trip loading, no-overwrite, malformed/incomplete JSON, and invalid metadata. All async file/store calls pass `TestContext.Current.CancellationToken`.
+
+**CI remediation (2026-12-25):** PR-head Windows Actions run [#75](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51754332367) failed at `dotnet format --verify-no-changes` due to 12 `xUnit1051` diagnostics in `ProjectDescriptorStoreTests.cs`. These diagnostics required `TestContext.Current.CancellationToken` to be passed to async calls. Release build and tests were skipped because formatting failed; there were no executed test failures. Corrected the test calls in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`. Corrected-head Windows CI run [#76](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51755287338) was triggered and is currently in progress. P2-06 remains incomplete until formatting, Release build, and TRX tests pass.
+
+**Next:** Verify corrected-head run #76, then review descriptor store behavior against the folder-layout/schema specifications before requesting merge.
