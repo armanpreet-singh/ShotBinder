@@ -8,24 +8,24 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p3-10-capture-placeholders`
+**Current task branch:** `feature/p4-01-clipboard-listener-host`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
-- **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
-- **Current task:** P3-10 — Add capture status and counter placeholders.
-- **Next feature task:** P4-01 — Create the clipboard listener host.
-- **Integration branch head at P3-10 branch creation:** `d46d984c7566f251b165202fc2dddec631c50296`, merge commit for P3-09 PR #36.
+- **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
+- **Current task:** P4-01 — Create the clipboard listener host.
+- **Next feature task:** P4-02 — Register the clipboard format listener.
+- **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
 - **PR #33:** Merged at `3560f4fdfadb57de362181b1a3d8b04c3e2a8565` with P3-06 deletion confirmation. PR-head run #135 and post-merge run #51804473684 passed.
 - **PR #34:** Merged at `b7fbe209e09d38fbbadee8ebc6d852dc5b3cf266` with P3-07 Create Session dialog. Final-head run #51806440989 passed 214 tests (91 Core + 123 Infrastructure, 0 failed, 0 skipped), and post-merge run #51807044274 passed. Manual dialog/persistence acceptance remains outstanding.
 - **PR #35:** Merged P3-08 at `2e3ed458cdbdeb848f36a019af9140f55b53bdef`. Final-head Windows run [#51807587628](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807587628) and post-merge run [#51807954880](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807954880) passed 250 tests (127 Core + 123 Infrastructure, 0 failed, 0 skipped), with 0 Release build warnings/errors.
 - **PR #36:** Merged P3-09 at `d46d984c7566f251b165202fc2dddec631c50296`. Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors; post-merge run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed.
-- **Current task PR:** [PR #37](https://github.com/armanpreet-singh/ShotBinder/pull/37), title “P3-10: add capture status and counter placeholders”, base `feature/v1-development`, head branch `feature/p3-10-capture-placeholders`, verified head `932d8477b7d2c56080fdeb534cc41431a429a1f2`. PR-head Windows run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Manual Windows acceptance and post-merge CI are pending.
-- **Roadmap progress:** 28 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is checked after its final-head and post-merge Windows workflows passed. P3-10 remains unchecked until the manual UI acceptance and CI evidence are recorded.
-- **Manual acceptance backlog:** P1-07 main-window sizing/resize/close/relaunch; P1-08 navigation destinations/keyboard/resize; P1-09 Windows log-file inspection; P1-10 exception-boundary smoke checks; P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder-picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error/no-database-mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases; P3-09 Start/Pause/Resume/Complete control state, persisted transitions, terminal behavior, restart/reopen, and error paths; P3-10 capture placeholder visibility/wording across all session states, relaunch, empty state, themes, keyboard, and minimum-window layout. P3-08 is a Core-only task validated through automated transition tests.
+- **PR #37:** Merged P3-10 at `752a8785385525d4fd3ad1208acbbb2276154f8f`. PR-head run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) and post-merge integration run [#51811588964](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51811588964) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Manual Windows UI acceptance for the placeholders remains outstanding.
+- **Roadmap progress:** 28 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is domain-only and its automated tests passed. P3-10's PR-head and post-merge Windows CI passed, but manual UI acceptance remains outstanding. P4-01 remains unchecked until its Windows PR CI evidence is recorded.
+- **Manual acceptance backlog:** P1-07 main-window sizing/resize/close/relaunch; P1-08 navigation destinations/keyboard/resize; P1-09 Windows log-file inspection; P1-10 exception-boundary smoke checks; P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder-picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error/no-database-mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases; P3-09 Start/Pause/Resume/Complete control state, persisted transitions, terminal behavior, restart/reopen, and error paths; P3-10 capture placeholder visibility/wording across all session states, relaunch, empty state, themes, keyboard, and minimum-window layout. P3-08 is a Core-only task validated through automated transition tests; P4-01 native host creation/hidden HWND/message dispatch/owner-thread disposal are exercised by its Windows Infrastructure tests.
 - **Outstanding product issues:** Startup crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03.
 
 ## Recent implementation details
@@ -99,6 +99,17 @@
 - The placeholders are deliberately static. They do not claim the clipboard listener is connected, show an invented zero, or use the session lifecycle state as capture-engine status.
 - No Core/Infrastructure changes, SQLite schema change, capture query, clipboard subscription, or asset writes are included. Live capture remains Phase 4 work.
 - Windows PR CI and manual Windows acceptance are pending. See the P3-10 manual smoke test in `docs/TESTING.md`.
+
+
+
+### P4-01 — Create the clipboard listener host
+
+- Implemented on `feature/p4-01-clipboard-listener-host`.
+- `ClipboardListenerHost` owns an invisible Win32 message-only window (HWND_MESSAGE), a managed `ClipboardUpdated` event for `WM_CLIPBOARDUPDATE`, and its native window class.
+- The host uses the application's existing message pump. Create and dispose it on the same UI thread; it does not create a worker thread or its own message loop.
+- Subscriber exceptions are contained at the WndProc boundary. Multiple host instances are independent, and disposal destroys the HWND before unregistering its window class.
+- No clipboard registration or clipboard data access is performed in P4-01. P4-02 adds `AddClipboardFormatListener`; P4-03 adds clean unregistration.
+- Six Windows Infrastructure tests cover creation, message dispatch, subscriber exception isolation, multiple instances, idempotent disposal, and thread-affinity enforcement. Windows PR CI is pending.
 
 ## Important implementation decisions for resuming
 
