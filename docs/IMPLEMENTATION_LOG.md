@@ -639,7 +639,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-14: add storage repository tests
 
-**Status:** In progress on `feature/p2-14-storage-repository-tests`.
+**Status:** Implementation and Windows CI verified on `feature/p2-14-storage-repository-tests`; PR [#26](https://github.com/armanpreet-singh/ShotBinder/pull/26) remains open/draft pending review and merge.
 
 - Added `ProjectStorageIntegrationTests` using real temporary project directories and on-disk SQLite databases at the canonical `.shotbinder/project.db` path.
 - Exercised the joined project-storage workflow: create and load `project.json`, initialize and version the SQLite database, persist Project and Session rows, write an original capture below its canonical project-relative path with `AtomicFileWriter`, and persist CaptureItem metadata only after the file commit.
@@ -650,6 +650,8 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** Three end-to-end Infrastructure tests in `ProjectStorageIntegrationTests`.
 
-**Verification:** P2-14 Windows CI is pending on the current branch head. P2-13 final-head run #102 and post-merge run #103 passed a zero-warning/zero-error Release build and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped).
+**CI diagnosis and correction:** Initial Windows run [#104](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781463376) passed the Windows toolchain, packaged WinUI probe, restore, formatting, and Release build, but all three new tests failed during temporary-directory cleanup because SQLite connection pooling retained `project.db` file handles after connection disposal. Set `Pooling = false` in the integration-test connection-string helper. This is test-only isolation and ensures the close/reopen tests release the on-disk database handle before deleting the temporary project root; no production storage behavior changed.
 
-**Next:** Verify formatting, Release build, and all tests in Windows Actions before treating P2-14 as complete or merging.
+**Verification:** Final-head Windows run [#105](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781956186) passed the Windows toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and all 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped). PR #26 remains open/draft pending review and merge.
+
+**Next:** Await PR #26 review and merge; verify its post-merge Windows CI before starting P3-01.

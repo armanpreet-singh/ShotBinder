@@ -3,7 +3,7 @@
 ## Test layers
 
 - Core unit tests: domain validation, session state transitions, sequencing, path sanitization, and use cases without WinUI dependencies. The project is `tests/ShotBinder.Core.Tests`, targets platform-neutral `net10.0`, and references Core only.
-- Infrastructure tests: Windows-targeted `tests/ShotBinder.Infrastructure.Tests` validates the local diagnostics file provider. Later infrastructure/storage tests will cover SQLite repositories, atomic file writes, project reopen, duplicate handling, and recovery behavior.
+- Infrastructure tests: Windows-targeted `tests/ShotBinder.Infrastructure.Tests` covers the local diagnostics file provider, SQLite repositories, atomic file writes, project reopen, storage consistency, and independent project-root behavior. Startup recovery and interrupted-operation reconciliation remain later roadmap work.
 - Windows integration tests: clipboard notifications, WIC codecs, file/folder pickers, tray behavior, notifications, WebView2, and MSIX behavior.
 - End-to-end/manual tests: Snipping Tool capture, 20-capture proof, gallery behavior, and the full release journey.
 
@@ -174,5 +174,7 @@ The writer flushes the temporary file before its same-volume rename. Cancellatio
 - Dispose the database connection and reopen the project. Confirm the descriptor, Project, Session, Capture row, schema version, and exact original bytes survive. Re-running schema initialization/version validation on reopen must remain idempotent.
 - Simulate a failed atomic replacement after partial staged content is written. The previously committed original bytes and corresponding database metadata must remain intact, and temporary staging content must be removed.
 - Open a second project root and database. Confirm that Project/Session/Capture rows and original files from the first project are not visible under the second root.
+
+The integration-test connection string sets `Pooling = false`. Disposing a pooled SQLite connection can retain its underlying `project.db` file handle, which prevented Windows from deleting the isolated temporary project roots. Disabling pooling in this test helper makes connection disposal release the file handle and gives the close/reopen assertions a real close boundary; it does not change production connection policy.
 
 Payloads are synthetic test bytes; these tests do not decode images or validate PNG encoding. They verify storage composition and completed-operation failure behavior, not process-crash recovery. Startup staging scans, interrupted-operation reconciliation, orphan cleanup, and missing-file policy remain assigned to P11-01 through P11-03.
