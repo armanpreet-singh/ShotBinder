@@ -33,7 +33,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 2 — Build project storage and the domain model
 
-- [x] **P2-01** — Add the Project model — PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`. PR-head Windows Actions run [#62](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51731178185) passed formatting, Release build (0 warnings, 0 errors), Core tests (14 passed), Infrastructure tests (6 passed), and TRX summary (20 passed, 0 failed, 0 skipped). Post-merge run #63 is in progress.
+- [x] **P2-01** — Add the Project model — PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`. PR-head Windows Actions run [#62](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51731178185) passed formatting, Release build (0 warnings, 0 errors), Core tests (14 passed), Infrastructure tests (6 passed), and TRX summary (20 passed, 0 failed, 0 skipped). Post-merge integration run [#63](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51733125613) also passed formatting, Release build (0 warnings, 0 errors), and all 20 tests (14 Core + 6 Infrastructure, 0 failed, 0 skipped).
 - [ ] **P2-02** — Add the Session model — In progress on `feature/p2-02-session-model`. Added immutable `Session` metadata (Id, ProjectId, Name, State, StartedUtc, EndedUtc, SortOrder) and the `SessionState` vocabulary (Ready, Capturing, Paused, Completed). Constructor validates identifiers, name, enum value, UTC offsets, chronological timestamps, and non-negative sort order. State transitions remain assigned to P3-08; Core tests added. CI pending.
 - [ ] **P2-03** — Add the CaptureItem model
 - [ ] **P2-04** — Define the project folder layout

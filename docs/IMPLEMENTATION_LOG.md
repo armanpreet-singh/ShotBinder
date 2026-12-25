@@ -364,7 +364,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-01: add the Project model
 
-**Task status:** Implementation merged in PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) at `f68965cee7f34ff1c4b53671ca56eda0ca167938`. PR-head Windows Actions run [#62](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51731178185) passed. Post-merge integration run [#63](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51733125613) is in progress.
+**Task status:** Implementation merged in PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) at `f68965cee7f34ff1c4b53671ca56eda0ca167938`. PR-head Windows Actions run [#62](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51731178185) passed. Post-merge integration run [#63](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51733125613) passed formatting, Release build (0 warnings, 0 errors), and all 20 tests (14 Core + 6 Infrastructure, 0 failed, 0 skipped).
 
 **Model contract:**
 - Added `ShotBinder.Core.Projects.Project` as a platform-independent Core entity.
@@ -381,10 +381,10 @@ This log records completed implementation chunks and verification evidence. It i
 - Tests are added to the existing platform-neutral `ShotBinder.Core.Tests` project.
 
 **Verification:**
-- Windows Actions run #62 passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), Core tests (14 passed), Infrastructure tests (6 passed), and TRX summary (20 passed, 0 failed, 0 skipped). Post-merge run #63 is in progress. No local build or test run is claimed.
+- Windows Actions run #62 passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), Core tests (14 passed), Infrastructure tests (6 passed), and TRX summary (20 passed, 0 failed, 0 skipped). Post-merge run #63 also passed formatting, Release build (0 warnings, 0 errors), and all 20 tests (14 Core + 6 Infrastructure, 0 failed, 0 skipped). No local build or test run is claimed.
 - P1-10 baseline: PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 and post-merge run #58 both passed. Each recorded 0 warnings, 0 errors and 8 passing tests (2 Core + 6 Infrastructure).
 
-**Next:** No further P2-01 implementation work is planned. Post-merge integration run #63 is the remaining automated check; no manual Windows acceptance is required for this Core-only entity task.
+**Next:** No further P2-01 implementation work is planned. PR-head run #62 and post-merge integration run #63 both passed; no manual Windows acceptance is required for this Core-only entity task.
 
 
 ## 2026-12-25 — P2-02: add the Session model
@@ -406,6 +406,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Verification:**
 - P2-02 Windows CI and PR are pending. No local build or test run is claimed.
-- P2-01 baseline: PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head Windows run #62 passed formatting, Release build (0 warnings, 0 errors), 14 Core tests and 6 Infrastructure tests (20 passed, 0 failed, 0 skipped). Post-merge integration run #63 is in progress.
+- P2-01 baseline: PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head Windows run #62 passed formatting, Release build (0 warnings, 0 errors), 14 Core tests and 6 Infrastructure tests (20 passed, 0 failed, 0 skipped). Post-merge integration run #63 passed.
 
 **Next:** Open the P2-02 draft PR, run Windows CI, inspect formatting/Release build/TRX output, and correct any failures before requesting merge.
