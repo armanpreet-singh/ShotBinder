@@ -245,6 +245,32 @@ Run on the documented Windows 11 x64 product-test environment using the packaged
 4. Restore the moved project folder and refresh. Confirm the original project appears again with its original identity.
 5. Replace a listed folder with a different valid project descriptor. Confirm the stale catalog entry is not mistaken for the replacement project.
 6. Temporarily corrupt a disposable copy of the local catalog. Confirm the Projects page shows a readable error instead of crashing or silently overwriting the catalog. Restore the catalog after the test.
-7. Confirm selecting a list row does not claim to open a project. Project opening is P3-04.
+7. Select a listed project and confirm navigation opens its project detail page with the expected project identity and sessions; detailed P3-04 checks follow below.
 
 Record the Windows build, app commit, test catalog location, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Use disposable project folders and restore or delete them after validation.
+
+
+## Project opening service tests (P3-04)
+
+The six Infrastructure tests for `ProjectOpeningService` verify:
+
+- An existing project opens and its sessions are loaded in the repository's deterministic order.
+- A stale project object is rejected when the current root descriptor no longer matches the selected identity.
+- A project database whose stored Projects row differs from `project.json` is rejected.
+- A missing database is rejected.
+- An unversioned or unsupported SQLite DDL version is rejected; the unsupported-version test verifies the stored `user_version` remains unchanged.
+- Opening does not initialize or migrate the existing database; the service uses SQLite read-only mode.
+
+## Project opening manual Windows smoke test (P3-04)
+
+Run on the documented Windows 11 x64 product-test environment using the packaged app and disposable project folders:
+
+1. Create a project and at least two sessions. Return to Projects and select the project row. Confirm the detail page shows the correct project name and root path.
+2. Confirm session names, states, and start times match the selected project's database and are displayed in deterministic stored order. Verify an empty project shows the no-sessions state.
+3. Use **Back to projects** and the primary Projects navigation item. Confirm both routes return to the Projects list and the list remains usable.
+4. Close/relaunch ShotBinder and open the project again. Confirm the same project and sessions are loaded.
+5. Use disposable copies to verify missing folder, missing database, damaged database, descriptor identity mismatch, and unsupported SQLite schema show a readable error without crashing.
+6. Compare the project database and descriptor before and after opening. Confirm opening did not initialize tables, migrate the schema, update Project/session rows, or alter screenshot/project files. A successful open may update only the separate device-local recent-project catalog.
+7. Confirm an inaccessible project can be retried after access is restored and no original project content is moved or deleted.
+
+Record Windows build, app commit, project fixture, each result, and any issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Do not mark P3-04 complete until these checks and the Windows CI result are recorded.
