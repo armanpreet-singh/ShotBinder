@@ -32,7 +32,7 @@
 
 - Preserved the ShotBinder title, Mica backdrop, custom title bar, and root content frame.
 - Initial client size: 1200 × 800 effective pixels, set through `AppWindow.ResizeClient` after conversion using `XamlRoot.RasterizationScale`.
-- Minimum outer window bounds: 800 × 600 effective pixels, enforced using `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight`, converted to physical pixels. Minimum constraints are recalculated when the XamlRoot scale changes.
+- Minimum outer window bounds: 800 × 600 effective pixels, enforced using `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight`, converted to physical pixels. DPI-dependent setup runs from `RootFrame.Loaded` so `XamlRoot` is attached before reading `RasterizationScale`; minimum constraints are recalculated when the scale changes.
 - Removed the unsupported `Window.Width`, `Height`, `MinWidth`, and `MinHeight` attributes. Current Microsoft Learn documentation identifies these Window sizing properties as experimental; the pinned production SDK is stable Windows App SDK 2.7.2.
 - No new packages or native interop were added.
 - First implementation commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e` is retained as history; the task branch now contains the stable-API correction. Draft PR #9 remains open.

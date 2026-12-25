@@ -268,7 +268,7 @@ This log records completed implementation chunks and verification evidence. It i
 - Removed all four unsupported sizing attributes from `MainWindow.xaml`.
 - Set the initial 1200 × 800 effective-pixel client area through `Window.AppWindow.ResizeClient`, converting to physical pixels using `RootFrame.XamlRoot.RasterizationScale`.
 - Enforced 800 × 600 effective-pixel minimum outer window bounds through the stable `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight` properties, converting to physical pixels.
-- Subscribed to `XamlRoot.Changed` and re-applied the presenter minimums whenever `RasterizationScale` changes.
+- Deferred DPI-dependent setup to `RootFrame.Loaded`, where the Frame is attached and `XamlRoot` is available; subscribed to `XamlRoot.Changed` and re-applied the presenter minimums whenever `RasterizationScale` changes.
 - Preserved the ShotBinder title, Mica backdrop, custom title-bar integration, and root Frame. No package dependency or native interop was added.
 
 **Verification status:**

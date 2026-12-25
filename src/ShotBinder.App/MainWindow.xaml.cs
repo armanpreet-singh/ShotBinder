@@ -22,28 +22,29 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
-        ConfigureWindowSize();
+        RootFrame.Loaded += RootFrame_Loaded;
         RootFrame.Navigate(typeof(MainPage));
     }
 
-    private void ConfigureWindowSize()
+    private void RootFrame_Loaded(object sender, RoutedEventArgs e)
     {
-        var xamlRoot = RootFrame.XamlRoot;
-        if (xamlRoot is not null)
-        {
-            _rasterizationScale = xamlRoot.RasterizationScale;
-            xamlRoot.Changed += (_, _) =>
-            {
-                var currentScale = xamlRoot.RasterizationScale;
-                if (Math.Abs(currentScale - _rasterizationScale) < 0.001)
-                {
-                    return;
-                }
+        RootFrame.Loaded -= RootFrame_Loaded;
 
-                _rasterizationScale = currentScale;
-                ApplyMinimumWindowSize(currentScale);
-            };
-        }
+        var xamlRoot = RootFrame.XamlRoot
+            ?? throw new InvalidOperationException("The main window root has not been attached to XAML.");
+
+        _rasterizationScale = xamlRoot.RasterizationScale;
+        xamlRoot.Changed += (_, _) =>
+        {
+            var currentScale = xamlRoot.RasterizationScale;
+            if (Math.Abs(currentScale - _rasterizationScale) < 0.001)
+            {
+                return;
+            }
+
+            _rasterizationScale = currentScale;
+            ApplyMinimumWindowSize(currentScale);
+        };
 
         ApplyMinimumWindowSize(_rasterizationScale);
 
