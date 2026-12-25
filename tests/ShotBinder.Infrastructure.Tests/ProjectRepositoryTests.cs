@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 using ShotBinder.Core.Projects;
 using ShotBinder.Infrastructure.Storage;
@@ -42,7 +43,7 @@ public sealed class ProjectRepositoryTests
         var columns = await ReadProjectColumnsAsync(connection, cancellationToken);
 
         Assert.Equal(projectId.ToString("N"), storedId);
-        Assert.Equal(createdUtc.ToString("O"), storedCreatedUtc);
+        Assert.Equal(createdUtc.ToString("O", CultureInfo.InvariantCulture), storedCreatedUtc);
         Assert.Equal(new[] { "Id", "Name", "CreatedUtc", "SchemaVersion" }, columns);
         Assert.DoesNotContain("RootPath", columns);
     }

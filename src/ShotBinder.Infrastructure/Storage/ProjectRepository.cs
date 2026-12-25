@@ -18,7 +18,7 @@ public sealed class ProjectRepository
     private readonly string _projectRootPath;
 
     /// <summary>
-    /// Creates a repository bound to an open-or-openable project database connection
+    /// Creates a repository bound to a caller-owned project database connection
     /// and the root directory represented by that database.
     /// </summary>
     /// <param name="connection">The caller-owned SQLite connection.</param>
@@ -66,8 +66,7 @@ public sealed class ProjectRepository
         Guid projectId,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(_connection);
-        EnsureProjectIdIsValid(projectId);
+            EnsureProjectIdIsValid(projectId);
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
@@ -193,7 +192,7 @@ public sealed class ProjectRepository
             var createdUtc = DateTimeOffset.Parse(
                 reader.GetString(2),
                 CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind);
+                DateTimeStyles.None);
             var schemaVersion = reader.GetInt32(3);
 
             return new Project(id, name, createdUtc, _projectRootPath, schemaVersion);
