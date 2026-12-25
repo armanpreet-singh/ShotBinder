@@ -30,6 +30,14 @@ The listener is removed on pause, finish, and application shutdown. Text and non
 - V1 uses packaged MSIX, which provides package identity for APIs that require it. Windows OCR is deferred from the V1 baseline to P6-06; do not make core capture or storage depend on OCR.
 - WebView2 is initialized lazily for PDF output only.
 
+## Diagnostics logging (P1-09)
+
+- The WinUI app configures `Microsoft.Extensions.Logging` at Information level and writes to a file provider hosted in Infrastructure.
+- Logs are stored under the app's Local Application Data directory in `ShotBinder/Logs`, using UTC date-based filenames.
+- Retention is seven days, with a 1 MiB per-file limit and no more than three files per UTC day. Entries are synchronously appended under a provider lock; this task is for low-volume lifecycle/navigation diagnostics, not high-throughput telemetry.
+- File-system failures fall back to `System.Diagnostics.Debug.WriteLine` and do not crash the app.
+- Never log screenshot/clipboard payloads, image bytes, project content, or sensitive user data. P1-10 adds the global exception boundary and its logging.
+
 ## Current status
 
-No native listener, WinUI window, tray icon, image codec, or document integration has been implemented.
+The WinUI 3 main window and primary navigation shell are present. Clipboard listener, tray icon, image codecs, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.

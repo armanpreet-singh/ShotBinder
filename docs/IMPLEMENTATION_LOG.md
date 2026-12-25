@@ -285,7 +285,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-08: add primary navigation
 
-**Task status:** Implemented on `feature/p1-08-primary-navigation`; draft PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) is open. Automated Windows verification passed. Manual navigation acceptance remains outstanding.
+**Task status:** Implementation merged in PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) at `a6d53ca291da4f501c0c2a717488647ce50958a1`. Automated PR-head and post-merge Windows verification passed. Manual navigation acceptance remains outstanding.
 
 **Scope:**
 - Add the WinUI `NavigationView` as the persistent primary application navigation.
@@ -302,12 +302,38 @@ This log records completed implementation chunks and verification evidence. It i
 - Added manual smoke tests for default selection, destination changes, Settings selection, keyboard use, and resize behavior.
 
 **Verification:**
-- Draft PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) targets `feature/v1-development`; implementation commit: `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`.
-- Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) completed successfully for the current task head.
+- PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) merged into `feature/v1-development`; merge commit: `a6d53ca291da4f501c0c2a717488647ce50958a1`; implementation commit: `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`.
+- Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) passed for the PR head, and post-merge integration run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) passed for merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`.
 - Toolchain verification, PowerShell validation, packaged WinUI probe, solution discovery, restore, formatting, Release build, test execution, and TRX summary all passed.
 - Release build: **0 warnings, 0 errors**.
 - Tests: **2 passed, 0 failed, 0 skipped**.
-- No WinUI UI-automation test project exists yet; the two automated tests remain Core architecture tests only.
+- No WinUI UI-automation test project exists yet; the two automated tests remain Core architecture tests only. Post-merge integration run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) also passed.
 - Local Windows build, MSIX installation, and interactive app launch are not performed in this environment.
 
 **Next:** Complete the Windows 11 smoke test for Dashboard, Projects, Settings, keyboard selection, and resizing. P1-08 remains unchecked until those manual acceptance checks pass.
+
+
+## 2026-12-25 — P1-09: add basic diagnostics logging
+
+**Task status:** Implementation is in progress on `feature/p1-09-diagnostics-logging`, created from P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`. Draft PR and Windows CI verification are pending.
+
+**Scope and architecture:**
+- Use `Microsoft.Extensions.Logging` from the App composition root and keep the file-system provider in Infrastructure.
+- Keep Core platform-independent; App references Infrastructure only for the Windows/local diagnostics provider.
+- Use the .NET 10 logging package line `10.0.16`, matching the pinned .NET 10 LTS servicing baseline.
+
+**Changed on this task branch:**
+- Added `ShotBinderFileLoggerProvider` under `ShotBinder.Infrastructure.Diagnostics`.
+- Write UTF-8 log files below the app's Local Application Data directory in `ShotBinder/Logs`, named by UTC date.
+- Retain seven days of logs, cap each file at 1 MiB, and cap each UTC day at three files. Entries are appended under a lock; when a file-system error occurs, a Debug diagnostic is emitted and the application is not failed by the logger.
+- Configure the App logger factory at Information level. Current call sites record app initialization, launch, window activation/close, and primary navigation changes.
+- Do not log clipboard/screenshot payloads, screenshot bytes/content, project content, or other sensitive user data. P1-10 will add the global exception boundary.
+- Added `tests/ShotBinder.Infrastructure.Tests` as a Windows-targeted xUnit project and added it to the solution. Tests cover severity/event/exception formatting, rotation and daily caps, concurrent writes, and retention cleanup.
+- No native interop or additional logging framework was added.
+
+**Verification status:**
+- Microsoft.Extensions.Logging and Microsoft.Extensions.Logging.Abstractions `10.0.16` are listed as compatible with .NET 10.0; package and API selection verified against NuGet and Microsoft Learn.
+- Windows restore, format verification, Release build, infrastructure tests, and TRX summary are pending. No local Windows build or test run is claimed.
+- Interactive MSIX installation/launch and inspection of the resulting local log file remain manual acceptance items.
+
+**Next:** Complete the Windows CI run, correct any provider/test issues it finds, then record a Windows 11 manual launch/navigation/log-file check. P1-09 remains unchecked until CI and manual acceptance pass.

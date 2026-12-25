@@ -3,7 +3,7 @@
 ## Test layers
 
 - Core unit tests: domain validation, session state transitions, sequencing, path sanitization, and use cases without WinUI dependencies. The project is `tests/ShotBinder.Core.Tests`, targets platform-neutral `net10.0`, and references Core only.
-- Infrastructure/storage tests: SQLite repositories, atomic file writes, project reopen, duplicate handling, and recovery behavior.
+- Infrastructure tests: Windows-targeted `tests/ShotBinder.Infrastructure.Tests` validates the local diagnostics file provider. Later infrastructure/storage tests will cover SQLite repositories, atomic file writes, project reopen, duplicate handling, and recovery behavior.
 - Windows integration tests: clipboard notifications, WIC codecs, file/folder pickers, tray behavior, notifications, WebView2, and MSIX behavior.
 - End-to-end/manual tests: Snipping Tool capture, 20-capture proof, gallery behavior, and the full release journey.
 
@@ -28,6 +28,33 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore --log
 ~~~
 
 A successful test command is not enough by itself: confirm that TRX output exists and reports discovered tests. An empty or absent TRX file is not unit-test coverage.
+
+## Infrastructure diagnostics logging tests (P1-09)
+
+P1-09 adds `tests/ShotBinder.Infrastructure.Tests`, a Windows-targeted xUnit.net v3 project that references Infrastructure. Its initial tests cover:
+
+- Formatted information/error entries, category and event IDs, and exception details.
+- Daily file rotation, the configured per-day file count, and the per-file size limit.
+- Concurrent writes without interleaving or lost entries.
+- Expiration cleanup for logs older than the retention window.
+
+The logger writes below the packaged app's Local Application Data directory in `ShotBinder/Logs`. Files are UTC-date named; retention is seven days, each file is capped at 1 MiB, and at most three files are created per UTC day. If the log directory cannot be written, the provider emits a Debug diagnostic and does not fail the application.
+
+Current log events are deliberately limited to app initialization/launch/window close and primary navigation changes. Do not log screenshot or clipboard bytes, screenshot contents, project names, or other user content. The global exception boundary and unhandled-exception logging are assigned to P1-10.
+
+The tests run through the same Windows CI `dotnet test ShotBinder.sln` and TRX summary as the Core architecture tests. They are Windows-targeted because Infrastructure is Windows-targeted.
+
+## Diagnostics logging manual smoke test (P1-09)
+
+Run this check on the documented Windows 11 x64 product-test environment using the packaged app:
+
+1. Launch ShotBinder, visit Dashboard, Projects, and Settings, then close the window normally.
+2. Inspect the app's Local Application Data directory under `ShotBinder/Logs`. Confirm a UTC-date-named `shotbinder-*.log` file was created or appended.
+3. Confirm the file contains Information-level entries for application initialization, launch, main-window activation, navigation changes, and normal window close.
+4. Confirm the current call sites do not write screenshot/clipboard payloads, image bytes, project names, or project content.
+5. Relaunch ShotBinder and confirm the same day's file is appended rather than creating unbounded log files.
+
+Rotation, maximum daily file count, retention cleanup, exception formatting, and concurrent-write behavior are covered by `ShotBinder.Infrastructure.Tests`. Record the Windows build, app build/commit, log-file location, and outcome in the implementation log and resume checkpoint. Do not attach a log file containing user data to an issue or PR without reviewing it first.
 
 ## Main window manual smoke test (P1-07)
 

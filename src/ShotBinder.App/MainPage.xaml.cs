@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace ShotBinder.App;
@@ -7,11 +9,14 @@ namespace ShotBinder.App;
 /// </summary>
 public sealed partial class MainPage : Page
 {
+    private readonly ILogger<MainPage> _logger;
     private string? _activeSection;
 
     public MainPage()
     {
         InitializeComponent();
+
+        _logger = ((App)Application.Current).CreateLogger<MainPage>();
         NavigateTo("dashboard");
     }
 
@@ -62,6 +67,7 @@ public sealed partial class MainPage : Page
         ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
         ContentFrame.BackStack.Clear();
         _activeSection = sectionKey;
+        _logger.LogInformation("Primary navigation changed to {Section}.", sectionKey);
     }
 }
 
