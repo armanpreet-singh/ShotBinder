@@ -409,3 +409,34 @@ This log records completed implementation chunks and verification evidence. It i
 - P2-01 baseline: PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head Windows run #62 passed formatting, Release build (0 warnings, 0 errors), 14 Core tests and 6 Infrastructure tests (20 passed, 0 failed, 0 skipped). Post-merge integration run #63 passed.
 
 **Next:** Open the P2-02 draft PR, run Windows CI, inspect formatting/Release build/TRX output, and correct any failures before requesting merge.
+
+
+## 2026-12-25 — P2-02: add the Session model
+
+**Task status:** Merged in PR [#14](https://github.com/armanpreet-singh/ShotBinder/pull/14) at `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`.
+
+**Verification:**
+- PR-head Windows Actions run [#65](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51733737943) passed formatting and Release build with **0 warnings, 0 errors**.
+- TRX results: `ShotBinder.Core.Tests` **27 passed** and `ShotBinder.Infrastructure.Tests` **6 passed**; **33 passed, 0 failed, 0 skipped** total.
+- Post-merge integration run [#66](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51737481036) was in progress when this checkpoint was prepared.
+- No local build, MSIX install, or interactive Windows validation is claimed. P2-02 is Core-only and does not add a manual UI acceptance requirement.
+
+## 2026-12-25 — P2-03: add the CaptureItem model
+
+**Task status:** Implementation is on `feature/p2-03-capture-item-model`, based on P2-02 merge commit `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. PR creation and Windows CI are pending.
+
+**Model contract:**
+- Added immutable, platform-independent `ShotBinder.Core.Captures.CaptureItem` with Id, SessionId, Sequence, CapturedUtc, CaptureMethod, RelativePath, ThumbnailPath, Width, Height, ByteSize, MimeType, Hash, and optional SourceAppName.
+- Reject empty capture/session IDs, non-positive sequence numbers, capture timestamps with non-zero UTC offsets, blank required metadata strings, non-positive pixel dimensions, and non-positive byte size. A supplied SourceAppName must be nonblank.
+- Use a positive one-based sequence convention. Enforcing uniqueness across captures in one session remains a persistence-layer responsibility.
+- Preserve all metadata strings as supplied. CaptureMethod stays an opaque string until the capture adapters establish the accepted vocabulary. Hash stays an opaque nonblank string until P6-02 defines the fingerprint algorithm and encoding.
+- No path normalization or filesystem existence checks, image decoding, fingerprint calculation, SQLite, repository, or Infrastructure dependency is introduced.
+
+**Tests added:**
+- Verify full metadata construction, session ownership, optional source application metadata, and exact metadata-string preservation.
+- Verify invalid identifiers, sequence values, timestamp offset, required strings, dimensions, byte size, and optional source application input.
+- Tests are added to the platform-neutral `ShotBinder.Core.Tests` project.
+
+**Verification:** Windows PR CI is pending. No local build or test run is claimed.
+
+**Next:** Inspect formatting, Release build, Core/Infrastructure test totals, and TRX output from the P2-03 Windows workflow. Correct any failures before requesting merge.
