@@ -311,3 +311,35 @@ Run on the documented Windows 11 x64 product-test environment using the packaged
 7. Using disposable copies, verify missing database, unsupported schema, stale descriptor, mismatched Projects row, and an unwritable staging location result in readable recoverable errors and no partially committed rename.
 
 Record the Windows build, app commit, disposable project fixture, and each result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Do not mark P3-05 complete until the interactive dialog, cancellation, persistence, and error-path acceptance is recorded.
+
+
+
+## Project deletion service tests (P3-06)
+
+Eight Infrastructure tests for `ProjectDeletionService` verify:
+
+- A complete project root is moved through an injected reversible recycler, preserving the descriptor, database, and original screenshot bytes in the destination.
+- A stale selected Project is rejected without invoking the recycler.
+- A Projects row that differs from the root descriptor is rejected without moving the root.
+- A missing database is rejected and is not recreated.
+- An unsupported SQLite DDL version is rejected without changing the version or moving the root.
+- A volume root is rejected before any filesystem operation.
+- A failed Recycle Bin operation leaves the project root and descriptor in place.
+- Cancellation before the move prevents the recycler from being invoked.
+
+A recent-project catalog test confirms that an entry whose root is temporarily unavailable is omitted from listing but retained, and that restoring the original directory makes the same Project ID/name visible again. The tests use an injected temporary-directory mover rather than modifying the real Windows Recycle Bin.
+
+## Project deletion manual Windows smoke test (P3-06)
+
+Run on the documented Windows 11 x64 product-test environment using disposable project folders only:
+
+1. Create a project with at least one capture. Inspect its root descriptor, database, original image, thumbnails, and exports so their presence is known.
+2. Open the project detail page and choose **Delete project**. Confirm the dialog identifies the project and root and explains that its entire contents will be moved to the Windows Recycle Bin.
+3. Choose **Cancel**. Confirm the detail page and Projects list remain unchanged and every project file still exists.
+4. Open the dialog again and choose **Move to Recycle Bin**. Confirm ShotBinder returns to Projects and the deleted project is no longer listed.
+5. Inspect the Windows Recycle Bin. Confirm the complete project directory is present, including `project.json`, `.shotbinder/project.db`, original screenshots, thumbnails, and exports. Do not empty the Recycle Bin during this test.
+6. Restore that exact directory from the Recycle Bin to its original root path, refresh Projects, and confirm the project reappears with the same Project ID and display name.
+7. Confirm the deleted detail page is not reachable through the page Back stack after the move.
+8. Using disposable project copies, verify stale descriptor, mismatched Projects row, missing database, unsupported schema, volume-root/reparse-root protection, and locked/inaccessible folder conditions produce readable errors and do not move the project unexpectedly.
+
+Record Windows build, app commit, disposable project fixture, Recycle Bin location/outcome, and each result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Automated tests validate orchestration with a fake recycler; only this manual acceptance validates the actual Windows Recycle Bin integration. Do not mark P3-06 complete until these checks are recorded.

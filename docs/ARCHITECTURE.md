@@ -156,3 +156,13 @@ The Projects destination displays project name, creation time, session count, ca
 `ProjectRenameService` changes only the project's display name. It validates the selected Project against the current root `project.json` descriptor, verifies that the existing `.shotbinder/project.db` is present and at the supported SQLite DDL version, and confirms that its Projects row matches the descriptor. The database is opened read-write without create semantics; rename never initializes or migrates the database.
 
 The service preserves Project ID, CreatedUtc, RootPath, and SchemaVersion. It writes the Projects row in a caller-owned SQLite transaction and atomically replaces the root descriptor with `AtomicFileWriter`. A same-name request is a no-op. Handled descriptor-write failures roll back the database transaction; if a descriptor replacement has already completed but the database commit fails, the service attempts to restore the previous descriptor. A process crash between the two stores is not guaranteed to be transactionally recoverable. Rename does not rename/move the project directory, change Sessions or Captures, or open/modify original screenshot files.
+
+
+
+## Project deletion confirmation (P3-06)
+
+The project detail page requires explicit confirmation before deleting a project. The chosen action moves the complete selected project root, including `project.json`, `.shotbinder/project.db`, original captures, thumbnails, derived assets, exports, and other root contents, to the current user's Windows Recycle Bin through the Windows shell. It does not permanently erase files or delete individual SQLite rows. The project-local `Trash/` directory remains reserved for P5-10 capture-level reversible deletion and is not used for whole-project deletion.
+
+Before invoking the shell operation, `ProjectDeletionService` verifies the root is not a volume root or a reparse-point directory, reloads and cross-checks the descriptor, opens the existing SQLite database in read-only mode, checks the exact supported DDL version, and validates the Projects row. It does not initialize, migrate, or modify the database. The connection is closed before moving the directory.
+
+The device-local recent-project catalog intentionally retains a deleted project's ID/root reference while that path is unavailable. Listing omits the missing root but does not discard its reference. Restoring the original folder from the Recycle Bin makes the same project visible again. The detail page clears its navigation back stack after successful deletion so the removed project cannot be reopened through Back.

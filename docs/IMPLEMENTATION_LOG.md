@@ -735,13 +735,13 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Manual Windows acceptance required:** Open a project from the Projects list; verify the correct name/root and sessions; verify empty-session state; return to Projects through Back and primary navigation; verify unavailable folder/database, corrupt database, and unsupported schema errors are readable; confirm the project database is not modified or migrated by opening.
 
-**Next:** Complete manual Windows acceptance for P3-03 and P3-04. P3-05 implementation has started in draft PR #32.
+**Next:** Complete manual Windows acceptance for P3-03 and P3-04; P3-05 implementation and CI are merged, but manual rename acceptance remains outstanding.
 
 
 
 ## 2026-12-25 — P3-05: rename a project
 
-**Status:** Implementation committed in draft PR [#32](https://github.com/armanpreet-singh/ShotBinder/pull/32) on `feature/p3-05-rename-project`, commit `7fdac86f14ded555f76606122cf231fe03735f10`. The PR remains open and unmerged. Manual Windows acceptance remains outstanding.
+**Status:** Merged in PR [#32](https://github.com/armanpreet-singh/ShotBinder/pull/32) at `9d8693eeb38d50ade3a1ce34206472f18d898ac7`. PR-head Windows run #128 passed 194 tests; post-merge Windows run [#131](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51793638483) passed. Manual WinUI acceptance remains outstanding.
 
 - Added a **Rename project** action to the project detail page. The dialog opens with the existing display name and offers Rename and Cancel actions. Blank/whitespace-only input is rejected before persistence.
 - Added `ProjectRenameService`. It reloads the selected root `project.json`, verifies the selected identity, confirms the existing `.shotbinder/project.db` exists, opens that database in read-write mode without create semantics, verifies the supported SQLite `PRAGMA user_version`, and verifies the Projects row matches the descriptor.
@@ -760,4 +760,30 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Manual Windows acceptance required:** Open a project from Projects and activate Rename project. Verify the dialog is prefilled, keyboard editing works, and Cancel leaves the name unchanged. Save a valid name containing punctuation and leading/trailing spaces; verify exact display-name preservation on the detail page and Projects list. Restart ShotBinder and confirm the name persists. Reject whitespace-only names with readable validation. Using disposable project copies, verify stale descriptor, mismatched database row, missing database, unsupported schema, and write failure produce recoverable errors without partially changing metadata. Compare the descriptor and database before/after to verify matching names and unchanged ID, root, creation timestamp, schema version, sessions, captures, and original screenshot files.
 
-**Next:** Complete manual Windows acceptance for P3-03 and P3-04, then complete P3-05 manual rename acceptance before checking off the relevant tasks. The next feature task is P3-06 — Add project deletion confirmation.
+**Next:** Complete manual Windows acceptance for P3-03 through P3-05, then complete P3-06 manual deletion acceptance before checking off the relevant tasks. The next feature task is P3-07 — Add Create Session dialog.
+
+
+
+## 2026-12-25 — P3-06: add project deletion confirmation
+
+**Status:** Implementation committed in draft PR [#33](https://github.com/armanpreet-singh/ShotBinder/pull/33) on `feature/p3-06-delete-project`, latest head `85e53fd15ab569ce1dedd41b18a63ebe12947881`. The PR remains open and unmerged. Manual Windows acceptance remains outstanding.
+
+- Added a **Delete project** action to the project detail page. The confirmation dialog names the project and root path, explicitly states that the database, originals, thumbnails, and exports will be moved, and offers **Move to Recycle Bin** and **Cancel**. Cancel performs no deletion.
+- Added `ProjectDeletionService`. Before changing the filesystem it verifies that the selected root exists, is not a volume root or a reparse-point directory, reloads and cross-checks the descriptor, and confirms the descriptor matches the selected Project identity.
+- The service requires an existing `.shotbinder/project.db`, opens it in SQLite read-only mode, validates the exact supported `PRAGMA user_version`, and verifies that its Projects row matches the descriptor. It does not initialize, migrate, or write to the database. The connection is closed before the directory move.
+- Added `IProjectRecycleBin` and the default `WindowsProjectRecycleBin` adapter. It uses the Windows shell file-operation API with `RecycleOption.SendToRecycleBin` for the entire project root, rather than permanently deleting individual files. Cancellation is honored before the shell operation starts; the shell operation itself is not interruptible once started.
+- After a successful move, the detail page clears its back stack and navigates to Projects so Back cannot reopen the unavailable root. Rename and Delete actions disable one another while either operation is active.
+- The device-local `RecentProjectStore` deliberately retains the project's ID/root reference. Its listing already omits unavailable roots without removing their catalog references; if the user restores the original folder from the Recycle Bin, the same project becomes visible again on refresh. This preserves restore behavior.
+- Project-local `Trash/` behavior remains reserved for P5-10 capture-level deletion and is not changed by P3-06.
+
+**Tests added:** Eight Infrastructure tests cover complete-root move via a reversible test adapter, stale selected identity rejection, database/descriptor mismatch rejection, missing database refusal, unsupported schema refusal without changing the schema version, volume-root protection, recycle-operation failure leaving the root in place, and cancellation before the move. A further recent-catalog test confirms a project root hidden while unavailable reappears with the same identity after its directory is restored.
+
+**Files added:** `src/ShotBinder.Infrastructure/Projects/ProjectDeletionService.cs`; `src/ShotBinder.Infrastructure/Projects/WindowsProjectRecycleBin.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectDeletionServiceTests.cs`.
+
+**Files modified:** `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `src/ShotBinder.App/App.xaml.cs`; `tests/ShotBinder.Infrastructure.Tests/RecentProjectStoreTests.cs`.
+
+**Verification:** PR-head Windows Actions run [#135](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51794462767) passed the Windows toolchain checks, packaged WinUI deployment probe, restore, `dotnet format --verify-no-changes`, Release build (0 warnings, 0 errors), and 203 tests (91 Core + 112 Infrastructure, 0 failed, 0 skipped). The workflow checks packaged build capability and automated behavior; it does not interactively launch the app or exercise the real Windows Recycle Bin UI. PR #33 remains a draft and is not merged.
+
+**Manual Windows acceptance required:** Use disposable project folders on the documented Windows 11 x64 test environment. Open a project from Projects, choose **Delete project**, then choose **Cancel** and verify the project folder and list are unchanged. Repeat and confirm **Move to Recycle Bin**; verify the complete project root disappears from its original location and appears in the Windows Recycle Bin with its descriptor, database, and original screenshots intact. Refresh Projects and confirm the entry is hidden. Restore that exact folder from the Recycle Bin to its original root path, refresh, and confirm the same Project ID and display name reappear. Confirm Back cannot return to the removed detail page. Use disposable copies to exercise stale descriptor, missing database, unsupported schema, mismatched Projects row, and locked/inaccessible-folder failures, confirming a readable error and no partial move. Record Windows build, app commit, project fixture, Recycle Bin location/outcome, and each result in this log and the resume checkpoint.
+
+**Next:** P3-07 — Add Create Session dialog, after P3-06 manual Windows acceptance and the outstanding P3-01 through P3-05 manual acceptance gates are scheduled and recorded.
