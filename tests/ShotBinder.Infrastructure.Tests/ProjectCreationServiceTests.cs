@@ -162,8 +162,8 @@ public sealed class ProjectCreationServiceTests
                 TryCreateAsync("First contender"),
                 TryCreateAsync("Second contender"));
 
-            var createdProject = Assert.Single(outcomes.Where(outcome => outcome.Project is not null)).Project;
-            var rejectedAttempt = Assert.Single(outcomes.Where(outcome => outcome.Error is not null));
+            var createdProject = Assert.Single(outcomes, outcome => outcome.Project is not null).Project;
+            var rejectedAttempt = Assert.Single(outcomes, outcome => outcome.Error is not null);
 
             Assert.NotNull(createdProject);
             Assert.IsType<IOException>(rejectedAttempt.Error);
