@@ -2,9 +2,9 @@
 
 This is the repository's authoritative implementation tracker. It contains all 133 task IDs from the approved V1 development handoff. Task IDs and scope are retained; product references use the approved ShotBinder name.
 
-**Current milestone:** Phase 1 — Application skeleton (in progress)  
+**Current milestone:** Phase 2 — Build project storage and the domain model (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p1-10-global-exception-boundary`  
+**Current task branch:** `feature/p2-01-project-model`  
 **Completed:** 13 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
@@ -29,11 +29,11 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [ ] **P1-07** — Add the main window — PR #9 merged into `feature/v1-development` at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`. Corrected Windows Actions run #45 and post-merge integration run #46 both passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and tests (2 passed, 0 failed, 0 skipped). Keep unchecked until manual Windows 11 launch, 1200 × 800 initial client-area, 800 × 600 minimum-size, resize, close, and relaunch acceptance is recorded.
 - [ ] **P1-08** — Add primary navigation — PR #10 merged into `feature/v1-development` at `a6d53ca291da4f501c0c2a717488647ce50958a1`. PR-head Windows Actions run #47 and post-merge integration run #51 passed Release build and tests; PR-head run #47 had 0 warnings, 0 errors, and 2 passed / 0 failed / 0 skipped. The left `NavigationView` exposes Dashboard and Projects plus the built-in Settings destination with placeholder landing content. Keep unchecked until manual destination, keyboard, and resize acceptance is recorded.
 - [ ] **P1-09** — Add basic diagnostics logging — Merged by PR #11 at `c70fbb668e6ea27e8565f0410823e4f3f6890e34`. PR-head run #52 and documentation run #54 passed; post-merge integration run [#55](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51728738857) passed with Release build (0 warnings, 0 errors) and six tests (2 Core + 4 Infrastructure, 0 failed, 0 skipped). Keep unchecked until manual Windows log-file acceptance is recorded.
-- [ ] **P1-10** — Add a global exception boundary — In progress on `feature/p1-10-global-exception-boundary`. Register WinUI/XAML, AppDomain, and unobserved-task exception hooks; log exception types and stack metadata without exception messages or user content; preserve default failure/escalation behavior. Formatter privacy tests are added. Keep unchecked until task CI and manual Windows exception smoke checks pass.
+- [ ] **P1-10** — Add a global exception boundary — Merged by PR #12 at `94e8832fecf1495110e68fc215698a59c22d149e`. PR-head Windows Actions run [#57](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729700357) passed Release build (0 warnings, 0 errors) and eight tests (2 Core + 6 Infrastructure, 0 failed, 0 skipped). Post-merge run #58 is pending; manual Windows exception smoke acceptance remains outstanding.
 
 ## Phase 2 — Build project storage and the domain model
 
-- [ ] **P2-01** — Add the Project model
+- [ ] **P2-01** — Add the Project model — In progress on `feature/p2-01-project-model`. Added the immutable Core `Project` entity with Id, Name, CreatedUtc, RootPath, and SchemaVersion plus constructor invariants; Core tests cover valid metadata, preservation of name/path, and invalid values. CI pending.
 - [ ] **P2-02** — Add the Session model
 - [ ] **P2-03** — Add the CaptureItem model
 - [ ] **P2-04** — Define the project folder layout
@@ -197,4 +197,4 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - The exact minimum Windows 11 build will be recorded after API compatibility and test-machine validation, before release.
 - P0-05 selected packaged WinUI 3 MSIX deployment. The temporary prototype build passed in Actions run 51606792928. P1-02 added the packaged `ShotBinder.App` project; its x64 Release build passed in Actions run 51622075793.
 - Windows OCR is deferred from the V1 baseline to the P6-06 feasibility spike. Do not add OCR dependencies to capture, storage, or export foundations.
-- `ShotBinder.sln`, the packaged `src/ShotBinder.App` project, Core, Infrastructure, and both test projects are present. P1-07 PR #9 and P1-08 PR #10 are merged with green CI; manual window/navigation acceptance remains outstanding. P1-09 PR #11 is merged at `c70fbb668e6ea27e8565f0410823e4f3f6890e34`; post-merge run #55 passed the Release build and six tests. Manual log-file acceptance remains pending. P1-10 is active on `feature/p1-10-global-exception-boundary`. CI builds but does not install or interactively launch the MSIX.
+- `ShotBinder.sln`, the packaged App, platform-independent Core, Windows-targeted Infrastructure, and both test projects are present. P1-09 PR #11 and P1-10 PR #12 are merged; P1-10 PR-head run #57 passed build and eight tests while post-merge run #58 is pending. Manual Windows acceptance for P1-07 through P1-10 remains open. P2-01 Project model is now in progress on `feature/p2-01-project-model`.
