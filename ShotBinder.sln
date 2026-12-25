@@ -10,6 +10,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShotBinder.Infrastructure",
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShotBinder.Core.Tests", "tests\ShotBinder.Core.Tests\ShotBinder.Core.Tests.csproj", "{A847A965-7AE2-4F4A-BB26-73F3E0B4CD5C}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ShotBinder.Infrastructure.Tests", "tests\ShotBinder.Infrastructure.Tests\ShotBinder.Infrastructure.Tests.csproj", "{B39DEEA2-27A0-4C88-8E78-F86C7BD3B212}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +34,10 @@ Global
 		{A847A965-7AE2-4F4A-BB26-73F3E0B4CD5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A847A965-7AE2-4F4A-BB26-73F3E0B4CD5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A847A965-7AE2-4F4A-BB26-73F3E0B4CD5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B39DEEA2-27A0-4C88-8E78-F86C7BD3B212}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B39DEEA2-27A0-4C88-8E78-F86C7BD3B212}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B39DEEA2-27A0-4C88-8E78-F86C7BD3B212}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B39DEEA2-27A0-4C88-8E78-F86C7BD3B212}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -4,19 +4,19 @@
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p1-08-primary-navigation`
+**Current task branch:** `feature/p1-09-diagnostics-logging`
 
 ## Progress snapshot
 
-- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06. P1-07 implementation is merged and automated verification passed; its manual Windows acceptance remains open.
+- **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06. P1-07 and P1-08 implementations are merged and automated verification passed; their manual Windows acceptance remains open.
 - **Current milestone:** Phase 1 — Application skeleton (in progress).
-- **Current implementation chunk:** P1-08 — Add primary navigation on `feature/p1-08-primary-navigation`. P1-07 PR #9 merged at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; corrected Windows Actions run #45 and post-merge run #46 passed Release build (0 warnings, 0 errors) and Core tests (2 passed, 0 failed, 0 skipped). The user authorized proceeding to P1-08 after the merge. P1-08 primary navigation is implemented on this branch with Dashboard, Projects, and the built-in Settings destination. Windows Actions run #47 passed Release build (0 warnings, 0 errors) and tests (2 passed, 0 failed, 0 skipped). P1-07 window smoke testing and P1-08 navigation smoke testing remain outstanding.
-- **Next incomplete task:** P1-08 — complete Dashboard, Projects, Settings, keyboard, and resize manual acceptance. Its Windows Release build and existing test/TRX steps already pass. P1-07's code dependency is integrated and CI-green; its window smoke test remains a separate outstanding checklist item.
-- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are checked. P1-07 remains unchecked pending manual Windows acceptance; P1-08 is in progress. See `ROADMAP.md`.
+- **Current implementation chunk:** P1-09 — Add basic diagnostics logging on `feature/p1-09-diagnostics-logging`, based on P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`. PR #10 merged. PR-head run #47 and post-merge integration run #51 passed Release build (0 warnings, 0 errors) and tests (2 passed, 0 failed, 0 skipped). P1-09 adds a bounded local file provider and Windows provider tests. Source commit `842edf74707cafdb4da2cb42a30cc240a10ef2a2` passed Windows Actions run #52 (51727523648): Release build 0 warnings/0 errors and 6 tests passed (2 Core + 4 Infrastructure, 0 failed, 0 skipped). The documentation-only follow-up commit is undergoing a fresh CI run. Manual Windows log-file acceptance remains outstanding; draft PR #11 is open. Manual P1-07 window acceptance and P1-08 navigation acceptance remain outstanding.
+- **Next incomplete task:** P1-09 — perform a Windows 11 manual launch/log-file check; its provider tests and Release build already pass CI. P1-07 and P1-08 manual acceptance are separate outstanding checklist items.
+- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are checked. P1-07 and P1-08 remain unchecked pending manual Windows acceptance; P1-09 is in progress. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
-- **Latest integration baseline:** `faa486c18931bdd5279a667c8c09c27bb45ecb4d` — merge commit for PR #9 (P1-07 main window). PR-head Windows Actions run [51724039263](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724039263) and post-merge integration run [51724834276](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724834276) both passed Release build (0 warnings, 0 errors) and Core tests (2 passed, 0 failed, 0 skipped).
+- **Latest integration baseline:** `a6d53ca291da4f501c0c2a717488647ce50958a1` — merge commit for PR #10 (P1-08 primary navigation). PR-head Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) and post-merge integration run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) both passed Release build and tests (2 passed, 0 failed, 0 skipped).
 - **P1-04 PR #5:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/5) into `feature/v1-development` on 2026-12-24.
 - **P1-04 final-head CI:** [run 51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) passed for head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`, including toolchain check, packaged WinUI probe, restore, formatting, Release build, and the then-empty test step.
 - **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; tested code/config head `166b317ac3c3a34011c13d69485906bd7979a644`.
@@ -27,7 +27,9 @@
 - **P1-07 implementation commit:** `44e9d076e66832ae60d9e4c64a81e3381e348b5e` — `P1-07: set main window size constraints`.
 - **P1-07 PR #9:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/9) into `feature/v1-development` at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`. Corrected head `85993670ee1725bae769c71c7a90cd3dfffa78b5` passed Windows Actions run [51724039263](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724039263), including Release build (0 warnings, 0 errors) and tests (2 passed, 0 failed, 0 skipped). Manual Windows acceptance remains outstanding.
 - **P1-08 task branch:** `feature/p1-08-primary-navigation`, created from merge commit `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; implementation commit `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`.
-- **P1-08 PR #10:** [draft/open](https://github.com/armanpreet-singh/ShotBinder/pull/10), targets `feature/v1-development`. Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and tests (2 passed, 0 failed, 0 skipped). Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding.
+- **P1-08 PR #10:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/10) into `feature/v1-development` at `a6d53ca291da4f501c0c2a717488647ce50958a1`. PR-head run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) and post-merge run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) passed Release build and tests (2 passed, 0 failed, 0 skipped). Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding.
+- **P1-09 task branch:** `feature/p1-09-diagnostics-logging`, created from P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`; implementation commit `842edf74707cafdb4da2cb42a30cc240a10ef2a2`.
+- **P1-09 PR #11:** [draft/open](https://github.com/armanpreet-singh/ShotBinder/pull/11), targets `feature/v1-development`. Windows Actions run [51727523648](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51727523648) passed Release build (0 warnings, 0 errors), Core tests (2 passed), Infrastructure provider tests (4 passed), and TRX summary (6 passed, 0 failed, 0 skipped). Manual Windows log-file inspection remains outstanding.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
 ## P1-07 implementation
@@ -44,10 +46,21 @@
 
 - Added a left-pane WinUI `NavigationView` to `MainPage` with Dashboard and Projects destinations and the built-in Settings destination.
 - Added `NavigationPlaceholderPage` to display distinct heading/description content for each destination. Destination-specific product workflows remain assigned to later tasks.
-- Routed selection to the main content Frame and clear its back stack because this shell does not expose page-level back navigation.
-- PR #10 is open as a draft on `feature/p1-08-primary-navigation` at implementation commit `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`; latest documentation/checkpoint commit `44449c8b56b4bc0506ba142451a053cd0526f4bf`.
-- Windows Actions run #47 (51725303540) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and tests (2 passed, 0 failed, 0 skipped). TRX summary passed.
+- Routed selection to the main content Frame and cleared its back stack because this shell does not expose page-level back navigation.
+- PR #10 merged into `feature/v1-development` at `a6d53ca291da4f501c0c2a717488647ce50958a1`.
+- PR-head Windows Actions run #47 (51725303540) and post-merge run #51 (51726480733) passed Release build (0 warnings, 0 errors), tests (2 passed, 0 failed, 0 skipped), and TRX summary.
 - Manual Windows selection, Settings, keyboard, and resize acceptance remains outstanding; P1-08 remains unchecked.
+
+## P1-09 implementation
+
+- Added `ShotBinderFileLoggerProvider` in Infrastructure and referenced `Microsoft.Extensions.Logging.Abstractions` 10.0.16. App references Infrastructure and `Microsoft.Extensions.Logging` 10.0.16.
+- Configured an Information-level logger factory in the App composition root.
+- Current log events cover application initialization, launch, main-window activation/close, and primary navigation changes.
+- Files are written under Local Application Data / `ShotBinder/Logs`, named by UTC date, with seven-day retention, a 1 MiB per-file limit, and a maximum of three files per UTC day. File I/O is synchronized; logging failures fall back to Debug output and do not fail the application.
+- Added `tests/ShotBinder.Infrastructure.Tests` for formatted entries/exceptions, rotation and daily caps, concurrent writes, and expired-file cleanup. Added the project to `ShotBinder.sln`.
+- Current call sites do not log screenshot/clipboard payloads or project content. Keep that privacy rule for future call sites.
+- Draft PR #11 is open. Windows Actions run #52 (51727523648) passed Release build (0 warnings, 0 errors) and all six tests across Core and Infrastructure (6 passed, 0 failed, 0 skipped). No local Windows build/test or interactive log-file inspection is claimed.
+
 
 ## P1-06 implementation
 
@@ -75,7 +88,8 @@
 - **P1-05:** Complete and merged. CI run 51631191425 exposed the xUnit MTP v2/VSTest mismatch. The project switched to `xunit.v3.mtp-off`, retained the VSTest adapter, and made missing/empty TRX output fail CI. Run 51631976419 passed with **2 passed, 0 failed, 0 skipped**, including TRX summary validation. No local build or test run is claimed.
 - **P1-06:** Complete and merged via PR #8 at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`. Integration Windows Actions run 51635751227 passed restore, formatting, Release build, and TRX reporting with 2 passed, 0 failed, 0 skipped.
 - **P1-07:** PR #9 is merged. Corrected run [51724039263](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724039263) and post-merge integration run [51724834276](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724834276) passed toolchain checks, packaged probe, restore, formatting, Release build (0 warnings, 0 errors), tests (2 passed, 0 failed, 0 skipped), and TRX summary. Manual Windows launch/resize/minimum-size/close/relaunch acceptance remains outstanding.
-- **P1-08:** Draft PR #10 is open. Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) passed packaged probe, restore, formatting, Release build (0 warnings, 0 errors), tests (2 passed, 0 failed, 0 skipped), and TRX summary. Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding.
+- **P1-08:** PR #10 merged at `a6d53ca291da4f501c0c2a717488647ce50958a1`. PR-head run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) and post-merge run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) passed Release build and tests (2 passed, 0 failed, 0 skipped). Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding.
+- **P1-09:** Implementation and Windows infrastructure tests are in progress on `feature/p1-09-diagnostics-logging`; CI and manual log-file acceptance are pending.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -90,12 +104,13 @@
 ## Outstanding issues
 
 1. Complete and record the P1-07 Windows desktop launch, initial client-size, minimum-size, resize, close, and relaunch smoke test. Keep P1-07 unchecked until it passes.
-2. Complete P1-08 manual Dashboard, Projects, Settings, keyboard, and resize smoke tests. Its Windows CI is already green.
-3. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
-4. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
-5. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
-6. CI dependency caching remains disabled until package lock files exist.
-7. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
+2. Complete P1-08 manual Dashboard, Projects, Settings, keyboard, and resize smoke tests. Its PR-head and post-merge Windows CI are green.
+3. Complete P1-09 manual Windows launch/log-file acceptance; its Windows CI is already green.
+4. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
+5. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
+6. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
+7. CI dependency caching remains disabled until package lock files exist.
+8. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
 
 ## Implementation decisions to preserve
 
@@ -119,7 +134,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 through P1-06 are complete and merged. P1-07 PR #9 merged at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; corrected run 51724039263 and post-merge run 51724834276 passed Release build and both Core tests. Manual P1-07 desktop acceptance remains outstanding. P1-08 PR #10 is open as a draft on `feature/p1-08-primary-navigation`; Windows Actions run 51725303540 passed Release build and both Core tests. Manual navigation acceptance remains outstanding.
+3. P1-04 through P1-06 are complete and merged. P1-07 PR #9 merged at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; corrected run #45 and post-merge run #46 passed Release build and two Core tests. Manual P1-07 desktop acceptance remains outstanding. P1-08 PR #10 merged at `a6d53ca291da4f501c0c2a717488647ce50958a1`; PR-head run #47 and post-merge run #51 passed Release build and two Core tests. Manual P1-08 navigation acceptance remains outstanding. P1-09 is active on `feature/p1-09-diagnostics-logging`.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 

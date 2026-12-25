@@ -29,7 +29,7 @@ Cloud sync, collaboration, mobile apps, accounts/billing, a general-purpose imag
 - WebView2 PrintToPdfAsync for PDF output
 - Open XML SDK for DOCX output
 - System.IO.Compression for ZIP packages
-- xUnit.net v3 for automated Core unit tests
+- xUnit.net v3 for automated Core and Windows Infrastructure tests
 - GitHub Actions on Windows runners
 
 Pinned bootstrap baseline (24 December 2026): .NET SDK 10.0.405 with the .NET 10.0.16 LTS servicing runtime, and Windows App SDK 2.7.2 Stable. V1 uses packaged WinUI 3 MSIX deployment; Windows OCR is deferred to the P6-06 feasibility spike. See global.json, docs/DEVELOPMENT_SETUP.md, and ADR 0002. Preview and Experimental runtime packages are not permitted in release builds.
@@ -67,7 +67,7 @@ cd shotbinder
 git switch feature/v1-development
 ~~~
 
-The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, platform-independent `src/ShotBinder.Core` class library, Windows-targeted `src/ShotBinder.Infrastructure` class library, and `tests/ShotBinder.Core.Tests` unit-test project are present. Infrastructure references Core, never the reverse. Core tests validate the platform-neutral assembly boundary. Repository-wide nullable reference types are enabled through the root `Directory.Build.props` file.
+The root `ShotBinder.sln`, packaged `src/ShotBinder.App` WinUI 3 project, platform-independent `src/ShotBinder.Core` class library, Windows-targeted `src/ShotBinder.Infrastructure` class library, and the `tests/ShotBinder.Core.Tests` and `tests/ShotBinder.Infrastructure.Tests` unit-test projects are present. Infrastructure references Core, never the reverse. Core tests validate the platform-neutral assembly boundary. Repository-wide nullable reference types are enabled through the root `Directory.Build.props` file.
 
 ~~~powershell
 dotnet --info
@@ -95,4 +95,4 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The repository is under active development on `feature/v1-development`. The packaged WinUI 3 application shell, platform-independent Core library, Windows-targeted Infrastructure project, and Core unit-test project are present. P1-04 passed Windows Actions run 51629860406 and merged in PR #5. P1-05 added two Core architecture tests, both passing in Windows Actions run 51631976419. PR #6 merged at `d287fd490269de2280f592ddf239969d654c90c3`, and documentation closeout PR #7 merged at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`. P1-06 centralized nullable reference types in root `Directory.Build.props`; PR #8 merged at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`. P1-07's corrected main-window implementation merged in PR #9 at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; PR-head run 51724039263 and post-merge run 51724834276 passed Release build (0 warnings, 0 errors) and both Core tests (2 passed, 0 failed, 0 skipped). Interactive window acceptance remains outstanding. P1-08 primary navigation is implemented on `feature/p1-08-primary-navigation` and draft PR #10. Windows Actions run 51725303540 passed Release build (0 warnings, 0 errors) and tests (2 passed, 0 failed, 0 skipped). Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding. Read `docs/RESUME_CHECKPOINT.md` before continuing work.
+The repository is under active development on `feature/v1-development`. The packaged WinUI 3 application shell, platform-independent Core library, Windows-targeted Infrastructure project, Core and Infrastructure test projects are present. P1-04 through P1-06 are complete. P1-07's corrected main-window implementation merged in PR #9 at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; PR-head run 51724039263 and post-merge run 51724834276 passed Release build and both Core tests. Interactive window acceptance remains outstanding. P1-08 primary navigation merged in PR #10 at `a6d53ca291da4f501c0c2a717488647ce50958a1`; PR-head Windows Actions run 51725303540 and post-merge run 51726480733 passed. Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding. P1-09 basic diagnostics logging is in progress on `feature/p1-09-diagnostics-logging`. Read `docs/RESUME_CHECKPOINT.md` before continuing work.

@@ -14,6 +14,7 @@ src/
   ShotBinder.Infrastructure/  SQLite, files, Win32 interop, WIC, WebView2, Open XML
 tests/
   ShotBinder.Core.Tests/      Domain and use-case unit tests
+  ShotBinder.Infrastructure.Tests/ Windows-side infrastructure tests
   ShotBinder.IntegrationTests/Clipboard, storage, export integration tests
 ~~~
 
@@ -34,7 +35,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or 
 | Comparison | Side-by-side, overlay, optional pixel-difference calculations |
 | Documents | HTML templates, WebView2 PDF, Open XML DOCX |
 | Packaging | ZIP manifest, archive creation, integrity verification |
-| Diagnostics | Low-volume logs, timing, memory and error instrumentation |
+| Diagnostics | Low-volume local file logs, timing, memory and error instrumentation |
 
 ## Runtime and data flow
 
@@ -49,7 +50,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or 
 
 Original capture files are immutable after commit. Processing writes derived files under Derived/. Normal V1 workflows must not require network access, and clipboard contents are not collected outside an explicitly active capture session.
 
-Implementation status: P1-01 created the root solution; P1-02 added the packaged WinUI 3 App shell; P1-03 added platform-independent Core targeting `net10.0`; P1-04 added the Windows-targeted Infrastructure class library referencing Core; P1-05 added `ShotBinder.Core.Tests` targeting `net10.0` with xUnit.net v3; P1-06 centralizes `<Nullable>enable</Nullable>` in the root `Directory.Build.props`, inherited by App, Core, Infrastructure, and Core.Tests. P1-07 retains the main-window title bar, Mica backdrop, and root content frame. The 1200 × 800 effective-pixel initial client area uses `AppWindow.ResizeClient`; the 800 × 600 effective-pixel minimum outer bounds use `OverlappedPresenter` minimum dimensions, converted through `XamlRoot.RasterizationScale`. Windows Actions run 51724039263 passed the Release build (0 warnings, 0 errors) and two Core tests (2 passed, 0 failed, 0 skipped); interactive launch/resize/close acceptance remains pending. P1-08 adds the app-wide WinUI `NavigationView` shell with Dashboard and Projects destinations and the built-in Settings destination. Selection updates a content Frame with distinct placeholder landing content; Projects and Settings workflows remain assigned to later tasks. Windows Actions run 51725303540 passed the Release build (0 warnings, 0 errors) and both Core tests (2 passed, 0 failed, 0 skipped). Manual navigation/keyboard/resize acceptance remains pending. Core.Tests verifies Core's platform-neutral target framework and direct assembly-reference boundary. Infrastructure is the boundary for Windows APIs and infrastructure dependencies; concrete adapters are introduced by feature tasks.
+Implementation status: P1-01 created the root solution; P1-02 added the packaged WinUI 3 App shell; P1-03 added platform-independent Core targeting `net10.0`; P1-04 added the Windows-targeted Infrastructure class library referencing Core; P1-05 added `ShotBinder.Core.Tests` targeting `net10.0` with xUnit.net v3; P1-06 centralizes `<Nullable>enable</Nullable>` in the root `Directory.Build.props`, inherited by App, Core, Infrastructure, and Core.Tests. P1-07 retains the main-window title bar, Mica backdrop, and root content frame. The 1200 × 800 effective-pixel initial client area uses `AppWindow.ResizeClient`; the 800 × 600 effective-pixel minimum outer bounds use `OverlappedPresenter` minimum dimensions, converted through `XamlRoot.RasterizationScale`. Windows Actions run 51724039263 passed the Release build (0 warnings, 0 errors) and two Core tests (2 passed, 0 failed, 0 skipped); interactive launch/resize/close acceptance remains pending. P1-08 adds the app-wide WinUI `NavigationView` shell with Dashboard and Projects destinations and the built-in Settings destination. Selection updates a content Frame with distinct placeholder landing content; Projects and Settings workflows remain assigned to later tasks. PR #10 merged at `a6d53ca291da4f501c0c2a717488647ce50958a1`; PR-head run 51725303540 and post-merge integration run 51726480733 passed. Manual navigation/keyboard/resize acceptance remains pending. P1-09 adds a low-volume `ILogger` file provider in Infrastructure and configures it in the App composition root. The provider writes UTC-dated logs under local application data, retains seven days, caps each file at 1 MiB, and limits each day to three files. Current call sites log application lifecycle and navigation only; they must not log clipboard/screenshot payloads or project content. Windows provider tests cover file output, rotation, retention, and concurrent writes. Core.Tests verifies Core's platform-neutral target framework and direct assembly-reference boundary. Infrastructure is the boundary for Windows APIs and infrastructure dependencies; concrete adapters are introduced by feature tasks.
 
 
 ## Deployment baseline
