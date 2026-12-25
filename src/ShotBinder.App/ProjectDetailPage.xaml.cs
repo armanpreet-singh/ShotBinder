@@ -19,7 +19,9 @@ public sealed partial class ProjectDetailPage : Page
     private readonly ProjectOpeningService _projectOpeningService;
     private readonly ProjectRenameService _projectRenameService;
     private readonly ProjectDeletionService _projectDeletionService;
+    private readonly SessionCreationService _sessionCreationService;
     private readonly RecentProjectStore _recentProjectStore;
+    private bool _projectLoaded;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
     private Project? _selectedProject;
 
@@ -32,6 +34,7 @@ public sealed partial class ProjectDetailPage : Page
         _projectOpeningService = app.ProjectOpening;
         _projectRenameService = app.ProjectRename;
         _projectDeletionService = app.ProjectDeletion;
+        _sessionCreationService = app.SessionCreation;
         _recentProjectStore = app.RecentProjects;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
@@ -42,6 +45,8 @@ public sealed partial class ProjectDetailPage : Page
         base.OnNavigatedTo(e);
 
         _selectedProject = e.Parameter as Project;
+        SetProjectActionsEnabled(false);
+        _projectLoaded = false;
         if (_selectedProject is null)
         {
             ProjectNameTextBlock.Text = "Project unavailable";
@@ -73,6 +78,87 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         Frame.Navigate(typeof(ProjectsPage));
+    }
+
+    private async void CreateSessionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_projectLoaded || _selectedProject is null)
+        {
+            return;
+        }
+
+        var nameTextBox = new TextBox
+        {
+            PlaceholderText = "Session name",
+            MinWidth = 320,
+        };
+        var validationTextBlock = new TextBlock
+        {
+            Text = "Enter a session name before creating it.",
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorCriticalBrush"],
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+        };
+        var dialogContent = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                new TextBlock { Text = "Give this session a name. It will be created in the Ready state." },
+                nameTextBox,
+                validationTextBlock,
+            },
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Create session",
+            Content = dialogContent,
+            PrimaryButtonText = "Create session",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+        dialog.Opened += (_, _) => nameTextBox.Focus(FocusState.Programmatic);
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            if (string.IsNullOrWhiteSpace(nameTextBox.Text))
+            {
+                validationTextBlock.Visibility = Visibility.Visible;
+                nameTextBox.Focus(FocusState.Programmatic);
+                args.Cancel = true;
+            }
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        SetProjectActionsEnabled(false);
+        try
+        {
+            var createdSession = await _sessionCreationService.CreateAsync(
+                _selectedProject,
+                nameTextBox.Text);
+            _sessions.Add(CreateSessionListItem(createdSession));
+            EmptyStatePanel.Visibility = Visibility.Collapsed;
+            SessionsListView.Visibility = Visibility.Visible;
+            StatusTextBlock.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "A session could not be created for the selected project ({ExceptionType}).",
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not create this session. The project folder or database may be unavailable or incompatible.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            SetProjectActionsEnabled(_projectLoaded);
+        }
     }
 
     private async void RenameProjectButton_Click(object sender, RoutedEventArgs e)
@@ -120,8 +206,7 @@ public sealed partial class ProjectDetailPage : Page
             return;
         }
 
-        RenameProjectButton.IsEnabled = false;
-        DeleteProjectButton.IsEnabled = false;
+        SetProjectActionsEnabled(false);
         try
         {
             var renamedProject = await _projectRenameService.RenameAsync(
@@ -142,8 +227,7 @@ public sealed partial class ProjectDetailPage : Page
         }
         finally
         {
-            RenameProjectButton.IsEnabled = true;
-            DeleteProjectButton.IsEnabled = true;
+            SetProjectActionsEnabled(_projectLoaded);
         }
     }
 
@@ -194,8 +278,7 @@ public sealed partial class ProjectDetailPage : Page
             return;
         }
 
-        RenameProjectButton.IsEnabled = false;
-        DeleteProjectButton.IsEnabled = false;
+        SetProjectActionsEnabled(false);
 
         try
         {
@@ -217,13 +300,14 @@ public sealed partial class ProjectDetailPage : Page
         }
         finally
         {
-            RenameProjectButton.IsEnabled = true;
-            DeleteProjectButton.IsEnabled = true;
+            SetProjectActionsEnabled(_projectLoaded);
         }
     }
 
     private async Task LoadProjectAsync(Project selectedProject)
     {
+        _projectLoaded = false;
+        SetProjectActionsEnabled(false);
         LoadingPanel.Visibility = Visibility.Visible;
         EmptyStatePanel.Visibility = Visibility.Collapsed;
         SessionsListView.Visibility = Visibility.Collapsed;
@@ -232,17 +316,14 @@ public sealed partial class ProjectDetailPage : Page
         try
         {
             var openedProject = await _projectOpeningService.OpenAsync(selectedProject);
+            _selectedProject = openedProject.Project;
+            _projectLoaded = true;
+            SetProjectActionsEnabled(true);
             _sessions.Clear();
 
             foreach (var session in openedProject.Sessions)
             {
-                var startedLabel = session.StartedUtc.ToLocalTime().ToString(
-                    "g",
-                    CultureInfo.CurrentCulture);
-                _sessions.Add(new SessionListItem(
-                    session.Name,
-                    session.State.ToString(),
-                    $"Started {startedLabel}"));
+                _sessions.Add(CreateSessionListItem(session));
             }
 
             if (_sessions.Count == 0)
@@ -270,6 +351,8 @@ public sealed partial class ProjectDetailPage : Page
         }
         catch (Exception exception)
         {
+            _projectLoaded = false;
+            SetProjectActionsEnabled(false);
             _logger.LogError(
                 "The selected project could not be opened ({ExceptionType}).",
                 exception.GetType().FullName);
@@ -281,6 +364,24 @@ public sealed partial class ProjectDetailPage : Page
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
         }
+    }
+
+    private static SessionListItem CreateSessionListItem(Session session)
+    {
+        var startedLabel = session.StartedUtc.ToLocalTime().ToString(
+            "g",
+            CultureInfo.CurrentCulture);
+        return new SessionListItem(
+            session.Name,
+            session.State.ToString(),
+            $"Started {startedLabel}");
+    }
+
+    private void SetProjectActionsEnabled(bool enabled)
+    {
+        CreateSessionButton.IsEnabled = enabled;
+        RenameProjectButton.IsEnabled = enabled;
+        DeleteProjectButton.IsEnabled = enabled;
     }
 
     private sealed record SessionListItem(

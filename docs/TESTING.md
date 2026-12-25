@@ -343,3 +343,34 @@ Run on the documented Windows 11 x64 product-test environment using disposable p
 8. Using disposable project copies, verify stale descriptor, mismatched Projects row, missing database, unsupported schema, volume-root/reparse-root protection, and locked/inaccessible folder conditions produce readable errors and do not move the project unexpectedly.
 
 Record Windows build, app commit, disposable project fixture, Recycle Bin location/outcome, and each result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Automated tests validate orchestration with a fake recycler; only this manual acceptance validates the actual Windows Recycle Bin integration. Do not mark P3-06 complete until these checks are recorded.
+
+
+## Session creation service tests (P3-07)
+
+Infrastructure tests for SessionCreationService verify:
+
+- First-session creation with a stable ID, selected Project ID, exact display name, Ready state, UTC start timestamp, null end timestamp, and SortOrder zero.
+- Next SortOrder assignment within the selected Project and deterministic repository ordering.
+- Rejection of null, empty, and whitespace-only names without inserting a row.
+- Rejection of stale project selection and descriptor/database Projects-row mismatch without inserting a session.
+- Missing database refusal without recreating the file.
+- Unsupported SQLite DDL version refusal without changing PRAGMA user_version or inserting a session.
+- SortOrder overflow refusal without adding a row.
+- Cancellation before database access without a write.
+
+The tests use temporary on-disk projects and SQLite databases. They do not exercise WinUI or interactive app launch.
+
+## Session creation manual Windows smoke test (P3-07)
+
+Run on the documented Windows 11 x64 product-test environment using disposable project folders:
+
+1. Open a valid project from Projects. Confirm Create session is available on its detail page only after the project has loaded successfully.
+2. Activate Create session. Confirm the dialog opens, the name field receives keyboard focus, and keyboard editing works.
+3. Choose Cancel. Confirm no session row is added and the displayed list/count is unchanged.
+4. Submit empty and whitespace-only names. Confirm validation is shown and the dialog stays open without writing.
+5. Create a session with punctuation and leading/trailing spaces. Confirm the exact display name persists, its state is Ready, start time is UTC, end time is null, and SortOrder follows existing sessions.
+6. On a project with no sessions, confirm successful creation replaces the empty state with the session list. Create more sessions and confirm display order matches SortOrder.
+7. Close and relaunch ShotBinder, reopen the same project, and confirm names and ordering persist.
+8. Using disposable project copies, verify stale descriptor, mismatched Projects row, missing database, unsupported schema, and database-write failure produce a readable error without a partially inserted session.
+
+Record Windows build, app commit, project fixture, and each result in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md. Do not mark P3-07 complete until Windows CI and interactive acceptance are recorded.
