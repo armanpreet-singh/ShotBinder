@@ -17,7 +17,7 @@
 - **P2-09 PR-head CI:** [run #89](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51760920135) passed Windows toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 113 tests (91 Core + 22 Infrastructure, 0 failed, 0 skipped).
 - **P2-09 post-merge CI:** [run #90](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51761408800) passed the same checks and all 113 tests (91 Core + 22 Infrastructure, 0 failed, 0 skipped).
 - **P2-10 implementation:** On `feature/p2-10-project-repository`. Added `ShotBinder.Infrastructure.Storage.ProjectRepository` with create, get-by-ID, update, and delete methods over the per-project SQLite `Projects` table.
-- **P2-10 initial implementation commit:** `40ba751df383d2797cb7da29a0b0616423ca9f8b`; parsing refinement commit `f101171afa2eabf6255386eff295e2081d31a72a`. Tracker/documentation synchronization is being committed on this branch.
+- **P2-10 initial implementation commit:** `40ba751df383d2797cb7da29a0b0616423ca9f8b`; parsing refinement commit `f101171afa2eabf6255386eff295e2081d31a72a`. Tracker/documentation synchronization commit: `019990aacb32cef772364edc9f0993fc4da0af1d`.
 - **P2-10 data contract:** IDs use canonical Guid `N` text; CreatedUtc uses invariant ISO-8601 round-trip text; RootPath is not stored and is rehydrated from the repository's supplied project root. Create/update validate that the Project belongs to the bound root.
 - **P2-10 tests:** `ProjectRepositoryTests` covers round-trip, duplicate create, missing lookup, empty ID, update, delete, FK restrictions, mismatched root, and open-connection precondition.
 - **P2-10 CI:** Pending on the final branch head. Verify the latest run before treating the task as complete or merging.
