@@ -343,7 +343,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-10: add a global exception boundary
 
-**Task status:** Implementation is merged in PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) at `94e8832fecf1495110e68fc215698a59c22d149e`. PR-head Windows Actions run [#57](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729700357) passed; post-merge integration run [#58](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51730361364) is pending. Manual Windows exception smoke checks remain outstanding. The branch was based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
+**Task status:** Implementation is merged in PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) at `94e8832fecf1495110e68fc215698a59c22d149e`. PR-head run [#57](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729700357) and post-merge integration run [#58](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51730361364) both passed. Manual Windows exception smoke checks remain outstanding. The branch was based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
 
 **Changed on this task branch:**
 - Register the WinUI/XAML `Application.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, and `TaskScheduler.UnobservedTaskException` callbacks before application XAML initialization.
@@ -355,7 +355,7 @@ This log records completed implementation chunks and verification evidence. It i
 - Move logger-factory disposal to process exit so the normal window-close event and last-chance process diagnostics still use the provider.
 
 **Verification:**
-- PR-head Windows Actions run #57 passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), Core tests (2 passed), Infrastructure tests (6 passed), and TRX summary (8 passed, 0 failed, 0 skipped). Post-merge run #58 is pending.
+- PR-head Windows Actions run #57 and post-merge run #58 both passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), Core tests (2 passed), Infrastructure tests (6 passed), and TRX summary (8 passed, 0 failed, 0 skipped).
 - No local Windows build, MSIX installation, or interactive exception smoke test is claimed.
 - The manual smoke-test procedure is recorded in `docs/TESTING.md`; fault injection must remain temporary and local to a disposable test build.
 
@@ -364,7 +364,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-01: add the Project model
 
-**Task status:** Implementation is on `feature/p2-01-project-model`, based on P1-10 merge commit `94e8832fecf1495110e68fc215698a59c22d149e`. Pull request and task CI are pending.
+**Task status:** Implementation is on `feature/p2-01-project-model`, based on P1-10 merge commit `94e8832fecf1495110e68fc215698a59c22d149e`. Draft PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) is open. The initial workflow run #59 was cancelled when the test assertion fix moved the PR head; the replacement Windows run is queued on the corrected head. No P2-01 build/test result is claimed yet.
 
 **Model contract:**
 - Added `ShotBinder.Core.Projects.Project` as a platform-independent Core entity.
@@ -377,11 +377,11 @@ This log records completed implementation chunks and verification evidence. It i
 **Tests added:**
 - Verify construction with complete valid metadata.
 - Verify exact Name/RootPath preservation.
-- Verify invalid identity, blank metadata, non-UTC offset, and non-positive schema version rejection.
+- Verify invalid identity, blank metadata, non-UTC offset, and non-positive schema version rejection. Null string cases accept the documented `ArgumentNullException` subtype through `Assert.ThrowsAny<ArgumentException>`.
 - Tests are added to the existing platform-neutral `ShotBinder.Core.Tests` project.
 
 **Verification:**
 - P2-01 task CI is pending. No local build or test run is claimed.
-- P1-10 baseline: PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head Windows run #57 passed with 0 warnings/errors and 8 passing tests. Post-merge integration run #58 is pending.
+- P1-10 baseline: PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 and post-merge run #58 both passed. Each recorded 0 warnings, 0 errors and 8 passing tests (2 Core + 6 Infrastructure).
 
-**Next:** Open the P2-01 draft PR, run Windows CI, inspect formatting/Release build/TRX results, and correct any issues before requesting merge.
+**Next:** Complete the replacement P2-01 Windows CI run on the corrected PR head, inspect formatting/Release build/TRX results, and correct any issues before requesting merge.
