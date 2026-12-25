@@ -695,6 +695,9 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-03: show the project list
 
+**Follow-up documentation PR:** PR [#30](https://github.com/armanpreet-singh/ShotBinder/pull/30) merged at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3`. It synchronized the successful Windows run #115 evidence into the integration branch and clarified that the Projects catalog records projects created through ShotBinder; it did not introduce project import.
+
+
 **Status:** Implementation merged in PR [#29](https://github.com/armanpreet-singh/ShotBinder/pull/29) at `6b812feb7ce33d043b004d61902223be000aaa6d`. Automated Windows validation passed; interactive Projects-page acceptance remains outstanding.
 
 - Added `RecentProjectStore`, which persists project IDs and canonical root paths in `%LOCALAPPDATA%/ShotBinder/recent-projects.json`, outside project roots. Writes use a flushed temporary file and same-directory replacement.

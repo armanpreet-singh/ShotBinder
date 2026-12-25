@@ -30,7 +30,7 @@
                             <TextBlock
                                 FontSize="16"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Projects created or opened in ShotBinder on this device. Select a project to view its sessions."
+                                Text="Projects created or opened through ShotBinder on this device. Select a project to view its sessions."
                                 TextWrapping="Wrap" />
                         </StackPanel>
                         <Button

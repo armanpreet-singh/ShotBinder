@@ -13,14 +13,14 @@
 ## Recovery snapshot
 
 - **Last completed task ID meeting the documented acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-04 implementation and CI work is in place, but the manual Windows acceptance for P3-01 through P3-04 remains outstanding, so those tasks remain unchecked in the roadmap.
-- **Latest merged implementation task:** P3-03 initial project list, PR #29, merged at `6b812feb7ce33d043b004d61902223be000aaa6d`. The required session/capture count correction is in unmerged draft PR #31.
+- **Latest merged implementation task:** P3-03 initial project list (PR #29); PR #30 subsequently merged the P3-03 verification/documentation sync at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3`. The required session/capture count correction and P3-04 opening are in PR #31.
 - **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
 - **Next incomplete, dependency-ready task ID:** P3-03 manual list/count acceptance is the earliest outstanding acceptance gate; then complete P3-04 manual project-open acceptance. The next implementation task after those gates is P3-05 — Rename a project.
 - **Development / integration branch:** `feature/v1-development`. Current working branch: `feature/p3-04-open-project`.
-- **Latest integration commit:** `6b812feb7ce33d043b004d61902223be000aaa6d` — merge of PR #29, “P3-03: show the project list”.
+- **Latest integration commit:** `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` — merge of PR #30, “P3-03: sync Windows verification records”. PR #29 remains the P3-03 implementation merge at `6b812feb7ce33d043b004d61902223be000aaa6d`.
 - **Latest branch commit:** `4b8a9e3e62115a0542307ea0e9ba9393b375d593` — “docs: record ShotBinder executable contract”.
 - **Latest code/config commit:** `6e9c33772f8b1b7fe15179d819dae5d1405628df` — “build(app): name packaged executable ShotBinder”. P3-03 count-query correction is `253360e93261feba554f0a160761e9ca27b549ff`; P3-04 service/UI implementation is `962a08d6537a01c1c2fb69b6fe82143cfdc481f7`.
-- **PR #31:** [Draft PR](https://github.com/armanpreet-singh/ShotBinder/pull/31), base `feature/v1-development`, head `feature/p3-04-open-project`; open, draft, mergeable, and not merged. It carries the P3-03 count correction, P3-04 project opening, and executable-name alignment.
+- **PR #31:** [PR](https://github.com/armanpreet-singh/ShotBinder/pull/31), base `feature/v1-development`, head `feature/p3-04-open-project`; open and not merged. Its original base was stale after PR #30, so this branch incorporates merge commit `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` before further review. It carries the P3-03 count correction, P3-04 project opening, and executable-name alignment.
 - **Latest relevant Windows CI:** [run #122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) passed against PR head `4b8a9e3e62115a0542307ea0e9ba9393b375d593`. Packaged WinUI probe, restore, formatting, Release build, and test summary passed. Release build reported 0 warnings and 0 errors. Tests: 91 Core + 94 Infrastructure = 185 passed, 0 failed, 0 skipped.
 - **Superseded CI:** Runs #118 and #121 were cancelled after later commits superseded their heads. Do not count them as failures or as validation of the final head.
 - **GitHub Actions status:** Latest relevant code/config workflow #122 is successful. It verifies build and automated tests, not interactive app launch or manual WinUI navigation.

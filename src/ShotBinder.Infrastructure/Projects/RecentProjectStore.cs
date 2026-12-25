@@ -4,7 +4,7 @@ using ShotBinder.Core.Projects;
 namespace ShotBinder.Infrastructure.Projects;
 
 /// <summary>
-/// Persists the projects that ShotBinder has recently created or opened on this device.
+/// Persists projects created or opened through ShotBinder on this device.
 /// </summary>
 /// <remarks>
 /// The catalog is stored in the user's Local Application Data directory, outside project
