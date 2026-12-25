@@ -10,6 +10,7 @@ public sealed class ProjectDescriptorStoreTests
     [Fact]
     public async Task CreatesAndLoadsDescriptorWithCanonicalMetadata()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -25,14 +26,14 @@ public sealed class ProjectDescriptorStoreTests
                 schemaVersion: 3);
             var store = new ProjectDescriptorStore();
 
-            await store.CreateAsync(project);
+            await store.CreateAsync(project, cancellationToken);
 
             var descriptorPath = Path.Combine(
                 Path.GetFullPath(projectRootPath),
                 ProjectDescriptorStore.DescriptorFileName);
             Assert.True(File.Exists(descriptorPath));
 
-            var json = await File.ReadAllTextAsync(descriptorPath);
+            var json = await File.ReadAllTextAsync(descriptorPath, cancellationToken);
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
 
@@ -42,7 +43,7 @@ public sealed class ProjectDescriptorStoreTests
             Assert.Equal(3, root.GetProperty("schemaVersion").GetInt32());
             Assert.False(root.TryGetProperty("rootPath", out _));
 
-            var loadedProject = await store.LoadAsync(projectRootPath);
+            var loadedProject = await store.LoadAsync(projectRootPath, cancellationToken);
 
             Assert.Equal(id, loadedProject.Id);
             Assert.Equal(project.Name, loadedProject.Name);
@@ -59,6 +60,7 @@ public sealed class ProjectDescriptorStoreTests
     [Fact]
     public async Task DoesNotOverwriteAnExistingDescriptor()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -67,13 +69,13 @@ public sealed class ProjectDescriptorStoreTests
             Directory.CreateDirectory(project.RootPath);
             var descriptorPath = Path.Combine(project.RootPath, ProjectDescriptorStore.DescriptorFileName);
             const string existingContent = "existing descriptor";
-            await File.WriteAllTextAsync(descriptorPath, existingContent);
+            await File.WriteAllTextAsync(descriptorPath, existingContent, cancellationToken);
 
             var store = new ProjectDescriptorStore();
 
-            await Assert.ThrowsAsync<IOException>(() => store.CreateAsync(project));
+            await Assert.ThrowsAsync<IOException>(() => store.CreateAsync(project, cancellationToken));
 
-            Assert.Equal(existingContent, await File.ReadAllTextAsync(descriptorPath));
+            Assert.Equal(existingContent, await File.ReadAllTextAsync(descriptorPath, cancellationToken));
         }
         finally
         {
@@ -84,6 +86,7 @@ public sealed class ProjectDescriptorStoreTests
     [Fact]
     public async Task RejectsMalformedDescriptorJson()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -92,12 +95,13 @@ public sealed class ProjectDescriptorStoreTests
             Directory.CreateDirectory(projectRootPath);
             await File.WriteAllTextAsync(
                 Path.Combine(projectRootPath, ProjectDescriptorStore.DescriptorFileName),
-                "{ not valid json");
+                "{ not valid json",
+                cancellationToken);
 
             var store = new ProjectDescriptorStore();
 
             var exception = await Assert.ThrowsAsync<InvalidDataException>(
-                () => store.LoadAsync(projectRootPath));
+                () => store.LoadAsync(projectRootPath, cancellationToken));
 
             Assert.IsType<JsonException>(exception.InnerException);
         }
@@ -110,6 +114,7 @@ public sealed class ProjectDescriptorStoreTests
     [Fact]
     public async Task RejectsDescriptorWithMissingRequiredMetadata()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -118,12 +123,13 @@ public sealed class ProjectDescriptorStoreTests
             Directory.CreateDirectory(projectRootPath);
             await File.WriteAllTextAsync(
                 Path.Combine(projectRootPath, ProjectDescriptorStore.DescriptorFileName),
-                "{}");
+                "{}",
+                cancellationToken);
 
             var store = new ProjectDescriptorStore();
 
             var exception = await Assert.ThrowsAsync<InvalidDataException>(
-                () => store.LoadAsync(projectRootPath));
+                () => store.LoadAsync(projectRootPath, cancellationToken));
 
             Assert.IsType<JsonException>(exception.InnerException);
         }
@@ -136,6 +142,7 @@ public sealed class ProjectDescriptorStoreTests
     [Fact]
     public async Task RejectsInvalidProjectMetadataInDescriptor()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -152,12 +159,13 @@ public sealed class ProjectDescriptorStoreTests
                 """;
             await File.WriteAllTextAsync(
                 Path.Combine(projectRootPath, ProjectDescriptorStore.DescriptorFileName),
-                invalidDescriptor);
+                invalidDescriptor,
+                cancellationToken);
 
             var store = new ProjectDescriptorStore();
 
             var exception = await Assert.ThrowsAsync<InvalidDataException>(
-                () => store.LoadAsync(projectRootPath));
+                () => store.LoadAsync(projectRootPath, cancellationToken));
 
             Assert.IsType<ArgumentException>(exception.InnerException);
         }
