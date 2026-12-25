@@ -83,6 +83,30 @@ public sealed class ProjectDatabaseSchemaVersionManagerTests
     }
 
     [Fact]
+    public async Task DoesNotVersionAnIncompatibleBaselineTableLayout()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = await CreateOpenConnectionAsync(cancellationToken);
+        await ProjectDatabaseInitializer.InitializeAsync(connection, cancellationToken);
+        await ExecuteNonQueryAsync(connection, "ALTER TABLE ExportRecords RENAME TO LegacyExportRecords;", cancellationToken);
+        await ExecuteNonQueryAsync(
+            connection,
+            "CREATE TABLE ExportRecords (Id TEXT NOT NULL PRIMARY KEY);",
+            cancellationToken);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync(
+                connection,
+                cancellationToken));
+
+        Assert.Contains("ExportRecords", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("column layout", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(
+            0,
+            await ProjectDatabaseSchemaVersionManager.GetVersionAsync(connection, cancellationToken));
+    }
+
+    [Fact]
     public async Task RejectsDatabaseCreatedByANewerApplicationVersionWithoutChangingIt()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
