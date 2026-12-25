@@ -53,10 +53,15 @@
                                     HorizontalAlignment="Center"
                                     Background="{ThemeResource AccentFillColorTertiaryBrush}"
                                     CornerRadius="44">
-                                    <SymbolIcon
-                                        FontSize="36"
-                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                        Symbol="Library" />
+                                    <Viewbox
+                                        Width="36"
+                                        Height="36"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                        <SymbolIcon
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Symbol="Library" />
+                                    </Viewbox>
                                 </Border>
                                 <TextBlock
                                     FontSize="24"
