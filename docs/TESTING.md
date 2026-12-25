@@ -221,3 +221,30 @@ Run on the documented Windows 11 x64 product-test environment using the packaged
 8. Try a folder where writing is denied, if available in the test environment. Confirm the dialog remains open and presents a readable error without exposing exception details or closing unexpectedly.
 
 Record the Windows build, app commit, selected test-folder path (use a disposable test directory only), each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Delete the disposable test project after validation. Automated CI tests do not replace this interactive acceptance check.
+
+
+## Recent project catalog tests (P3-03)
+
+`RecentProjectStoreTests` use temporary catalog files and real root `project.json` descriptors. Verify that:
+- A registered project is persisted and can be listed by a new store instance.
+- Recently registered projects appear first and registering the same project again does not duplicate its root.
+- A deleted or replaced project root is omitted when its current descriptor no longer matches the stored project ID; registering the replacement makes it visible.
+- A supplied Project object cannot be registered when its ID or metadata does not match the descriptor at its root.
+- A malformed catalog is rejected without being overwritten.
+- A project with a malformed descriptor is omitted without removing its catalog reference; restoring the descriptor makes it visible again.
+
+The catalog lives under the current user's Local Application Data directory in production, outside project folders. It does not search the filesystem. Unavailable project roots are omitted from the current results but their references remain stored so they can reappear when accessible again.
+
+## Projects list manual smoke test (P3-03)
+
+Run on the documented Windows 11 x64 product-test environment using the packaged app:
+
+1. Create two projects from Dashboard in separate disposable folders. Confirm both appear in the Projects destination, newest registration first, with the correct display names, creation times, and root paths.
+2. Navigate away and back, then close and relaunch ShotBinder. Confirm the same projects remain in the list.
+3. Use **Refresh** after moving one project folder. Confirm the unavailable project is omitted while the other valid project remains visible.
+4. Restore the moved project folder and refresh. Confirm the original project appears again with its original identity.
+5. Replace a listed folder with a different valid project descriptor. Confirm the stale catalog entry is not mistaken for the replacement project.
+6. Temporarily corrupt a disposable copy of the local catalog. Confirm the Projects page shows a readable error instead of crashing or silently overwriting the catalog. Restore the catalog after the test.
+7. Confirm selecting a list row does not claim to open a project. Project opening is P3-04.
+
+Record the Windows build, app commit, test catalog location, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Use disposable project folders and restore or delete them after validation.

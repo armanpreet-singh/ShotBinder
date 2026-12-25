@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using ShotBinder.Infrastructure.Diagnostics;
+using ShotBinder.Infrastructure.Projects;
 
 namespace ShotBinder.App;
 
@@ -40,6 +41,8 @@ public partial class App : Application
     }
 
     internal Window? HostWindow => _window;
+
+    internal RecentProjectStore RecentProjects { get; } = new();
 
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {

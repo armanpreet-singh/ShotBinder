@@ -131,3 +131,8 @@ The Dashboard's Create Project dialog collects a user-visible project name and a
 `ShotBinder.Infrastructure.Projects.ProjectCreationService` coordinates first-time metadata creation: write root `project.json` through `ProjectDescriptorStore`, exclusively create `.shotbinder/project.db`, initialize the P2-08 schema, stamp SQLite `PRAGMA user_version` through the P2-09 version manager, and insert the matching Project row through `ProjectRepository`. Existing descriptors/databases are not overwritten. If creation fails after writing metadata, the service attempts to remove only files/directories created by that attempt. The project metadata schema version is 1; SQLite DDL versioning remains a separate version value.
 
 This task does not create final asset directories, enumerate projects, open a project, or list recent activity. Project listing and opening remain P3-03 and P3-04.
+
+
+## Recent project catalog (P3-03)
+
+ShotBinder remembers projects that the user has recently created or selected on the current device in `%LOCALAPPDATA%/ShotBinder/recent-projects.json`. The catalog is outside project roots and stores each stable Project ID and canonical root path, plus registration time. It does not scan drives or treat arbitrary folders as projects. `project.json` remains the source of truth: listing reloads the descriptor and includes an entry only when its ID still matches the catalog. Missing, inaccessible, malformed, or replaced roots are omitted from the current list while their references remain available if the original project becomes available again. Catalog writes use a flushed temporary file and same-directory replacement. Opening a listed project remains P3-04.

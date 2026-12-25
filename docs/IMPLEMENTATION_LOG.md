@@ -674,19 +674,38 @@ This log records completed implementation chunks and verification evidence. It i
 **Next:** P3-02 — add the Create Project dialog.
 
 
+
 ## 2026-12-25 — P3-02: add the Create Project dialog
 
-**Status:** In progress on `feature/p3-02-create-project-dialog`.
+**Status:** Merged in PR [#28](https://github.com/armanpreet-singh/ShotBinder/pull/28) at `3479f340df6129b61ca000ed2e303f42d0bf1ad7`. Manual Windows dialog acceptance remains outstanding.
 
 - Added the Dashboard "Create project" action and a modal `CreateProjectDialog` with project-name input, folder picker, progress feedback, validation, and user-facing error messages.
-- The selected directory is used as the actual Project.RootPath. The implementation does not append a second project-name directory beneath it.
+- The selected directory is used as the actual Project.RootPath. The implementation does not append a name-derived child directory or sanitize the display name.
 - Added `ProjectCreationService` to Infrastructure. It preserves the project display name exactly as supplied, creates the root `project.json` using `ProjectDescriptorStore`, exclusively creates `.shotbinder/project.db`, initializes the six-table SQLite schema, records the SQLite DDL version, and inserts the Project row.
-- The descriptor and database are both create-new. Existing descriptors, databases, or SQLite sidecar files cause a safe refusal rather than overwrite. Failed creation attempts perform best-effort cleanup of only the metadata created by the current attempt.
-- Uses the initial project metadata schema version 1. Project root paths remain absent from `project.json` and the Projects table. Final asset directories are not created by this task.
-- After successful creation, the Dashboard changes its empty-state text to confirm that the project is ready. Project listing and opening remain P3-03/P3-04.
+- Existing descriptors, databases, and SQLite sidecar files are refused rather than overwritten. Failed creation attempts perform best-effort cleanup of only metadata created by the current attempt.
+- The initial project metadata schema version is 1. Project root paths remain absent from `project.json` and the Projects table. Final asset directories are not created by this task.
+- The Dashboard reports project creation; device-local catalog registration and the Projects list are added in P3-03. Opening remains P3-04.
 
-**Tests added:** Five Infrastructure tests cover descriptor/database/Project row creation at the selected root, exact display-name preservation, schema-version initialization, no-overwrite behavior for an existing descriptor, no-overwrite behavior for an existing database, blank-name rejection before filesystem creation, and concurrent project creation at one root.
+**Tests added:** Five Infrastructure tests cover descriptor/database/Project row creation at the selected root, exact display-name preservation, schema-version initialization, no-overwrite behavior for existing metadata, blank-name validation, and concurrent creation attempts.
 
-**Verification:** Windows CI is pending on the P3-02 branch head. Interactive Windows acceptance for folder picking, dialog validation, existing-project refusal, success feedback, and cancellation remains required.
+**Verification:** Final PR-head run [#113](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51785949160) and post-merge run [#114](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51786286953) passed Windows toolchain checks, packaged WinUI probe, restore, formatting, Release build, and 172 tests (91 Core + 81 Infrastructure, 0 failed, 0 skipped). The final-head build emitted one duplicate-using compiler warning in the new test file; the redundant directive is removed on the P3-03 branch. Folder-picker, validation, cancellation, existing-project refusal, successful creation, and access-denied UI acceptance remain manual Windows checks.
 
-**Next:** Verify packaged WinUI probe, restore, formatting, Release build, and all Infrastructure/Core tests on Windows before merge.
+**Next:** P3-03 — show the project list.
+
+
+## 2026-12-25 — P3-03: show the project list
+
+**Status:** In progress on `feature/p3-03-project-list`, based on merged P3-02 commit `3479f340df6129b61ca000ed2e303f42d0bf1ad7`.
+
+- Added `RecentProjectStore`, which persists project IDs and canonical root paths in `%LOCALAPPDATA%/ShotBinder/recent-projects.json`, outside project roots. Writes use a flushed temporary file and same-directory replacement.
+- The catalog is a list of known projects, not a drive scanner. Each entry is revalidated against the root `project.json`; missing, inaccessible, malformed, or replaced roots are omitted from the current results while their catalog references are retained.
+- Dashboard registers a newly created project after its descriptor and database are successfully committed. A catalog-write failure does not roll back or misreport the already-created project; the Dashboard displays a clear warning message.
+- Replaced the Projects navigation placeholder with `ProjectsPage`, which displays available projects newest-first with their display name, creation time, and root path, plus loading, empty, refresh, and safe error states.
+- Project selection/opening, recent activity, and project/session operations remain outside this task; opening is P3-04.
+
+**Tests added:** Six Infrastructure tests cover catalog persistence across store instances, newest-first ordering and deduplication, stale/replaced root handling, descriptor identity validation, malformed-catalog refusal without overwrite, and skipping a malformed project descriptor while retaining its catalog reference. Removed a duplicate using directive in the P3-02 test file to clear its compiler warning.
+
+**Verification:** Windows CI pending on the P3-03 branch head. Manual Projects page refresh, persistence-after-restart, unavailable-folder, replaced-project, and catalog-error checks remain required.
+
+**Next:** Verify the packaged WinUI probe, restore, formatting, Release build, and all Core/Infrastructure tests on Windows for the P3-03 head.
+

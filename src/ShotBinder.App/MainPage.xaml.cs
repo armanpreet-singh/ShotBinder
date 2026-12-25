@@ -49,25 +49,20 @@ public sealed partial class MainPage : Page
         {
             ContentFrame.Navigate(typeof(DashboardPage));
         }
+        else if (string.Equals(sectionKey, "projects", StringComparison.Ordinal))
+        {
+            ContentFrame.Navigate(typeof(ProjectsPage));
+        }
+        else if (string.Equals(sectionKey, "settings", StringComparison.Ordinal))
+        {
+            var destination = new NavigationDestination(
+                "Settings",
+                "Configure ShotBinder preferences. Settings controls will be introduced in a later task.");
+            ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
+        }
         else
         {
-            var destination = sectionKey switch
-            {
-                "projects" => new NavigationDestination(
-                    "Projects",
-                    "Create and organize local screenshot projects and their capture sessions. Project workflows are introduced in the storage tasks."),
-                "settings" => new NavigationDestination(
-                    "Settings",
-                    "Configure ShotBinder preferences. Settings controls will be introduced in a later task."),
-                _ => null
-            };
-
-            if (destination is null)
-            {
-                return;
-            }
-
-            ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
+            return;
         }
 
         ContentFrame.BackStack.Clear();
