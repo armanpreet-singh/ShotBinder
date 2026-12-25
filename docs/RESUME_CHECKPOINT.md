@@ -10,8 +10,8 @@
 
 - **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06.
 - **Current milestone:** Phase 1 — Application skeleton (in progress).
-- **Current implementation chunk:** P1-07 — Add the main window. Added 1200 × 800 logical-pixel restored client dimensions and 800 × 600 minimum dimensions to the existing WinUI window. Draft PR #9 is open. Windows CI and interactive Windows launch/resize/close acceptance are pending.
-- **Next incomplete, dependency-ready task:** P1-07 — Add the main window (current task; manual runtime acceptance is still required). P1-08 follows after P1-07 is complete.
+- **Current implementation chunk:** P1-07 — Add the main window. Draft PR #9 is open, but its latest Windows Actions run #41 failed during the Release build: XAML compiler WMC0011 rejected `Width`, `Height`, `MinWidth`, and `MinHeight` on the WinUI `Window`. Formatting and restore passed; `dotnet test` was skipped because the build failed. No test assertions failed or ran. Correct the window-sizing implementation before rerunning CI.
+- **Next incomplete task:** P1-07 — correct the unsupported XAML sizing properties, rerun Windows CI, then perform the Windows 11 launch/resize/close acceptance. P1-08 is dependency-blocked until P1-07 is complete.
 - **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are complete; P1-07 is in progress pending Windows runtime acceptance. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
@@ -25,7 +25,7 @@
 - **P1-06 PR #8:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/8) into `feature/v1-development` at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b` on 2026-12-25. Integration Windows Actions run [51635751227](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51635751227) passed restore, formatting, Release build, and TRX reporting (2 passed, 0 failed, 0 skipped).
 - **P1-07 task branch:** `feature/p1-07-main-window`, created from integration commit `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`.
 - **P1-07 implementation commit:** `44e9d076e66832ae60d9e4c64a81e3381e348b5e` — `P1-07: set main window size constraints`.
-- **P1-07 PR #9:** [draft/open](https://github.com/armanpreet-singh/ShotBinder/pull/9), targets `feature/v1-development`; Windows Actions and manual runtime acceptance are pending.
+- **P1-07 PR #9:** [draft/open](https://github.com/armanpreet-singh/ShotBinder/pull/9), targets `feature/v1-development`. Latest Actions run [51721559298](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51721559298) failed at Release build with four XAML WMC0011 errors; the test step was skipped. Manual runtime acceptance has not started.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
 ## P1-07 implementation
@@ -61,7 +61,7 @@
 - **P1-03 final-head CI:** Run [51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for the documentation-updated PR #4 head.
 - **P1-05:** Complete and merged. CI run 51631191425 exposed the xUnit MTP v2/VSTest mismatch. The project switched to `xunit.v3.mtp-off`, retained the VSTest adapter, and made missing/empty TRX output fail CI. Run 51631976419 passed with **2 passed, 0 failed, 0 skipped**, including TRX summary validation. No local build or test run is claimed.
 - **P1-06:** Complete and merged via PR #8 at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`. Integration Windows Actions run 51635751227 passed restore, formatting, Release build, and TRX reporting with 2 passed, 0 failed, 0 skipped.
-- **P1-07:** MainWindow XAML sizing change is in draft PR #9. PR CI is pending; manual Windows launch/resize/close acceptance has not been run.
+- **P1-07:** Draft PR #9 is blocked by Release-build errors in `MainWindow.xaml` (WMC0011 for `Width`, `Height`, `MinWidth`, `MinHeight`). Restore and formatting passed; the test step was skipped, so there are no P1-07 test results. The next action is to correct the WinUI window-sizing implementation and rerun CI; manual Windows launch/resize/close acceptance remains outstanding.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -75,7 +75,7 @@
 
 ## Outstanding issues
 
-1. Complete the P1-07 manual Windows desktop smoke test and record the results; keep P1-07 unchecked until launch, resize/minimum-size enforcement, and normal close pass.
+1. Correct the P1-07 `MainWindow.xaml` WMC0011 errors, rerun CI successfully (including actual test execution), then complete and record the Windows desktop launch/resize/close smoke test. Keep P1-07 unchecked until both automated and manual acceptance pass.
 2. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 3. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
 4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
@@ -104,7 +104,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 and P1-05 are complete and merged. P1-06 PR #8 is merged at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`; integration CI run 51635751227 passed build and both Core tests. P1-07 implementation commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e` is in draft PR #9; CI and manual runtime acceptance are pending.
+3. P1-04 and P1-05 are complete and merged. P1-06 PR #8 is merged at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`; integration CI run 51635751227 passed build and both Core tests. P1-07 draft PR #9 latest head `11a791cab0f59092d24602ed05bb8843db93049a` failed Release build in Actions run 51721559298: WMC0011 rejected four unsupported Window XAML attributes; tests were skipped because build failed. Correct the API usage, rerun CI, then perform manual desktop acceptance.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
