@@ -47,16 +47,18 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        _logger!.LogInformation("Application launch requested.");
+        var logger = _logger
+            ?? throw new InvalidOperationException("The application logger is not initialized.");
+        logger.LogInformation("Application launch requested.");
 
         _window = new MainWindow();
         _window.Closed += (_, _) =>
         {
-            _logger.LogInformation("Main window closed.");
+            logger.LogInformation("Main window closed.");
         };
         _window.Activate();
 
-        _logger.LogInformation("Main window activated.");
+        logger.LogInformation("Main window activated.");
     }
 
     private void OnUnhandledXamlException(
