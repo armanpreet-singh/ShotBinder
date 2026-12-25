@@ -104,6 +104,9 @@
                                                 Text="{Binding CreatedLabel}" />
                                             <TextBlock
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding CountsLabel}" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Text="{Binding RootPath}"
                                                 TextWrapping="Wrap" />
                                         </StackPanel>

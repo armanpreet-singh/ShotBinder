@@ -15,6 +15,7 @@ public sealed partial class ProjectsPage : Page
 {
     private readonly ILogger<ProjectsPage> _logger;
     private readonly RecentProjectStore _recentProjectStore;
+    private readonly ProjectOpeningService _projectOpeningService;
     private readonly ObservableCollection<ProjectListItem> _projects = [];
 
     public ProjectsPage()
@@ -24,6 +25,7 @@ public sealed partial class ProjectsPage : Page
         var app = (App)Application.Current;
         _logger = app.CreateLogger<ProjectsPage>();
         _recentProjectStore = app.RecentProjects;
+        _projectOpeningService = app.ProjectOpening;
         ProjectsListView.ItemsSource = _projects;
         Loaded += ProjectsPage_Loaded;
     }
@@ -66,11 +68,28 @@ public sealed partial class ProjectsPage : Page
                 var createdLabel = project.CreatedUtc.ToLocalTime().ToString(
                     "g",
                     CultureInfo.CurrentCulture);
+                var countsLabel = "Session and capture counts unavailable";
+
+                try
+                {
+                    var counts = await _projectOpeningService.GetCountsAsync(project);
+                    countsLabel = $"{counts.SessionCount} sessions · {counts.CaptureCount} captures";
+                }
+                catch (Exception exception)
+                {
+                    // Keep the descriptor-backed entry visible so the user can select it
+                    // and see the project-opening error rather than hiding a damaged database.
+                    _logger.LogWarning(
+                        "Project counts could not be loaded ({ExceptionType}).",
+                        exception.GetType().FullName);
+                }
+
                 _projects.Add(new ProjectListItem(
                     project,
                     project.Name,
                     project.RootPath,
-                    $"Created {createdLabel}"));
+                    $"Created {createdLabel}",
+                    countsLabel));
             }
 
             if (_projects.Count == 0)
@@ -101,5 +120,6 @@ public sealed partial class ProjectsPage : Page
         Project Project,
         string Name,
         string RootPath,
-        string CreatedLabel);
+        string CreatedLabel,
+        string CountsLabel);
 }

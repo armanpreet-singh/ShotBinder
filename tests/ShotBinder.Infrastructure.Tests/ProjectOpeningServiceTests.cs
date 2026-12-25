@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
 using ShotBinder.Infrastructure.Projects;
@@ -17,22 +18,8 @@ public sealed class ProjectOpeningServiceTests
 
         try
         {
-            var firstSession = new Session(
-                Guid.NewGuid(),
-                workspace.Project.Id,
-                "Second in display order",
-                SessionState.Paused,
-                new DateTimeOffset(2026, 12, 25, 11, 0, 0, TimeSpan.Zero),
-                endedUtc: null,
-                sortOrder: 1);
-            var secondSession = new Session(
-                Guid.NewGuid(),
-                workspace.Project.Id,
-                "First in display order",
-                SessionState.Ready,
-                new DateTimeOffset(2026, 12, 25, 10, 0, 0, TimeSpan.Zero),
-                endedUtc: null,
-                sortOrder: 0);
+            var firstSession = CreateSession(workspace.Project.Id, "Second in display order", sortOrder: 1);
+            var secondSession = CreateSession(workspace.Project.Id, "First in display order", sortOrder: 0);
 
             await using (var connection = await OpenWritableConnectionAsync(workspace.DatabasePath, cancellationToken))
             {
@@ -58,6 +45,40 @@ public sealed class ProjectOpeningServiceTests
                     Assert.Equal(firstSession.Id, session.Id);
                     Assert.Equal("Second in display order", session.Name);
                 });
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task GetsProjectSessionAndCaptureCountsUsingMetadataOnly()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var firstSession = CreateSession(workspace.Project.Id, "Session one", sortOrder: 0);
+            var secondSession = CreateSession(workspace.Project.Id, "Session two", sortOrder: 1);
+
+            await using (var connection = await OpenWritableConnectionAsync(workspace.DatabasePath, cancellationToken))
+            {
+                var sessions = new SessionRepository(connection);
+                await sessions.CreateAsync(firstSession, cancellationToken);
+                await sessions.CreateAsync(secondSession, cancellationToken);
+
+                var captures = new CaptureRepository(connection);
+                await captures.CreateAsync(CreateCapture(firstSession.Id, sequence: 1), cancellationToken);
+                await captures.CreateAsync(CreateCapture(firstSession.Id, sequence: 2), cancellationToken);
+                await captures.CreateAsync(CreateCapture(secondSession.Id, sequence: 1), cancellationToken);
+            }
+
+            var counts = await new ProjectOpeningService().GetCountsAsync(workspace.Project, cancellationToken);
+
+            Assert.Equal(2, counts.SessionCount);
+            Assert.Equal(3, counts.CaptureCount);
         }
         finally
         {
@@ -190,6 +211,37 @@ public sealed class ProjectOpeningServiceTests
         }
     }
 
+    private static Session CreateSession(Guid projectId, string name, int sortOrder)
+    {
+        return new Session(
+            Guid.NewGuid(),
+            projectId,
+            name,
+            SessionState.Ready,
+            new DateTimeOffset(2026, 12, 25, 10, 0, 0, TimeSpan.Zero),
+            endedUtc: null,
+            sortOrder);
+    }
+
+    private static CaptureItem CreateCapture(Guid sessionId, int sequence)
+    {
+        var captureId = Guid.NewGuid();
+        return new CaptureItem(
+            captureId,
+            sessionId,
+            sequence,
+            new DateTimeOffset(2026, 12, 25, 10, sequence, 0, TimeSpan.Zero),
+            "Clipboard",
+            $"Originals/{sessionId:N}/{captureId:N}.png",
+            $"Thumbnails/{sessionId:N}/{captureId:N}.jpg",
+            width: 1920,
+            height: 1080,
+            byteSize: 64,
+            mimeType: "image/png",
+            hash: $"sha256:test-{captureId:N}",
+            sourceAppName: null);
+    }
+
     private static async Task<ProjectWorkspace> CreateWorkspaceAsync(CancellationToken cancellationToken)
     {
         var workspacePath = Path.Combine(
@@ -203,10 +255,11 @@ public sealed class ProjectOpeningServiceTests
             projectRootPath,
             cancellationToken);
 
-        return new ProjectWorkspace(workspacePath, projectRootPath, Path.Combine(
+        return new ProjectWorkspace(
+            workspacePath,
             projectRootPath,
-            ".shotbinder",
-            "project.db"), project);
+            Path.Combine(projectRootPath, ".shotbinder", "project.db"),
+            project);
     }
 
     private static async Task<SqliteConnection> OpenWritableConnectionAsync(
