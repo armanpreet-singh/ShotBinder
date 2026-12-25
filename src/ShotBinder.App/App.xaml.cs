@@ -52,6 +52,8 @@ public partial class App : Application
 
     internal SessionCreationService SessionCreation { get; } = new();
 
+    internal SessionLifecycleService SessionLifecycle { get; } = new();
+
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
         return _loggerFactory?.CreateLogger<TCategory>()

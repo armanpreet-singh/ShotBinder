@@ -82,14 +82,30 @@ public sealed class SessionRepository
     /// <param name="sessionId">Session identifier to find.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>The session, or <see langword="null"/> when no row matches.</returns>
+    public Task<Session?> GetByIdAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        return GetByIdAsync(sessionId, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Finds a session by its stable identifier, optionally inside a caller-owned transaction.
+    /// </summary>
+    /// <param name="sessionId">Session identifier to find.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>The session, or <see langword="null"/> when no row matches.</returns>
     public async Task<Session?> GetByIdAsync(
         Guid sessionId,
+        SqliteTransaction? transaction,
         CancellationToken cancellationToken = default)
     {
         EnsureIdentifierIsValid(sessionId, nameof(sessionId));
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             SELECT Id, ProjectId, Name, State, StartedUtc, EndedUtc, SortOrder
             FROM Sessions
@@ -146,12 +162,28 @@ public sealed class SessionRepository
     /// <param name="session">Updated session metadata.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns><see langword="true"/> when a row was updated; otherwise, <see langword="false"/>.</returns>
-    public async Task<bool> UpdateAsync(Session session, CancellationToken cancellationToken = default)
+    public Task<bool> UpdateAsync(Session session, CancellationToken cancellationToken = default)
+    {
+        return UpdateAsync(session, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Updates all persisted metadata for an existing session, optionally inside a caller-owned transaction.
+    /// </summary>
+    /// <param name="session">Updated session metadata.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns><see langword="true"/> when a row was updated; otherwise, <see langword="false"/>.</returns>
+    public async Task<bool> UpdateAsync(
+        Session session,
+        SqliteTransaction? transaction,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(session);
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             UPDATE Sessions
             SET ProjectId = $projectId,
