@@ -66,7 +66,7 @@ public sealed class ProjectRepository
         Guid projectId,
         CancellationToken cancellationToken = default)
     {
-            EnsureProjectIdIsValid(projectId);
+        EnsureProjectIdIsValid(projectId);
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
