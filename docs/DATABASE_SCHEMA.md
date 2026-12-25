@@ -19,6 +19,17 @@
 | Comparison | Id, Name, CaptureAId, CaptureBId, Mode, Opacity, RelativeOutputPath?, CreatedUtc |
 | ExportRecord | Id, Type, RelativePath, Status, SettingsJson, CreatedUtc |
 
+## Project model (P2-01)
+
+The Core `Project` entity represents the planned Project fields above:
+- `Id`: non-empty `Guid`.
+- `Name`: non-whitespace display name, preserved exactly as supplied.
+- `CreatedUtc`: `DateTimeOffset` with a zero UTC offset.
+- `RootPath`: non-whitespace path string, preserved without normalization.
+- `SchemaVersion`: positive integer.
+
+The model is immutable after construction. It does not sanitize names, create folders, validate filesystem existence, or read/write `project.json`; those concerns remain assigned to the later name-sanitization, folder-layout, descriptor, and repository tasks. No SQLite schema or migration is introduced by P2-01.
+
 ## Consistency rules
 
 - Capture sequence numbers are unique within a session.
