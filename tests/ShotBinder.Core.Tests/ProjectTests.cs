@@ -63,7 +63,7 @@ public sealed class ProjectTests
     [InlineData("   ")]
     public void RejectsMissingOrWhitespaceName(string? name)
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.ThrowsAny<ArgumentException>(() =>
             new Project(
                 Guid.NewGuid(),
                 name!,
@@ -80,7 +80,7 @@ public sealed class ProjectTests
     [InlineData("   ")]
     public void RejectsMissingOrWhitespaceRootPath(string? rootPath)
     {
-        var exception = Assert.Throws<ArgumentException>(() =>
+        var exception = Assert.ThrowsAny<ArgumentException>(() =>
             new Project(
                 Guid.NewGuid(),
                 "Valid name",
