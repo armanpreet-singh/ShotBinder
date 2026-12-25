@@ -63,7 +63,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 4 — Integrate Windows screenshot capture
 
-- [ ] **P4-01** — Create the clipboard listener host — Implemented on `feature/p4-01-clipboard-listener-host`. Adds an invisible HWND_MESSAGE host, a managed `WM_CLIPBOARDUPDATE` event, deterministic same-thread disposal, and Windows Infrastructure tests for creation, message dispatch, subscriber isolation, independent instances, and cleanup. This does not call `AddClipboardFormatListener` or read clipboard contents; registration remains P4-02. Windows PR CI is pending.
+- [ ] **P4-01** — Create the clipboard listener host — Implemented in PR [#38](https://github.com/armanpreet-singh/ShotBinder/pull/38) on `feature/p4-01-clipboard-listener-host`. Adds an invisible HWND_MESSAGE host, a managed `WM_CLIPBOARDUPDATE` event, deterministic same-thread disposal, and Windows Infrastructure tests for creation, message dispatch, subscriber isolation, independent instances, and cleanup. Final PR-head Windows run [#51813738265](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51813738265) passed 267 tests (127 Core + 140 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Merge and post-merge validation are pending.
 - [ ] **P4-02** — Register the clipboard format listener
 - [ ] **P4-03** — Unregister cleanly
 - [ ] **P4-04** — Gate clipboard intake by session state
