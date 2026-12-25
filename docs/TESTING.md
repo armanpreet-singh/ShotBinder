@@ -437,3 +437,18 @@ Run on the documented Windows 11 x64 product-test environment using a disposable
 6. Confirm the no-sessions empty state is unchanged. Check light/dark themes, keyboard operation of the existing session buttons, and layout at the 800 x 600 minimum window size.
 
 P3-10 is presentation-only. The packaged WinUI CI build validates XAML compilation; it does not prove the visual result or keyboard/resize behavior. Record the Windows build, app commit, disposable fixture, and each manual result in the implementation log and resume checkpoint. Keep P3-10 unchecked until this acceptance is recorded. Live capture status and real counters remain outside this task.
+
+
+## Clipboard listener host tests (P4-01)
+
+Windows Infrastructure tests for `ClipboardListenerHost` verify:
+
+- The host creates a valid invisible HWND for its message-only window.
+- A `WM_CLIPBOARDUPDATE` message delivered to that HWND raises the managed `ClipboardUpdated` event and returns zero.
+- A throwing event subscriber does not prevent later subscribers from running and does not allow an exception to cross the native window-procedure boundary.
+- Multiple host instances own independent HWNDs; disposing one leaves the other intact.
+- Disposal destroys the native window, releases the window class, is idempotent, and rejects disposal from a thread other than the one that created the window.
+
+The tests send a synthetic `WM_CLIPBOARDUPDATE` message. They do not register the HWND with the system clipboard or change/read the real clipboard. Registration is P4-02 and removal is P4-03. The host must be created and disposed on the application's UI thread so its window shares the WinUI message pump.
+
+P4-01 has no separate interactive UI acceptance gate because the native host lifecycle and message dispatch are exercised by the Windows-targeted Infrastructure tests. The packaged WinUI app is not yet wired to this host; app lifecycle integration remains later scope.
