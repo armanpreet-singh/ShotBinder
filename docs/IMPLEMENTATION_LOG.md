@@ -418,12 +418,12 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:**
 - PR-head Windows Actions run [#65](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51733737943) passed formatting and Release build with **0 warnings, 0 errors**.
 - TRX results: `ShotBinder.Core.Tests` **27 passed** and `ShotBinder.Infrastructure.Tests` **6 passed**; **33 passed, 0 failed, 0 skipped** total.
-- Post-merge integration run [#66](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51737481036) was in progress when this checkpoint was prepared.
+- Post-merge integration run [#66](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51737481036) passed formatting, Release build (0 warnings, 0 errors), Core tests (27 passed), Infrastructure tests (6 passed), and TRX summary (33 passed, 0 failed, 0 skipped).
 - No local build, MSIX install, or interactive Windows validation is claimed. P2-02 is Core-only and does not add a manual UI acceptance requirement.
 
 ## 2026-12-25 — P2-03: add the CaptureItem model
 
-**Task status:** Implementation is on `feature/p2-03-capture-item-model`, based on P2-02 merge commit `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. PR creation and Windows CI are pending.
+**Task status:** Implementation is on `feature/p2-03-capture-item-model`, based on P2-02 merge commit `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. Draft PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) is open; Windows CI is pending on the final PR head.
 
 **Model contract:**
 - Added immutable, platform-independent `ShotBinder.Core.Captures.CaptureItem` with Id, SessionId, Sequence, CapturedUtc, CaptureMethod, RelativePath, ThumbnailPath, Width, Height, ByteSize, MimeType, Hash, and optional SourceAppName.
