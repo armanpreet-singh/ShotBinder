@@ -41,6 +41,19 @@ Run this check on the documented Windows 11 x64 product-test environment after i
 
 Record the Windows build, app build/commit, each result, and any observed issue in the implementation log and resume checkpoint. A successful CI compile does not satisfy this interactive acceptance test. The initial client area is 1200 × 800 effective pixels. It is applied through `AppWindow.ResizeClient` after converting to physical pixels using `XamlRoot.RasterizationScale`. The minimum outer window bounds are 800 × 600 effective pixels, enforced through `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight`, also converted to physical pixels. The DPI-dependent setup runs from the root Frame's `Loaded` event, because `XamlRoot` can be null before the element is attached to the live visual tree. Minimum constraints are recalculated when the XamlRoot rasterization scale changes. Do not add `Window.Width`, `Height`, `MinWidth`, or `MinHeight`: these are experimental Window sizing APIs and are not part of the pinned stable production SDK.
 
+## Primary navigation manual smoke test (P1-08)
+
+Run this check on the documented Windows 11 x64 product-test environment:
+
+1. Launch ShotBinder and confirm Dashboard is selected by default and its landing content is displayed.
+2. Select Projects from the left navigation pane. Confirm Projects becomes the selected destination and its landing content replaces Dashboard.
+3. Select Settings using the built-in Settings item at the bottom of the navigation pane. Confirm Settings becomes selected and its landing content appears.
+4. Switch between all destinations repeatedly. Confirm selection stays synchronized with displayed content and no stale page or duplicate navigation/back-stack behavior appears.
+5. Use keyboard navigation to reach and activate Dashboard, Projects, and Settings. Confirm the same destinations load without requiring a mouse.
+6. Resize the window, including a compact width, and confirm the navigation pane and destination content remain usable.
+
+These are navigation-shell acceptance checks only. Project creation, capture/session workflows, preferences, and other destination-specific product behavior are not claimed by the placeholder landing pages. Record the Windows build, app build/commit, each result, and any observed issue in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md.
+
 ## CI boundaries
 
 GitHub Actions uses a Windows runner. Automated build and test checks run when ShotBinder.sln and test projects are present. Tests requiring an interactive Windows desktop must be identified explicitly and must not be reported as passing when they were skipped.

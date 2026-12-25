@@ -3,12 +3,69 @@ using Microsoft.UI.Xaml.Controls;
 namespace ShotBinder.App;
 
 /// <summary>
-/// Initial content page for the ShotBinder application.
+/// Hosts the primary application navigation and its destination frame.
 /// </summary>
 public sealed partial class MainPage : Page
 {
+    private string? _activeSection;
+
     public MainPage()
     {
         InitializeComponent();
+        NavigateTo("dashboard");
+    }
+
+    private void PrimaryNavigation_SelectionChanged(
+        NavigationView sender,
+        NavigationViewSelectionChangedEventArgs args)
+    {
+        if (args.IsSettingsSelected)
+        {
+            NavigateTo("settings");
+            return;
+        }
+
+        if (args.SelectedItemContainer is NavigationViewItem selectedItem
+            && selectedItem.Tag is string sectionKey)
+        {
+            NavigateTo(sectionKey);
+        }
+    }
+
+    private void NavigateTo(string sectionKey)
+    {
+        if (string.Equals(_activeSection, sectionKey, StringComparison.Ordinal)
+            && ContentFrame.Content is not null)
+        {
+            return;
+        }
+
+        var destination = sectionKey switch
+        {
+            "dashboard" => new NavigationDestination(
+                "Dashboard",
+                "Your local screenshot workspace. Recent projects and capture activity will appear here as those workflows are added."),
+            "projects" => new NavigationDestination(
+                "Projects",
+                "Create and organize local screenshot projects and their capture sessions. Project workflows are introduced in the storage tasks."),
+            "settings" => new NavigationDestination(
+                "Settings",
+                "Configure ShotBinder preferences. Settings controls will be introduced in a later task."),
+            _ => null
+        };
+
+        if (destination is null)
+        {
+            return;
+        }
+
+        ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
+        ContentFrame.BackStack.Clear();
+        _activeSection = sectionKey;
     }
 }
+
+/// <summary>
+/// Describes the title and introductory text for a primary navigation destination.
+/// </summary>
+internal sealed record NavigationDestination(string Title, string Description);
