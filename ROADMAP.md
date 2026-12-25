@@ -5,7 +5,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress)  
 **Branch:** feature/v1-development  
 **Current task branch:** `feature/p4-01-clipboard-listener-host`  
-**Completed:** 28 / 133  
+**Completed:** 29 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -63,7 +63,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 4 — Integrate Windows screenshot capture
 
-- [ ] **P4-01** — Create the clipboard listener host — Implemented in PR [#38](https://github.com/armanpreet-singh/ShotBinder/pull/38) on `feature/p4-01-clipboard-listener-host`. Adds an invisible HWND_MESSAGE host, a managed `WM_CLIPBOARDUPDATE` event, deterministic same-thread disposal, and Windows Infrastructure tests for creation, message dispatch, subscriber isolation, independent instances, and cleanup. Final PR-head Windows run [#51813738265](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51813738265) passed 267 tests (127 Core + 140 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Merge and post-merge validation are pending.
+- [x] **P4-01** — Create the clipboard listener host — Merged in PR [#38](https://github.com/armanpreet-singh/ShotBinder/pull/38) at `ac3e8baf6fb3fcfff9eabfdae68b06b1eabbed69`. Adds an invisible HWND_MESSAGE host, a managed `WM_CLIPBOARDUPDATE` event, deterministic same-thread disposal, and six Windows Infrastructure tests for creation, message dispatch, subscriber isolation, independent instances, and cleanup. Final PR-head run [#51814283844](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814283844) and post-merge integration run [#51814684585](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814684585) passed 267 tests (127 Core + 140 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Clipboard registration and clipboard data access remain P4-02/P4-05 work.
 - [ ] **P4-02** — Register the clipboard format listener
 - [ ] **P4-03** — Unregister cleanly
 - [ ] **P4-04** — Gate clipboard intake by session state
