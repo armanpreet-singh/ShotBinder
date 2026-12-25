@@ -252,4 +252,29 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Verification:** Windows Actions run [51634451551](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51634451551) passed for implementation commit `3842cd2e183467e5b193e1f8c10313d66d0333ce`. The Windows toolchain verifier, collector syntax, packaged WinUI probe, solution restore, formatting verification, and Release build all passed. Test output: **2 passed, 0 failed, 0 skipped**. The strengthened TRX summary step also passed. No local build is claimed.
 
-**Next:** P1-07 — Add the main window after PR #8 is merged into `feature/v1-development`.
+**Next:** P1-07 — Add the main window. PR #8 has since merged; the verified next task is P1-07.
+
+
+## 2026-12-25 — P1-07: add the main window
+
+**Task status:** Implementation correction applied on `feature/p1-07-main-window`; Windows CI and manual desktop acceptance are pending. Draft PR [#9](https://github.com/armanpreet-singh/ShotBinder/pull/9) remains open.
+
+**Original implementation and failure:**
+- The first attempt added `Width`, `Height`, `MinWidth`, and `MinHeight` to the WinUI `Window` XAML element in commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e`.
+- Windows Actions run [51722410925](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51722410925) (#43) reproduced four XAML compiler WMC0011 errors for those attributes. Toolchain checks, PowerShell validation, packaged WinUI probe, restore, and formatting passed. The Release build failed before tests, so the test step was skipped and no test assertions ran.
+- The properties shown in current Microsoft Learn window-sizing documentation are explicitly identified as experimental APIs introduced in Windows App SDK 2.3 Experimental A. They are not suitable for this repository's pinned stable Windows App SDK 2.7.2 baseline.
+
+**Correction applied:**
+- Removed all four unsupported sizing attributes from `MainWindow.xaml`.
+- Set the initial 1200 × 800 effective-pixel client area through `Window.AppWindow.ResizeClient`, converting to physical pixels using `RootFrame.XamlRoot.RasterizationScale`.
+- Enforced 800 × 600 effective-pixel minimum outer window bounds through the stable `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight` properties, converting to physical pixels.
+- Deferred DPI-dependent setup to `RootFrame.Loaded`, where the Frame is attached and `XamlRoot` is available; subscribed to `XamlRoot.Changed` and re-applied the presenter minimums whenever `RasterizationScale` changes.
+- Preserved the ShotBinder title, Mica backdrop, custom title-bar integration, and root Frame. No package dependency or native interop was added.
+
+**Verification status:**
+- Run #43 is pre-correction evidence only; it does not validate the new code.
+- A fresh Windows Actions run for the corrected source is pending. Do not report the build or tests as passing until that run completes and includes actual TRX results.
+- Local build and interactive Windows launch, resize/minimum-boundary, and normal-close acceptance are not performed in this environment.
+
+**Next:** Verify the corrected branch with Windows CI, review test discovery and TRX counts, then complete the Windows 11 desktop smoke test. P1-07 remains unchecked and P1-08 remains blocked until those acceptance steps pass.
+

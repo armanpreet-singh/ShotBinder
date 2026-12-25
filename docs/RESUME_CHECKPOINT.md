@@ -1,30 +1,42 @@
 # ShotBinder Resume Checkpoint
 
-**Last verified:** 2026-12-24  
+**Last verified:** 2026-12-25  
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p1-06-set-nullable-reference-types`
+**Current task branch:** `feature/p1-07-main-window`
 
 ## Progress snapshot
 
 - **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06.
-- **Current milestone:** M0 — Environment ready (in progress).
-- **Current implementation chunk:** P1-06 — Set nullable reference types. The root `Directory.Build.props` policy and all four inherited projects passed Windows CI run 51634451551, including both existing Core tests. PR #8 is open and awaits merge.
-- **Next implementation task after P1-06 is merged:** P1-07 — Add the main window.
-- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are complete. See `ROADMAP.md`.
+- **Current milestone:** Phase 1 — Application skeleton (in progress).
+- **Current implementation chunk:** P1-07 — Add the main window. Draft PR #9 is open. CI run #43 (51722410925) tested the pre-correction source and failed the Release build with WMC0011 for unsupported `Window` sizing attributes; the test step was skipped, so no test assertions ran. The task branch now removes those experimental attributes and uses stable `AppWindow.ResizeClient` and `OverlappedPresenter` sizing APIs with `XamlRoot.RasterizationScale` conversion. Fresh CI validation and manual Windows acceptance are pending.
+- **Next incomplete task:** P1-07 — validate the stable AppWindow/OverlappedPresenter correction in Windows CI, confirm actual test execution, then perform Windows 11 launch/resize/close acceptance. P1-08 is dependency-blocked until P1-07 is complete.
+- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are complete; P1-07 is in progress pending Windows runtime acceptance. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
-- **Latest verified integration baseline:** `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6` — merge commit for PR #7 (P1-05 documentation closeout).
+- **Latest verified integration baseline:** `8433d0873aa73451b1ebabd5f0b2333cf4f0925b` — merge commit for PR #8 (P1-06 nullable reference types).
 - **P1-04 PR #5:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/5) into `feature/v1-development` on 2026-12-24.
 - **P1-04 final-head CI:** [run 51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) passed for head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`, including toolchain check, packaged WinUI probe, restore, formatting, Release build, and the then-empty test step.
 - **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; tested code/config head `166b317ac3c3a34011c13d69485906bd7979a644`.
 - **P1-05 PR #6:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/6) into `feature/v1-development` at `d287fd490269de2280f592ddf239969d654c90c3` on 2026-12-24. Windows Actions run [51631976419](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51631976419) passed for the tested code/config head.
 - **P1-05 documentation PR #7:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/7) at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`; Windows Actions run [51632835082](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51632835082) passed.
-- **P1-06 task branch:** `feature/p1-06-set-nullable-reference-types`, created from integration commit `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`.
-- **P1-06 PR #8:** [open](https://github.com/armanpreet-singh/ShotBinder/pull/8), target `feature/v1-development`; CI run [51634451551](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51634451551) passed for implementation commit `3842cd2e183467e5b193e1f8c10313d66d0333ce`. PR is not merged. Do not merge without explicit user authorization.
+- **P1-06 PR #8:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/8) into `feature/v1-development` at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b` on 2026-12-25. Integration Windows Actions run [51635751227](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51635751227) passed restore, formatting, Release build, and TRX reporting (2 passed, 0 failed, 0 skipped).
+- **P1-07 task branch:** `feature/p1-07-main-window`, created from integration commit `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`.
+- **P1-07 implementation commit:** `44e9d076e66832ae60d9e4c64a81e3381e348b5e` — `P1-07: set main window size constraints`.
+- **P1-07 PR #9:** [draft/open](https://github.com/armanpreet-singh/ShotBinder/pull/9), targets `feature/v1-development`. Pre-correction Actions run [51722410925](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51722410925) failed Release build with four XAML WMC0011 errors; tests were skipped. Stable AppWindow/OverlappedPresenter correction is now on the task branch; fresh CI and manual runtime acceptance are pending.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
+
+## P1-07 implementation
+
+- Preserved the ShotBinder title, Mica backdrop, custom title bar, and root content frame.
+- Initial client size: 1200 × 800 effective pixels, set through `AppWindow.ResizeClient` after conversion using `XamlRoot.RasterizationScale`.
+- Minimum outer window bounds: 800 × 600 effective pixels, enforced using `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight`, converted to physical pixels. DPI-dependent setup runs from `RootFrame.Loaded` so `XamlRoot` is attached before reading `RasterizationScale`; minimum constraints are recalculated when the scale changes.
+- Removed the unsupported `Window.Width`, `Height`, `MinWidth`, and `MinHeight` attributes. Current Microsoft Learn documentation identifies these Window sizing properties as experimental; the pinned production SDK is stable Windows App SDK 2.7.2.
+- No new packages or native interop were added.
+- First implementation commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e` is retained as history; the task branch now contains the stable-API correction. Draft PR #9 remains open.
+- Fresh CI and manual acceptance pending: launch, verify title and client size, resize both directions, verify minimum outer bounds, close normally, and relaunch. P1-07 remains unchecked until all acceptance passes.
 
 ## P1-06 implementation
 
@@ -50,7 +62,8 @@
 - **P1-03 CI:** GitHub Actions run [51628500132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51628500132) passed toolchain verification, collector syntax validation, packaged WinUI probe, solution restore, formatting verification, and Release build for commit `64461fbff3c5cfd815d15a4c099febba7bf5d906`. Core and App assemblies were produced with 0 warnings and 0 errors.
 - **P1-03 final-head CI:** Run [51629082188](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629082188) passed for the documentation-updated PR #4 head.
 - **P1-05:** Complete and merged. CI run 51631191425 exposed the xUnit MTP v2/VSTest mismatch. The project switched to `xunit.v3.mtp-off`, retained the VSTest adapter, and made missing/empty TRX output fail CI. Run 51631976419 passed with **2 passed, 0 failed, 0 skipped**, including TRX summary validation. No local build or test run is claimed.
-- **P1-06:** Complete on the current task branch. Windows Actions run 51634451551 passed restore, formatting, Release build, and TRX reporting with 2 passed, 0 failed, 0 skipped.
+- **P1-06:** Complete and merged via PR #8 at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`. Integration Windows Actions run 51635751227 passed restore, formatting, Release build, and TRX reporting with 2 passed, 0 failed, 0 skipped.
+- **P1-07:** Draft PR #9's latest run #43 (51722410925) failed before the correction, with WMC0011 errors for experimental Window sizing attributes. Tests were skipped because Release build failed. The task branch now uses stable `AppWindow.ResizeClient` and `OverlappedPresenter` APIs with DPI scaling; a fresh CI run is required to validate it. Manual Windows launch/resize/close acceptance remains outstanding.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -64,7 +77,7 @@
 
 ## Outstanding issues
 
-1. Merge PR #8 into `feature/v1-development` after review; then start P1-07 on a fresh branch from the updated integration head.
+1. Validate the P1-07 stable AppWindow/OverlappedPresenter sizing correction in Windows CI, confirm actual test execution and TRX counts, then complete and record the Windows desktop launch/resize/close smoke test. Keep P1-07 unchecked until both automated and manual acceptance pass.
 2. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 3. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
 4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
@@ -93,7 +106,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 is complete: PR #5 merged and Windows CI run 51629860406 passed. P1-05 is complete: PR #6 merged at `d287fd490269de2280f592ddf239969d654c90c3`, and PR #7 merged at `acb5a18db8fb36661676cd3dbdb7b12a8847c5f6`; CI run 51631976419 passed both tests. P1-06 is implemented on `feature/p1-06-set-nullable-reference-types`, and Windows CI run 51634451551 passed with 2 tests. PR #8 awaits user merge.
+3. P1-04 and P1-05 are complete and merged. P1-06 PR #8 is merged at `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`; integration CI run 51635751227 passed build and both Core tests. P1-07 draft PR #9's pre-correction head `3f8c7f84cdf4c7cd19e85f3b78cdea503f4338c1` failed Release build in Actions run 51722410925: WMC0011 rejected four experimental Window sizing attributes; tests were skipped because the build failed. The branch now uses stable AppWindow/OverlappedPresenter APIs. Verify with fresh CI, then perform manual desktop acceptance.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 
