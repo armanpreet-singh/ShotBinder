@@ -423,7 +423,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-03: add the CaptureItem model
 
-**Task status:** Implementation is on `feature/p2-03-capture-item-model`, based on P2-02 merge commit `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. Draft PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) is open; Windows CI is pending on the final PR head.
+**Task status:** Merged in PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`.
 
 **Model contract:**
 - Added immutable, platform-independent `ShotBinder.Core.Captures.CaptureItem` with Id, SessionId, Sequence, CapturedUtc, CaptureMethod, RelativePath, ThumbnailPath, Width, Height, ByteSize, MimeType, Hash, and optional SourceAppName.
@@ -437,20 +437,15 @@ This log records completed implementation chunks and verification evidence. It i
 - Verify invalid identifiers, sequence values, timestamp offset, required strings, dimensions, byte size, and optional source application input.
 - Tests are added to the platform-neutral `ShotBinder.Core.Tests` project.
 
-**Verification:** Windows PR CI is pending. No local build or test run is claimed.
-
-**Next:** Inspect formatting, Release build, Core/Infrastructure test totals, and TRX output from the P2-03 Windows workflow. Correct any failures before requesting merge.
-
-
-## 2026-12-25 — P2-03: add the CaptureItem model
-
-**Task status:** Merged in PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`.
-
 **Verification:**
-- PR-head Windows Actions run [#68](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51738249479) passed all steps, including formatting and Release build with **0 warnings, 0 errors**.
+- PR-head Windows Actions run [#68](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51738249479) passed formatting and Release build with **0 warnings, 0 errors**.
 - TRX results: `ShotBinder.Core.Tests` **58 passed** and `ShotBinder.Infrastructure.Tests` **6 passed**; **64 passed, 0 failed, 0 skipped** total.
-- Post-merge integration run [#69](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51748498396) passed formatting, Release build (0 warnings, 0 errors), Core tests (58 passed), Infrastructure tests (6 passed), and TRX summary (64 passed, 0 failed, 0 skipped).
+- Post-merge integration run [#69](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51748498396) also passed formatting, Release build (0 warnings, 0 errors), and TRX summary (64 passed, 0 failed, 0 skipped).
 - No local build or test run is claimed. P2-03 is Core-only and requires no manual UI acceptance.
+
+**Next:** P2-04 — define and verify the canonical project folder layout.
+
+
 
 ## 2026-12-25 — P2-04: define the project folder layout
 
