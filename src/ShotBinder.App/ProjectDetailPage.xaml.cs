@@ -17,6 +17,7 @@ public sealed partial class ProjectDetailPage : Page
 {
     private readonly ILogger<ProjectDetailPage> _logger;
     private readonly ProjectOpeningService _projectOpeningService;
+    private readonly ProjectRenameService _projectRenameService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
     private Project? _selectedProject;
@@ -28,6 +29,7 @@ public sealed partial class ProjectDetailPage : Page
         var app = (App)Application.Current;
         _logger = app.CreateLogger<ProjectDetailPage>();
         _projectOpeningService = app.ProjectOpening;
+        _projectRenameService = app.ProjectRename;
         _recentProjectStore = app.RecentProjects;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
@@ -69,6 +71,76 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         Frame.Navigate(typeof(ProjectsPage));
+    }
+
+    private async void RenameProjectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedProject is null)
+        {
+            return;
+        }
+
+        var nameTextBox = new TextBox
+        {
+            Text = _selectedProject.Name,
+            PlaceholderText = "Project name",
+            MinWidth = 320,
+        };
+        var dialogContent = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                new TextBlock { Text = "Enter the new name for this project." },
+                nameTextBox,
+            },
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Rename project",
+            Content = dialogContent,
+            PrimaryButtonText = "Rename",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(nameTextBox.Text))
+        {
+            StatusTextBlock.Text = "Enter a project name before saving.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+            return;
+        }
+
+        RenameProjectButton.IsEnabled = false;
+        try
+        {
+            var renamedProject = await _projectRenameService.RenameAsync(
+                _selectedProject,
+                nameTextBox.Text);
+            _selectedProject = renamedProject;
+            ProjectNameTextBlock.Text = renamedProject.Name;
+            StatusTextBlock.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "The selected project could not be renamed ({ExceptionType}).",
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not rename this project. Its folder or metadata may be unavailable or damaged.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            RenameProjectButton.IsEnabled = true;
+        }
     }
 
     private async Task LoadProjectAsync(Project selectedProject)

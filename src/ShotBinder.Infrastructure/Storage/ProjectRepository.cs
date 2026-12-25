@@ -101,13 +101,29 @@ public sealed class ProjectRepository
     /// <param name="project">Updated project metadata.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns><see langword="true"/> when a row was updated; otherwise, <see langword="false"/>.</returns>
-    public async Task<bool> UpdateAsync(Project project, CancellationToken cancellationToken = default)
+    public Task<bool> UpdateAsync(Project project, CancellationToken cancellationToken = default)
+    {
+        return UpdateAsync(project, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Updates project metadata inside an optional caller-owned SQLite transaction.
+    /// </summary>
+    /// <param name="project">Updated project metadata.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns><see langword="true"/> when a row was updated; otherwise, <see langword="false"/>.</returns>
+    public async Task<bool> UpdateAsync(
+        Project project,
+        SqliteTransaction? transaction,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(project);
         EnsureConnectionIsOpen();
         EnsureProjectRootMatches(project);
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             UPDATE Projects
             SET Name = $name,
