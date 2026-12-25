@@ -103,3 +103,10 @@ The App composition root registers three last-resort diagnostic boundaries: WinU
 ## Deployment baseline
 
 V1 uses packaged WinUI 3 with single-project MSIX packaging. Windows OCR is deferred from the V1 baseline to the P6-06 feasibility spike; no core capture or storage component may depend on OCR. See `docs/DECISIONS/0002-deployment-packaging-and-ocr.md`.
+
+
+## Capture repository (P2-12)
+
+`ShotBinder.Infrastructure.Storage.CaptureRepository` persists Core `CaptureItem` metadata in the per-project SQLite `Captures` table. It provides create, lookup by ID, session-scoped listing, update, and delete operations using parameterized SQL. Capture and Session IDs use canonical Guid `N` text; capture timestamps use invariant ISO-8601 round-trip UTC text; a missing source application name is stored as SQL NULL. Session-scoped listings are ordered by sequence with deterministic tie-breakers, while the database enforces `UNIQUE (SessionId, Sequence)`.
+
+The repository requires an open caller-owned connection and does not initialize the schema, access image files, or own connection disposal. Deleting a capture remains subject to the schema's `ON DELETE RESTRICT` links from DerivedAssets and Comparisons. Atomic image/file writing remains P2-13; broader storage repository integration coverage remains P2-14.
