@@ -545,7 +545,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Verification:**
 - PR-head Windows Actions run [#84](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759850678) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 106 tests (91 Core + 15 Infrastructure, 0 failed, 0 skipped).
-- Post-merge integration run [#85](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51760184012) passed toolchain verification, packaged WinUI probe, restore, formatting, and Release build. The test step was still running when this entry was last checked.
+- Post-merge integration run [#85](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51760184012) also passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 106 tests (91 Core + 15 Infrastructure, 0 failed, 0 skipped).
 - No local Windows build/test is claimed.
 
 **Next:** P2-09 — add SQLite DDL schema versioning. Keep this distinct from the project metadata `SchemaVersion` field.
