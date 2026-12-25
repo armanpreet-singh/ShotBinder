@@ -20,8 +20,10 @@ public sealed partial class ProjectDetailPage : Page
     private readonly ProjectRenameService _projectRenameService;
     private readonly ProjectDeletionService _projectDeletionService;
     private readonly SessionCreationService _sessionCreationService;
+    private readonly SessionLifecycleService _sessionLifecycleService;
     private readonly RecentProjectStore _recentProjectStore;
     private bool _projectLoaded;
+    private bool _sessionTransitionRunning;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
     private Project? _selectedProject;
 
@@ -35,6 +37,7 @@ public sealed partial class ProjectDetailPage : Page
         _projectRenameService = app.ProjectRename;
         _projectDeletionService = app.ProjectDeletion;
         _sessionCreationService = app.SessionCreation;
+        _sessionLifecycleService = app.SessionLifecycle;
         _recentProjectStore = app.RecentProjects;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
@@ -141,7 +144,7 @@ public sealed partial class ProjectDetailPage : Page
             var createdSession = await _sessionCreationService.CreateAsync(
                 _selectedProject,
                 nameTextBox.Text);
-            _sessions.Add(CreateSessionListItem(createdSession));
+            _sessions.Add(CreateSessionListItem(createdSession, actionsEnabled: false));
             EmptyStatePanel.Visibility = Visibility.Collapsed;
             SessionsListView.Visibility = Visibility.Visible;
             StatusTextBlock.Visibility = Visibility.Collapsed;
@@ -157,6 +160,84 @@ public sealed partial class ProjectDetailPage : Page
         }
         finally
         {
+            SetProjectActionsEnabled(_projectLoaded);
+        }
+    }
+
+    private async void SessionPrimaryActionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: SessionListItem item })
+        {
+            return;
+        }
+
+        var nextState = item.Session.State switch
+        {
+            SessionState.Ready => SessionState.Capturing,
+            SessionState.Capturing => SessionState.Paused,
+            SessionState.Paused => SessionState.Capturing,
+            _ => (SessionState?)null,
+        };
+
+        if (nextState is { } targetState)
+        {
+            await TransitionSessionAsync(item, targetState);
+        }
+    }
+
+    private async void SessionCompleteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: SessionListItem item })
+        {
+            await TransitionSessionAsync(item, SessionState.Completed);
+        }
+    }
+
+    private async Task TransitionSessionAsync(SessionListItem item, SessionState nextState)
+    {
+        if (!_projectLoaded
+            || _selectedProject is null
+            || _sessionTransitionRunning)
+        {
+            return;
+        }
+
+        _sessionTransitionRunning = true;
+        SetProjectActionsEnabled(false);
+
+        try
+        {
+            var updatedSession = await _sessionLifecycleService.TransitionAsync(
+                _selectedProject,
+                item.Session,
+                nextState);
+
+            for (var index = 0; index < _sessions.Count; index++)
+            {
+                if (_sessions[index].Session.Id == updatedSession.Id)
+                {
+                    _sessions[index] = CreateSessionListItem(
+                        updatedSession,
+                        actionsEnabled: false);
+                    break;
+                }
+            }
+
+            StatusTextBlock.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "The selected session could not transition to {NextState} ({ExceptionType}).",
+                nextState,
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not update this session. Its project or session metadata may have changed or become unavailable. Reopen the project and try again.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _sessionTransitionRunning = false;
             SetProjectActionsEnabled(_projectLoaded);
         }
     }
@@ -366,26 +447,56 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
-    private static SessionListItem CreateSessionListItem(Session session)
+    private static SessionListItem CreateSessionListItem(
+        Session session,
+        bool actionsEnabled = true)
     {
         var startedLabel = session.StartedUtc.ToLocalTime().ToString(
             "g",
             CultureInfo.CurrentCulture);
-        return new SessionListItem(
-            session.Name,
-            session.State.ToString(),
-            $"Started {startedLabel}");
+        return new SessionListItem(session, $"Started {startedLabel}", actionsEnabled);
     }
 
     private void SetProjectActionsEnabled(bool enabled)
     {
-        CreateSessionButton.IsEnabled = enabled;
-        RenameProjectButton.IsEnabled = enabled;
-        DeleteProjectButton.IsEnabled = enabled;
+        var actionsEnabled = enabled && !_sessionTransitionRunning;
+        CreateSessionButton.IsEnabled = actionsEnabled;
+        RenameProjectButton.IsEnabled = actionsEnabled;
+        DeleteProjectButton.IsEnabled = actionsEnabled;
+
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            _sessions[index] = _sessions[index] with { ActionsEnabled = actionsEnabled };
+        }
     }
 
     private sealed record SessionListItem(
-        string Name,
-        string StateLabel,
-        string StartedLabel);
+        Session Session,
+        string StartedLabel,
+        bool ActionsEnabled)
+    {
+        public string Name => Session.Name;
+
+        public string StateLabel => Session.State.ToString();
+
+        public string PrimaryActionLabel => Session.State switch
+        {
+            SessionState.Ready => "Start capture",
+            SessionState.Capturing => "Pause",
+            SessionState.Paused => "Resume",
+            _ => string.Empty,
+        };
+
+        public Visibility PrimaryActionVisibility => Session.State == SessionState.Completed
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        public Visibility CompleteActionVisibility => Session.State == SessionState.Completed
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        public Visibility CompletedLabelVisibility => Session.State == SessionState.Completed
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
 }

@@ -388,8 +388,38 @@ Core tests for \`SessionStateMachine\` verify:
 - Non-completion transitions reject completion timestamps and preserve a null EndedUtc.
 - An active session that already contains EndedUtc is rejected as inconsistent.
 
-The state machine is platform-independent Core logic. These tests do not exercise WinUI session controls or persistence. P3-09 covers interactive controls and saving the returned Session through the existing SessionRepository.
+The state machine is platform-independent Core logic. These tests do not exercise WinUI session controls or persistence. P3-09 connects the state machine to the project detail controls through SessionLifecycleService.
 
 ## Session state machine manual test boundary
 
-P3-08 is validated by deterministic Core tests and the Windows CI build/test workflow. Do not add interactive pause/resume/completion controls to this task. Test those user flows as part of the P3-09 manual Windows acceptance after the controls are implemented.
+P3-08 is validated by deterministic Core tests and the Windows CI build/test workflow. No separate interactive acceptance gate applies to this Core-only task.
+
+
+## Session lifecycle service tests (P3-09)
+
+Infrastructure tests for `SessionLifecycleService` use disposable on-disk projects and SQLite databases. They verify:
+
+- Ready → Capturing → Paused → Capturing → Completed transitions persist the state and completion timestamp. Session identity, owning Project ID, name, StartedUtc, and SortOrder remain unchanged.
+- A Ready session can be completed without starting capture.
+- Invalid transitions are rejected without changing the stored row.
+- A stale session snapshot is rejected without overwriting a more recent state.
+- A session belonging to another project is rejected.
+- Stale project selection and a Projects-row/descriptor mismatch are rejected.
+- A missing project database is not recreated; an unsupported schema is rejected without changing its version or session row.
+- A session that no longer exists is rejected, and cancellation before database access does not mutate metadata.
+
+These tests validate the Infrastructure transaction and repository integration. They do not launch the WinUI app or prove the interactive controls work.
+
+## Session controls manual Windows smoke test (P3-09)
+
+Run on the documented Windows 11 x64 product-test environment using disposable project folders:
+
+1. Open a project with at least three sessions in Ready, Capturing, and Paused states. Confirm the detail page shows Start capture for Ready, Pause for Capturing, Resume for Paused, and Complete for all three states.
+2. Activate Start capture. Confirm the selected session changes to Capturing and the primary action changes to Pause. Activate Pause and confirm the state changes to Paused and the action changes to Resume. Activate Resume and confirm the state returns to Capturing.
+3. Complete one Ready session, one Capturing session, and one Paused session. Confirm each displays Completed, the completion time is recorded as UTC, and no Start/Pause/Resume/Complete controls remain for completed sessions.
+4. Complete an empty Ready session without starting capture. Confirm it becomes Completed with EndedUtc at or after StartedUtc.
+5. Close and relaunch ShotBinder, reopen the project, and confirm every state and completion timestamp persisted. Verify session ID, Project ID, name, StartedUtc, and SortOrder remain unchanged, and unrelated sessions were not modified.
+6. Rapidly activate a lifecycle action and confirm overlapping transitions are prevented and no duplicate or partial update occurs.
+7. Using disposable project copies, verify stale session snapshot, missing session, another project's session, stale project descriptor, mismatched Projects row, missing database, and unsupported schema show readable errors without partially changing the Sessions row.
+
+Record the Windows build, app commit, project fixture, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Automated CI does not replace this interactive acceptance check. Do not mark P3-09 complete until the PR-head and post-merge Windows CI results and manual Windows acceptance are recorded.
