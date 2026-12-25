@@ -195,4 +195,13 @@ The immutable Core Session model records one of four persisted states: Ready, Ca
 
 \`SessionStateMachine.Transition\` validates the requested edge and returns a new Session value. It preserves the stable session/project IDs, display name, original StartedUtc, and project SortOrder. It never mutates the source Session or reads the clock.
 
-Completion requires an explicit caller-supplied UTC timestamp at or after StartedUtc and writes that value to EndedUtc. Non-completion transitions require EndedUtc to remain null and reject a supplied completion timestamp. Completed is terminal. The Core state machine has no WinUI, Infrastructure, SQLite, or Windows dependencies. P3-09 connects controls to these rules and persists the returned Session through SessionRepository.
+Completion requires an explicit caller-supplied UTC timestamp at or after StartedUtc and writes that value to EndedUtc. Non-completion transitions require EndedUtc to remain null and reject a supplied completion timestamp. Completed is terminal. The Core state machine has no WinUI, Infrastructure, SQLite, or Windows dependencies. P3-09 provides the WinUI controls and the Infrastructure persistence boundary described below.
+
+
+## Session lifecycle controls and persistence (P3-09)
+
+The project detail page exposes a state-dependent primary action for each session: Start capture for Ready, Pause for Capturing, and Resume for Paused. Complete is available for Ready, Capturing, and Paused. Completed sessions display a terminal label and no further lifecycle controls. These controls change session metadata only; they do not subscribe to the clipboard or ingest screenshots.
+
+`SessionLifecycleService` is the Infrastructure boundary between the UI and the Core `SessionStateMachine`. It reloads the root project descriptor, opens the existing database read-write without create semantics, checks the supported SQLite DDL version, and validates the Projects row. It then starts a transaction, reloads the session, and compares the complete stored value with the session snapshot supplied by the UI. A stale snapshot is rejected instead of overwriting a newer state.
+
+For a valid transition, the service supplies the current UTC time only when completing the session, applies the Core state machine, and updates the Sessions row in the same transaction. The service returns the updated immutable Session; the UI replaces the corresponding list item only after commit succeeds. A failed transition leaves the displayed list unchanged and reports a recoverable status message. SessionRepository transaction-aware read/update overloads retain the original method signatures for existing callers. This task does not change the SQLite schema.
