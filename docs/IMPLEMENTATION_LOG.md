@@ -877,3 +877,25 @@ This log records completed implementation chunks and verification evidence. It i
 **Manual Windows acceptance:** Pending. Verify all session states, placeholder wording, unchanged placeholders through lifecycle transitions and relaunch, unchanged empty state, theme resources, keyboard use, and minimum-window layout. See the P3-10 section in `docs/TESTING.md`.
 
 **Next:** P4-01 — Create the clipboard listener host, after P3-10 CI and UI acceptance are recorded.
+
+
+## 2026-12-25 — P4-01: create the clipboard listener host
+
+**Branch:** `feature/p4-01-clipboard-listener-host`  
+**Status:** Implemented; Windows PR CI is pending.
+
+- Added `ShotBinder.Infrastructure.Capture.ClipboardListenerHost`, which creates an invisible Win32 message-only window using `HWND_MESSAGE`.
+- The host creates a unique native window class per instance and dispatches `WM_CLIPBOARDUPDATE` to a managed `ClipboardUpdated` event on the owning thread.
+- Native callback ownership is rooted while the HWND exists. Subscriber exceptions are contained at the unmanaged window-procedure boundary, and one failing subscriber does not block later subscribers.
+- Disposal is same-thread only and destroys the HWND before unregistering its native window class. Multiple host instances remain independent.
+- This task does not call `AddClipboardFormatListener`, does not add/remove clipboard registration, does not open/read clipboard data, and does not wire the host into App launch/shutdown. Registration is P4-02; explicit removal is P4-03; lifecycle integration follows in later Phase 4 work.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardListenerHost.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardListenerHostTests.cs`.
+
+**Automated tests added:** Six Windows Infrastructure tests cover invisible message-only window creation, synthetic `WM_CLIPBOARDUPDATE` event dispatch and zero return value, subscriber exception isolation, independent host instances, idempotent native destruction, and owner-thread disposal enforcement.
+
+**Automated verification:** Pending PR-head Windows workflow. Required gates are toolchain checks, packaged WinUI probe, restore, formatting, Release build, and all Core/Infrastructure tests.
+
+**Manual acceptance:** No separate interactive app acceptance is required for this host-only chunk. The Windows-targeted Infrastructure tests exercise the native HWND lifecycle and message dispatch. Real clipboard registration/notifications are deliberately deferred to P4-02.
+
+**Next:** P4-02 — Register the clipboard format listener.
