@@ -257,24 +257,24 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-07: add the main window
 
-**Task status:** Implementation in progress; acceptance remains pending. Draft PR [#9](https://github.com/armanpreet-singh/ShotBinder/pull/9) targets `feature/v1-development`.
+**Task status:** Implementation correction applied on `feature/p1-07-main-window`; Windows CI and manual desktop acceptance are pending. Draft PR [#9](https://github.com/armanpreet-singh/ShotBinder/pull/9) remains open.
 
-**Repository-state correction:** P1-06 PR [#8](https://github.com/armanpreet-singh/ShotBinder/pull/8) is merged, not open. Integration merge commit: `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`. Windows Actions run [51635751227](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51635751227) passed restore, formatting, Release build, and the two Core tests (2 passed, 0 failed, 0 skipped).
+**Original implementation and failure:**
+- The first attempt added `Width`, `Height`, `MinWidth`, and `MinHeight` to the WinUI `Window` XAML element in commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e`.
+- Windows Actions run [51722410925](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51722410925) (#43) reproduced four XAML compiler WMC0011 errors for those attributes. Toolchain checks, PowerShell validation, packaged WinUI probe, restore, and formatting passed. The Release build failed before tests, so the test step was skipped and no test assertions ran.
+- The properties shown in current Microsoft Learn window-sizing documentation are explicitly identified as experimental APIs introduced in Windows App SDK 2.3 Experimental A. They are not suitable for this repository's pinned stable Windows App SDK 2.7.2 baseline.
 
-**Changed on task branch `feature/p1-07-main-window`:**
-- Preserved the existing WinUI `MainWindow`, ShotBinder title, Mica backdrop, title-bar integration, and root `Frame`.
-- Added a restored client area of 1200 × 800 logical pixels and a minimum client area of 800 × 600 logical pixels through `Window.Width`, `Height`, `MinWidth`, and `MinHeight` in `src/ShotBinder.App/MainWindow.xaml`.
-- Used the WinUI window-sizing API directly; no native interop or new package dependency was introduced.
-- Added the P1-07 manual smoke-test procedure in `docs/TESTING.md` and synchronized the roadmap, changelog, README, architecture, setup guide, and resume checkpoint.
-
-**Implementation commit:** `44e9d076e66832ae60d9e4c64a81e3381e348b5e` — `P1-07: set main window size constraints`.
+**Correction applied:**
+- Removed all four unsupported sizing attributes from `MainWindow.xaml`.
+- Set the initial 1200 × 800 effective-pixel client area through `Window.AppWindow.ResizeClient`, converting to physical pixels using `RootFrame.XamlRoot.RasterizationScale`.
+- Enforced 800 × 600 effective-pixel minimum outer window bounds through the stable `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight` properties, converting to physical pixels.
+- Subscribed to `XamlRoot.Changed` and re-applied the presenter minimums whenever `RasterizationScale` changes.
+- Preserved the ShotBinder title, Mica backdrop, custom title-bar integration, and root Frame. No package dependency or native interop was added.
 
 **Verification status:**
-- Windows Actions run [51721559298](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51721559298) failed on 2026-12-25 for PR #9 head `11a791cab0f59092d24602ed05bb8843db93049a`. The Release build emitted four XAML compiler WMC0011 errors: `Width`, `Height`, `MinWidth`, and `MinHeight` are not valid members on the WinUI `Window` XAML element.
-- Local build: not run in this environment.
-- Interactive Windows launch, resize/minimum-size enforcement, and normal close: pending manual validation on the Windows 11 x64 product-test environment.
-- The unit-test step was skipped because the Release build failed first; no P1-07 unit tests ran and no test assertions failed. The final TRX summary also failed because no TRX file was produced after the skipped test step. Toolchain, PowerShell validation, packaged WinUI probe, restore, and formatting passed.
-- Root cause: the four sizing attributes were added to `MainWindow.xaml` as if they were XAML properties on `Microsoft.UI.Xaml.Window`; the Windows XAML compiler does not recognize them there. The sizing implementation must be replaced with supported WinUI/AppWindow API usage and revalidated.
-- P1-07 remains unchecked until a corrected Release build, actual test execution, and the interactive Windows acceptance criteria pass. P1-08 depends on P1-07 completion.
+- Run #43 is pre-correction evidence only; it does not validate the new code.
+- A fresh Windows Actions run for the corrected source is pending. Do not report the build or tests as passing until that run completes and includes actual TRX results.
+- Local build and interactive Windows launch, resize/minimum-boundary, and normal-close acceptance are not performed in this environment.
 
-**Next:** Correct the P1-07 window-sizing API usage, rerun Windows CI and confirm tests execute, then complete and record the Windows desktop smoke test. P1-08 — Add primary navigation — remains blocked until P1-07 is complete.
+**Next:** Verify the corrected branch with Windows CI, review test discovery and TRX counts, then complete the Windows 11 desktop smoke test. P1-07 remains unchecked and P1-08 remains blocked until those acceptance steps pass.
+
