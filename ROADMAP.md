@@ -2,9 +2,9 @@
 
 This is the repository's authoritative implementation tracker. It contains all 133 task IDs from the approved V1 development handoff. Task IDs and scope are retained; product references use the approved ShotBinder name.
 
-**Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress)  
+**Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p3-10-capture-placeholders`  
+**Current task branch:** `feature/p4-01-clipboard-listener-host`  
 **Completed:** 28 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
@@ -59,11 +59,11 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [ ] **P3-07** — Add Create Session dialog — Merged in PR [#34](https://github.com/armanpreet-singh/ShotBinder/pull/34) at `b7fbe209e09d38fbbadee8ebc6d852dc5b3cf266`. Adds a named-session dialog and transaction-backed creation of a Ready session with project-scoped ordering after descriptor/database identity and schema validation. Final-head Windows run [#51806440989](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51806440989) and post-merge run [#51807044274](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807044274) passed; the PR-head run passed 214 tests (91 Core + 123 Infrastructure, 0 failed, 0 skipped), with 0 warnings/errors. Manual dialog/persistence acceptance remains pending; keep unchecked until it is recorded.
 - [x] **P3-08** — Implement the session state machine — Merged in PR [#35](https://github.com/armanpreet-singh/ShotBinder/pull/35) at `2e3ed458cdbdeb848f36a019af9140f55b53bdef`. Adds the Core transition graph and immutable transition operation; completion requires an explicit UTC end timestamp. Final-head Windows run [#51807587628](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807587628) and post-merge run [#51807954880](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807954880) passed 250 tests (127 Core + 123 Infrastructure, 0 failed, 0 skipped) with Release builds reporting 0 warnings and 0 errors. P3-08 is domain-only and has no separate interactive acceptance gate.
 - [ ] **P3-09** — Add session controls — Merged in PR [#36](https://github.com/armanpreet-singh/ShotBinder/pull/36) at `d46d984c7566f251b165202fc2dddec631c50296`. Adds Start capture, Pause, Resume, and Complete controls with transactional persistence through `SessionLifecycleService`. Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors; post-merge run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed. Keep unchecked until manual Windows lifecycle acceptance is recorded.
-- [ ] **P3-10** — Add capture status and counter placeholders — Implemented in PR [#37](https://github.com/armanpreet-singh/ShotBinder/pull/37) on `feature/p3-10-capture-placeholders`. Session rows display an explicit pending capture-status value and an unavailable capture-count placeholder; these are presentation-only and do not imply live clipboard capture or measured counts. PR-head Windows run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Keep unchecked until manual Windows UI acceptance and post-merge CI evidence are recorded.
+- [ ] **P3-10** — Add capture status and counter placeholders — Implemented in PR [#37](https://github.com/armanpreet-singh/ShotBinder/pull/37) on `feature/p3-10-capture-placeholders`, merged at `752a8785385525d4fd3ad1208acbbb2276154f8f`. Session rows display explicit pending status/count placeholders without implying live capture or measured counts. PR-head run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) and post-merge integration run [#51811588964](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51811588964) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Keep unchecked until manual Windows UI acceptance is recorded.
 
 ## Phase 4 — Integrate Windows screenshot capture
 
-- [ ] **P4-01** — Create the clipboard listener host
+- [ ] **P4-01** — Create the clipboard listener host — Implemented on `feature/p4-01-clipboard-listener-host`. Adds an invisible HWND_MESSAGE host, a managed `WM_CLIPBOARDUPDATE` event, deterministic same-thread disposal, and Windows Infrastructure tests for creation, message dispatch, subscriber isolation, independent instances, and cleanup. This does not call `AddClipboardFormatListener` or read clipboard contents; registration remains P4-02. Windows PR CI is pending.
 - [ ] **P4-02** — Register the clipboard format listener
 - [ ] **P4-03** — Unregister cleanly
 - [ ] **P4-04** — Gate clipboard intake by session state
