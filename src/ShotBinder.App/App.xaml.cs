@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using ShotBinder.Infrastructure.Diagnostics;
@@ -9,12 +10,18 @@ namespace ShotBinder.App;
 /// </summary>
 public partial class App : Application
 {
-    private readonly ILoggerFactory _loggerFactory;
-    private readonly ILogger<App> _logger;
+    private ILoggerFactory? _loggerFactory;
+    private ILogger<App>? _logger;
     private Window? _window;
 
     public App()
     {
+        // Register boundaries before loading application XAML so startup failures
+        // are still visible through the early Debug fallback.
+        UnhandledException += OnUnhandledXamlException;
+        AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
         InitializeComponent();
 
         var localApplicationData = Environment.GetFolderPath(
@@ -28,26 +35,135 @@ public partial class App : Application
         });
         _logger = _loggerFactory.CreateLogger<App>();
 
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
         _logger.LogInformation("ShotBinder application instance initialized.");
     }
 
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
-        return _loggerFactory.CreateLogger<TCategory>();
+        return _loggerFactory?.CreateLogger<TCategory>()
+            ?? throw new InvalidOperationException("The application logger is not initialized.");
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        _logger.LogInformation("Application launch requested.");
+        _logger!.LogInformation("Application launch requested.");
 
         _window = new MainWindow();
         _window.Closed += (_, _) =>
         {
             _logger.LogInformation("Main window closed.");
-            _loggerFactory.Dispose();
         };
         _window.Activate();
 
         _logger.LogInformation("Main window activated.");
+    }
+
+    private void OnUnhandledXamlException(
+        object sender,
+        Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
+    {
+        LogBoundaryException(
+            LogLevel.Critical,
+            "Unhandled WinUI/XAML exception",
+            args.Exception);
+
+        // Do not mark the exception as handled. Continuing after an unknown UI
+        // failure could leave the application in an inconsistent state.
+    }
+
+    private void OnAppDomainUnhandledException(
+        object sender,
+        System.UnhandledExceptionEventArgs args)
+    {
+        if (args.ExceptionObject is Exception exception)
+        {
+            LogBoundaryException(
+                LogLevel.Critical,
+                $"Unhandled AppDomain exception. IsTerminating={args.IsTerminating}",
+                exception);
+            return;
+        }
+
+        LogBoundaryMessage(
+            LogLevel.Critical,
+            "Unhandled AppDomain exception object of type {ExceptionType}. IsTerminating={IsTerminating}",
+            args.ExceptionObject?.GetType().FullName ?? "Unknown",
+            args.IsTerminating);
+    }
+
+    private void OnUnobservedTaskException(
+        object? sender,
+        UnobservedTaskExceptionEventArgs args)
+    {
+        LogBoundaryException(
+            LogLevel.Error,
+            "Unobserved background task exception",
+            args.Exception);
+
+        // Do not call SetObserved. Logging must not change the runtime's
+        // configured exception-escalation policy.
+    }
+
+    private void OnProcessExit(object? sender, EventArgs args)
+    {
+        try
+        {
+            _loggerFactory?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine(
+                $"ShotBinder could not dispose its logger factory ({exception.GetType().FullName}).");
+        }
+    }
+
+    private void LogBoundaryException(
+        LogLevel logLevel,
+        string boundary,
+        Exception exception)
+    {
+        try
+        {
+            var details = ExceptionDiagnosticFormatter.Format(exception);
+            if (_logger is { } logger)
+            {
+                logger.Log(logLevel, "{Boundary}: {ExceptionDetails}", boundary, details);
+            }
+            else
+            {
+                Debug.WriteLine(
+                    $"{boundary}: {exception.GetType().FullName ?? exception.GetType().Name}.");
+            }
+        }
+        catch (Exception loggingException)
+        {
+            // An exception handler must not throw while reporting another failure.
+            Debug.WriteLine(
+                $"ShotBinder exception diagnostics failed ({loggingException.GetType().FullName}).");
+        }
+    }
+
+    private void LogBoundaryMessage(
+        LogLevel logLevel,
+        string message,
+        params object?[] args)
+    {
+        try
+        {
+            if (_logger is { } logger)
+            {
+                logger.Log(logLevel, message, args);
+            }
+            else
+            {
+                Debug.WriteLine("ShotBinder detected an unhandled exception before logging initialized.");
+            }
+        }
+        catch (Exception loggingException)
+        {
+            Debug.WriteLine(
+                $"ShotBinder exception diagnostics failed ({loggingException.GetType().FullName}).");
+        }
     }
 }
