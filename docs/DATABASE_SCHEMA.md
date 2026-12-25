@@ -21,6 +21,30 @@ The canonical directory tree, responsibilities, relative-path format, staging ru
 | Comparison | Id, Name, CaptureAId, CaptureBId, Mode, Opacity, RelativeOutputPath?, CreatedUtc |
 | ExportRecord | Id, Type, RelativePath, Status, SettingsJson, CreatedUtc |
 
+
+## Initial SQLite schema (P2-08)
+
+Each project stores one SQLite database at `.shotbinder/project.db`. The initial schema is created by `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer.InitializeAsync` on an already-open `Microsoft.Data.Sqlite.SqliteConnection`. The initializer enables and verifies foreign-key enforcement on that connection, then creates the tables and indexes in one transaction. It does not create the project directory or database file.
+
+The initial schema creates the six metadata tables from the planned entity list:
+
+| Table | Columns and constraints |
+|---|---|
+| `Projects` | `Id` (TEXT primary key), `Name`, `CreatedUtc`, and positive `SchemaVersion`. |
+| `Sessions` | `Id`, `ProjectId` (foreign key to Projects), `Name`, `State`, `StartedUtc`, optional `EndedUtc`, and non-negative `SortOrder`. State is limited to the persisted `Ready`, `Capturing`, `Paused`, and `Completed` values. |
+| `Captures` | `Id`, `SessionId` (foreign key to Sessions), positive `Sequence`, `CapturedUtc`, `CaptureMethod`, `RelativePath`, `ThumbnailPath`, positive `Width`, `Height`, and `ByteSize`, `MimeType`, `Hash`, and optional `SourceAppName`. `(SessionId, Sequence)` is unique. |
+| `DerivedAssets` | `Id`, `CaptureId` (foreign key to Captures), `Kind`, `Format`, `RelativePath`, positive `Width`, `Height`, and `ByteSize`, `CreatedUtc`, and `SettingsJson`. |
+| `Comparisons` | `Id`, `Name`, `CaptureAId` and `CaptureBId` (foreign keys to Captures), `Mode`, `Opacity`, optional `RelativeOutputPath`, and `CreatedUtc`. |
+| `ExportRecords` | `Id`, `Type`, `RelativePath`, `Status`, `SettingsJson`, and `CreatedUtc`. |
+
+All identifiers are stored as TEXT values; the storage adapters use the canonical Guid `N` representation. Timestamps are TEXT values and the storage adapters must serialize UTC values in an invariant ISO-8601 representation. The schema does not attempt to parse timestamp text or define a timestamp conversion policy.
+
+The `Projects` row mirrors project identity and descriptor metadata, but deliberately has no `RootPath` column. A project database moves with its project directory; the root path is derived from the selected directory and is not persisted in `project.json` or SQLite. `Projects.SchemaVersion` is the project metadata field from the Core `Project` model. It is not the SQLite DDL version.
+
+Foreign keys use `ON DELETE RESTRICT`, avoiding implicit cascading deletion of project, session, capture, derived, and comparison metadata. The schema includes indexes for project session ordering, derived assets by capture, comparisons by either capture, and exports by creation time. Capture sequence uniqueness is enforced by a table constraint.
+
+**Task boundary:** P2-08 creates the initial tables and indexes only. It does not add a schema-history table, migration runner, or `PRAGMA user_version` management; P2-09 owns SQLite schema versioning. Project/session/capture repositories remain P2-10 through P2-12. The initializer is idempotent for a database with this initial schema because it uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`; it is not a migration system and does not rewrite an existing schema.
+
 ## Project model (P2-01)
 
 The Core `Project` entity represents the planned Project fields above:
