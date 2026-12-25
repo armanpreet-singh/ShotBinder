@@ -343,7 +343,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-10: add a global exception boundary
 
-**Task status:** Implementation is on `feature/p1-10-global-exception-boundary`; PR CI and manual Windows exception smoke checks are pending. The branch is based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
+**Task status:** Implementation is on `feature/p1-10-global-exception-boundary`; draft PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) is open and Windows Actions run [#56](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729485004) is in progress. Manual Windows exception smoke checks remain pending. The branch is based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
 
 **Changed on this task branch:**
 - Register the WinUI/XAML `Application.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, and `TaskScheduler.UnobservedTaskException` callbacks before application XAML initialization.
