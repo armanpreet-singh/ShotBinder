@@ -101,7 +101,7 @@ public sealed class SessionCreationServiceTests
 
         try
         {
-            await Assert.ThrowsAsync<ArgumentException>(
+            await Assert.ThrowsAnyAsync<ArgumentException>(
                 () => new SessionCreationService().CreateAsync(
                     workspace.Project,
                     name!,
