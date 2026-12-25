@@ -327,7 +327,7 @@ This log records completed implementation chunks and verification evidence. It i
 - Write UTF-8 log files below the app's Local Application Data directory in `ShotBinder/Logs`, named by UTC date.
 - Retain seven days of logs, cap each file at 1 MiB, and cap each UTC day at three files. Entries are appended under a lock; when a file-system error occurs, a Debug diagnostic is emitted and the application is not failed by the logger.
 - Configure the App logger factory at Information level. Current call sites record app initialization, launch, window activation/close, and primary navigation changes.
-- Do not log clipboard/screenshot payloads, screenshot bytes/content, project content, or other sensitive user data. P1-10 will add the global exception boundary.
+- Do not log clipboard/screenshot payloads, screenshot bytes/content, project content, or other sensitive user data. P1-10 adds a privacy-conscious global exception boundary.
 - Added `tests/ShotBinder.Infrastructure.Tests` as a Windows-targeted xUnit project and added it to the solution. Tests cover severity/event/exception formatting, rotation and daily caps, concurrent writes, and retention cleanup.
 - No native interop or additional logging framework was added.
 
@@ -343,7 +343,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-10: add a global exception boundary
 
-**Task status:** Implementation is on `feature/p1-10-global-exception-boundary`; draft PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) is open and Windows Actions run [#56](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729485004) is in progress. Manual Windows exception smoke checks remain pending. The branch is based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
+**Task status:** Implementation is merged in PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) at `94e8832fecf1495110e68fc215698a59c22d149e`. PR-head run [#57](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729700357) and post-merge integration run [#58](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51730361364) both passed. Manual Windows exception smoke checks remain outstanding. The branch was based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
 
 **Changed on this task branch:**
 - Register the WinUI/XAML `Application.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, and `TaskScheduler.UnobservedTaskException` callbacks before application XAML initialization.
@@ -355,8 +355,33 @@ This log records completed implementation chunks and verification evidence. It i
 - Move logger-factory disposal to process exit so the normal window-close event and last-chance process diagnostics still use the provider.
 
 **Verification:**
-- Automated tests and Windows Release build are pending the P1-10 branch CI run.
+- PR-head Windows Actions run #57 and post-merge run #58 both passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), Core tests (2 passed), Infrastructure tests (6 passed), and TRX summary (8 passed, 0 failed, 0 skipped).
 - No local Windows build, MSIX installation, or interactive exception smoke test is claimed.
 - The manual smoke-test procedure is recorded in `docs/TESTING.md`; fault injection must remain temporary and local to a disposable test build.
 
-**Next:** Run the P1-10 Windows CI workflow, inspect build/test/TRX output, then complete the disposable Windows exception smoke checks. Keep P1-10 unchecked until those acceptance checks pass.
+**Next:** Complete the disposable Windows exception smoke checks, confirming Critical/Error diagnostics, omission of exception messages/Data, and unchanged default failure behavior. Keep P1-10 unchecked until manual acceptance passes.
+
+
+## 2026-12-25 — P2-01: add the Project model
+
+**Task status:** Implementation is on `feature/p2-01-project-model`, based on P1-10 merge commit `94e8832fecf1495110e68fc215698a59c22d149e`. Draft PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) is open. The initial workflow run #59 was cancelled when the test assertion fix moved the PR head; the replacement Windows run is queued on the corrected head. No P2-01 build/test result is claimed yet.
+
+**Model contract:**
+- Added `ShotBinder.Core.Projects.Project` as a platform-independent Core entity.
+- Properties: `Guid Id`, `string Name`, `DateTimeOffset CreatedUtc`, `string RootPath`, and `int SchemaVersion`.
+- Properties are read-only after construction.
+- Reject an empty Guid, null/empty/whitespace Name or RootPath, a creation timestamp whose UTC offset is not zero, and a non-positive schema version.
+- Preserve Name and RootPath exactly as supplied. Do not sanitize display names or normalize filesystem paths in this task; filename sanitization, folder layout, project descriptor, and persistence are later tasks.
+- No filesystem access, SQLite package, database schema, or Infrastructure reference is introduced into Core.
+
+**Tests added:**
+- Verify construction with complete valid metadata.
+- Verify exact Name/RootPath preservation.
+- Verify invalid identity, blank metadata, non-UTC offset, and non-positive schema version rejection. Null string cases accept the documented `ArgumentNullException` subtype through `Assert.ThrowsAny<ArgumentException>`.
+- Tests are added to the existing platform-neutral `ShotBinder.Core.Tests` project.
+
+**Verification:**
+- P2-01 task CI is pending. No local build or test run is claimed.
+- P1-10 baseline: PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 and post-merge run #58 both passed. Each recorded 0 warnings, 0 errors and 8 passing tests (2 Core + 6 Infrastructure).
+
+**Next:** Complete the replacement P2-01 Windows CI run on the corrected PR head, inspect formatting/Release build/TRX results, and correct any issues before requesting merge.

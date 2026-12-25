@@ -4,19 +4,19 @@
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p1-10-global-exception-boundary`
+**Current task branch:** `feature/p2-01-project-model`
 
 ## Progress snapshot
 
 - **Last completed task IDs:** P0-01 through P0-07, P1-01 through P1-06. P1-07 and P1-08 implementations are merged and automated verification passed; their manual Windows acceptance remains open.
-- **Current milestone:** Phase 1 — Application skeleton (in progress).
-- **Current implementation chunk:** P1-10 — Add a global exception boundary on `feature/p1-10-global-exception-boundary`, based on the P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`. P1-09 PR #11 is merged; post-merge run #55 passed Release build (0 warnings, 0 errors) and six tests (2 Core + 4 Infrastructure, 0 failed, 0 skipped). P1-10 registers WinUI/XAML, AppDomain, and unobserved-task exception hooks; exception type/stack formatting excludes messages and `Exception.Data`. Two formatter tests have been added. P1-10 CI and manual Windows exception smoke acceptance are pending. P1-07, P1-08, and P1-09 manual Windows checks remain outstanding.
-- **Next incomplete task:** P1-10 — run Windows CI and complete the disposable Windows exception smoke test. P1-07 window sizing, P1-08 navigation, and P1-09 log-file acceptance remain separate manual checks.
-- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are checked. P1-07 through P1-09 remain unchecked pending manual Windows acceptance; P1-10 is in progress. See `ROADMAP.md`.
+- **Current milestone:** Phase 2 — Build project storage and the domain model (in progress).
+- **Current implementation chunk:** P2-01 — Add the Project model on `feature/p2-01-project-model`, based on P1-10 merge commit `94e8832fecf1495110e68fc215698a59c22d149e`. Added the immutable `ShotBinder.Core.Projects.Project` entity with Id, Name, CreatedUtc, RootPath, and SchemaVersion. Constructor checks require a non-empty Guid, nonblank Name/RootPath, zero-offset UTC timestamp, and positive schema version. Names/paths are preserved as supplied; sanitization, path layout, descriptors, and persistence remain later tasks. Core unit tests cover valid values and invalid invariants. P2-01 task CI is pending. P1-07 through P1-10 manual Windows acceptance remains open.
+- **Next incomplete task:** P2-01 — run Windows CI and confirm Project model tests/Release build. P1-07 main-window, P1-08 navigation, P1-09 log-file, and P1-10 exception-boundary manual Windows checks remain separate outstanding items.
+- **Roadmap progress:** 13 of 133 tasks checked. P1-04 through P1-06 are checked. P1-07 through P1-10 remain unchecked pending manual Windows acceptance; P2-01 is in progress. See `ROADMAP.md`.
 
 ## Latest commits and pull requests
 
-- **Latest integration baseline:** `c70fbb668e6ea27e8565f0410823e4f3f6890e34` — merge commit for PR #11 (P1-09 diagnostics logging). Post-merge Windows Actions run [51728738857](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51728738857) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and six tests (2 Core + 4 Infrastructure, 0 failed, 0 skipped). Docs-only run #54 also passed.
+- **Latest integration baseline:** `94e8832fecf1495110e68fc215698a59c22d149e` — merge commit for PR #12 (P1-10 global exception boundary). PR-head Windows Actions run [#57](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729700357) passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and eight tests (2 Core + 6 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#58](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51730361364) passed.
 - **P1-04 PR #5:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/5) into `feature/v1-development` on 2026-12-24.
 - **P1-04 final-head CI:** [run 51629860406](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51629860406) passed for head `51e2697032b76febd5ea2fe99685c3cadf1dbbe0`, including toolchain check, packaged WinUI probe, restore, formatting, Release build, and the then-empty test step.
 - **P1-05 task branch:** `feature/p1-05-create-unit-test-project`, created from integration commit `ad9bc7f144f070340e1cce30c64358ff37e9dbdf`; tested code/config head `166b317ac3c3a34011c13d69485906bd7979a644`.
@@ -30,7 +30,8 @@
 - **P1-08 PR #10:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/10) into `feature/v1-development` at `a6d53ca291da4f501c0c2a717488647ce50958a1`. PR-head run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) and post-merge run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) passed Release build and tests (2 passed, 0 failed, 0 skipped). Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding.
 - **P1-09 task branch:** `feature/p1-09-diagnostics-logging`, created from P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`; implementation commit `842edf74707cafdb4da2cb42a30cc240a10ef2a2`.
 - **P1-09 PR #11:** [merged](https://github.com/armanpreet-singh/ShotBinder/pull/11) into `feature/v1-development` at `c70fbb668e6ea27e8565f0410823e4f3f6890e34`. PR source run #52, documentation run #54, and post-merge integration run #55 passed; run #55 recorded 0 warnings, 0 errors and six passing tests. Manual Windows log-file inspection remains outstanding.
-- **P1-10 task branch:** `feature/p1-10-global-exception-boundary`, created from P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`; implementation commit `9ec2a458c8b6f1e9ebfd6db10e9a0b0b2ec3bd90`, latest source fix `6bfbce72c977ced014982d83ee3d0c97a1c165e0`. Draft PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) is open. Windows Actions run [#56](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51729485004) is in progress on head `e4e0099d16d1dcb31cbb07832115a5052fdd54bd`; no P1-10 verification result is recorded yet.
+- **P1-10 task branch:** `feature/p1-10-global-exception-boundary`, created from P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`; implementation commits `9ec2a458c8b6f1e9ebfd6db10e9a0b0b2ec3bd90` and `6bfbce72c977ced014982d83ee3d0c97a1c165e0`. PR [#12](https://github.com/armanpreet-singh/ShotBinder/pull/12) merged at `94e8832fecf1495110e68fc215698a59c22d149e`. PR-head run #57 and post-merge run #58 passed; both had 0 warnings/errors and 8 tests. Manual Windows exception smoke acceptance remains outstanding.
+- **P2-01 task branch:** `feature/p2-01-project-model`, created from P1-10 merge commit `94e8832fecf1495110e68fc215698a59c22d149e`; model/test commit `5dd53d3a4344c0d8a84564cf75cc8648938dadd1`, test assertion fix `f9e7305a0f3f80377d3fb6d5493bd009df518edd`, documentation commits `47b643486c9a5124ebeb56932f0e0cfed9b20eb8` and `bf235fb3e7f531fd6f2d3fc202b571381253b442`. Draft PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) is open. CI on the corrected head is queued.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
 ## P1-07 implementation
@@ -74,6 +75,16 @@
 - Branch head `6bfbce72c977ced014982d83ee3d0c97a1c165e0`. CI and manual Windows exception smoke checks remain pending; no local Windows validation is claimed.
 
 
+## P2-01 implementation
+
+- Added the platform-independent `ShotBinder.Core.Projects.Project` entity.
+- Metadata: non-empty Guid Id, nonblank Name, zero-offset UTC CreatedUtc, nonblank RootPath, and positive SchemaVersion.
+- Properties are read-only; the constructor preserves supplied Name/RootPath without sanitizing or normalizing.
+- Added Core tests for construction, metadata preservation, and invalid invariants.
+- No filesystem, SQLite, descriptor, or Infrastructure behavior is included in P2-01.
+- CI and PR are pending; no local build/test is claimed.
+
+
 ## P1-06 implementation
 
 - Added root `Directory.Build.props` with `Nullable=enable` so all SDK-style projects inherit nullable reference types.
@@ -102,7 +113,8 @@
 - **P1-07:** PR #9 is merged. Corrected run [51724039263](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724039263) and post-merge integration run [51724834276](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724834276) passed toolchain checks, packaged probe, restore, formatting, Release build (0 warnings, 0 errors), tests (2 passed, 0 failed, 0 skipped), and TRX summary. Manual Windows launch/resize/minimum-size/close/relaunch acceptance remains outstanding.
 - **P1-08:** PR #10 merged at `a6d53ca291da4f501c0c2a717488647ce50958a1`. PR-head run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) and post-merge run [51726480733](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51726480733) passed Release build and tests (2 passed, 0 failed, 0 skipped). Manual Dashboard, Projects, Settings, keyboard, and resize acceptance remains outstanding.
 - **P1-09:** PR #11 merged at `c70fbb668e6ea27e8565f0410823e4f3f6890e34`. Source run #52, docs-only run #54, and post-merge run #55 passed; run #55 passed Release build (0 warnings, 0 errors) and six tests (0 failed, 0 skipped). Manual Windows log-file acceptance remains outstanding.
-- **P1-10:** Active on `feature/p1-10-global-exception-boundary`; source implementation and two formatter tests are committed through `6bfbce72c977ced014982d83ee3d0c97a1c165e0`. PR CI and manual Windows exception smoke acceptance are pending.
+- **P1-10:** PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`. PR-head run #57 and post-merge run #58 passed Release build (0 warnings, 0 errors) and 8 tests (2 Core + 6 Infrastructure). Manual Windows exception smoke acceptance remains outstanding.
+- **P2-01:** Active on `feature/p2-01-project-model`; Project entity and Core tests committed, with a follow-up null-validation assertion fix. Draft PR #13 is open; the replacement Windows task CI run is queued after the first run was cancelled by the head update.
 - **App launch/package:** CI builds the app assembly but does not install the MSIX or interactively launch it. Local Windows installation/launch evidence remains outstanding.
 - **Local development toolchain:** No local development-toolchain verifier run is recorded. CI evidence does not prove the user's personal Windows toolchain state.
 
@@ -120,11 +132,12 @@
 2. Complete P1-08 manual Dashboard, Projects, Settings, keyboard, and resize smoke tests. Its PR-head and post-merge Windows CI are green.
 3. Complete P1-09 manual Windows launch/log-file acceptance; PR source CI, docs CI, and post-merge integration CI are green.
 4. Complete P1-10's disposable Windows exception smoke test, checking local Critical/Error diagnostics, privacy omissions, and preserved default exception behavior.
-5. Run `scripts/Verify-DevelopmentEnvironment.ps1`
-6. Validate a local Windows 11 Release build
-7. The exact minimum supported Windows 11 build
-8. CI dependency caching
-9. MSIX signing
+5. Complete P2-01 Windows CI and verify the Core model test results.
+6. Run `scripts/Verify-DevelopmentEnvironment.ps1`
+7. Validate a local Windows 11 Release build
+8. The exact minimum supported Windows 11 build
+9. CI dependency caching
+10. MSIX signing
 
 ## Implementation decisions to preserve
 
@@ -148,7 +161,7 @@
 
 1. Read this file first.
 2. Verify integration branch head, current task branch, roadmap, implementation log, source tree, PR state, and latest Actions run.
-3. P1-04 through P1-06 are complete and merged. P1-07 PR #9 and P1-08 PR #10 are merged with green CI; their manual Windows acceptance remains outstanding. P1-09 PR #11 merged at `c70fbb668e6ea27e8565f0410823e4f3f6890e34` and post-merge run #55 passed build and all six tests; manual log-file acceptance remains open. P1-10 is active on `feature/p1-10-global-exception-boundary`.
+3. P1-04 through P1-06 are complete and merged. P1-07 through P1-10 implementations are merged with automated checks recorded; manual Windows acceptance remains open. P1-10 PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 passed build and eight tests, while post-merge run #58 is pending. P2-01 is active on `feature/p2-01-project-model`.
 4. Submit all repository changes through PRs targeting `feature/v1-development`; do not commit directly to the integration branch or `main`, and do not merge without explicit user authorization.
 5. After every implementation chunk, synchronize `ROADMAP.md`, `CHANGELOG.md`, relevant technical documentation, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint.
 

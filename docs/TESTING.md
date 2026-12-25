@@ -29,6 +29,17 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore --log
 
 A successful test command is not enough by itself: confirm that TRX output exists and reports discovered tests. An empty or absent TRX file is not unit-test coverage.
 
+## Project model unit tests (P2-01)
+
+P2-01 adds `ProjectTests` to the platform-neutral Core test project. The tests verify:
+- Construction with the complete set of Project metadata.
+- Exact preservation of the supplied display name and root path, without sanitization or normalization.
+- Rejection of an empty project ID, null/empty/whitespace name, and null/empty/whitespace root path.
+- Rejection of a creation timestamp with a non-zero UTC offset.
+- Rejection of zero or negative schema versions.
+
+The model tests do not touch the filesystem or database. Folder creation, filename sanitization, project descriptors, schema migration, and repositories are covered by their later roadmap tasks.
+
 ## Infrastructure diagnostics logging tests (P1-09)
 
 P1-09 adds `tests/ShotBinder.Infrastructure.Tests`, a Windows-targeted xUnit.net v3 project that references Infrastructure. Its initial tests cover:
