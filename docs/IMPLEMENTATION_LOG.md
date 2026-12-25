@@ -533,17 +533,37 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-08: create the initial SQLite schema
 
-**Task status:** In progress on `feature/p2-08-initial-sqlite-schema`, based on P2-07 merge commit `3bfb1f4c1d51ea01f07470e7cde9a8c529ff1ff0`.
+**Task status:** Complete; PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) merged into `feature/v1-development` at `ccb9c04019886485506f287b699e44328a95e13b`.
 
 **Implementation:**
 - Added `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`. It requires an already-open `SqliteConnection`, enables and verifies foreign-key enforcement on that connection, and executes schema DDL inside one transaction. It does not create the project folder or database file.
 - Added the initial `Projects`, `Sessions`, `Captures`, `DerivedAssets`, `Comparisons`, and `ExportRecords` tables, plus indexes for session ordering, derived assets by capture, comparisons by either capture, and export creation time.
 - Added primary/foreign keys, non-empty metadata checks, positive dimensions/byte sizes/schema version, non-negative session ordering, the defined SessionState vocabulary, and unique capture sequence per session. Foreign keys use RESTRICT rather than cascading deletion.
-- Kept `Projects.RootPath` out of SQLite because the project root is derived from the selected directory; `Projects.SchemaVersion` remains the project metadata field and is not the SQLite DDL version.
-- Deliberately did not add schema-history metadata, migration logic, or `PRAGMA user_version`; P2-09 owns database schema versioning. Repository work remains P2-10 through P2-12.
+- Kept `Projects.RootPath` out of SQLite because the project root is derived from the selected directory; `Projects.SchemaVersion` remains project metadata and is not the SQLite DDL version.
 
-**Tests added:** `ProjectDatabaseInitializerTests` verifies all six tables, Project row columns/root-path omission, foreign-key activation, idempotent initialization, session/capture relationships, per-session sequence uniqueness, restricted deletion, and the open-connection precondition.
+**Tests:** `ProjectDatabaseInitializerTests` verifies all six tables, Project row columns/root-path omission, foreign-key activation, idempotent initialization, session/capture relationships, per-session sequence uniqueness, restricted deletion, and the open-connection precondition.
 
-**Verification:** Draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) is open against `feature/v1-development`. PR-head Windows Actions run [#83](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759709725) was queued on the initial PR head when this entry was updated; re-check the newest run because subsequent checkpoint synchronization can trigger a newer workflow. The P2-07 baseline PR-head run #81 and post-merge run #82 both passed 102 tests with 0 build warnings and 0 errors.
+**Verification:**
+- PR-head Windows Actions run [#84](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759850678) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 106 tests (91 Core + 15 Infrastructure, 0 failed, 0 skipped).
+- Post-merge integration run [#85](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51760184012) also passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 106 tests (91 Core + 15 Infrastructure, 0 failed, 0 skipped).
+- No local Windows build/test is claimed.
 
-**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-08 complete.
+**Next:** P2-09 — add SQLite DDL schema versioning. Keep this distinct from the project metadata `SchemaVersion` field.
+
+## 2026-12-25 — P2-09: add SQLite schema versioning
+
+**Task status:** In progress on `feature/p2-09-sqlite-schema-versioning`, based on P2-08 merge commit `ccb9c04019886485506f287b699e44328a95e13b`.
+
+**Implementation:**
+- Added `ShotBinder.Infrastructure.Storage.ProjectDatabaseSchemaVersionManager`, using SQLite's native `PRAGMA user_version` as the database DDL version.
+- Defined current baseline schema version 1. Version 0 represents the unversioned P2-08 baseline. `EnsureCurrentVersionAsync` verifies that all six baseline tables exist before it records version 1.
+- Records the version stamp inside a transaction and re-reads the version after acquiring the transaction. The call is idempotent for already-versioned databases.
+- Rejects an incomplete version-0 schema without changing its version, and rejects a database reporting a version newer than the application supports. It never silently downgrades a database.
+- Kept SQLite DDL versioning separate from the project metadata `SchemaVersion` field in `project.json` and the Projects table. The required call order is: open connection, call `ProjectDatabaseInitializer.InitializeAsync`, then call `ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync`.
+- Future DDL changes must add explicit sequential migration code and tests before incrementing `CurrentVersion`. This task does not add a migration-history table, repositories, or schema changes beyond stamping the P2-08 baseline.
+
+**Tests added:** `ProjectDatabaseSchemaVersionManagerTests` covers initial version stamping, idempotence, refusal to version an empty database, refusal to version an incomplete baseline, rejection of a newer version without modifying it, and the open-connection precondition.
+
+**Verification:** P2-09 Windows CI has not yet run. The P2-08 PR-head run #84 passed 106 tests with a zero-warning/zero-error Release build. P2-08 post-merge run #85 was still executing its test step at the last check.
+
+**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-09 complete.

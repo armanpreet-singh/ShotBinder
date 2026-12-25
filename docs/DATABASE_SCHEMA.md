@@ -45,6 +45,20 @@ Foreign keys use `ON DELETE RESTRICT`, avoiding implicit cascading deletion of p
 
 **Task boundary:** P2-08 creates the initial tables and indexes only. It does not add a schema-history table, migration runner, or `PRAGMA user_version` management; P2-09 owns SQLite schema versioning. Project/session/capture repositories remain P2-10 through P2-12. The initializer is idempotent for a database with this initial schema because it uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`; it is not a migration system and does not rewrite an existing schema.
 
+## SQLite schema versioning (P2-09)
+
+SQLite's native `PRAGMA user_version` is the authoritative version for the database DDL. The current baseline version is **1**, representing all six tables and indexes created by P2-08. Version zero means the database has not yet been version-stamped. This integer is separate from both the root `project.json` `schemaVersion` and `Projects.SchemaVersion`, which describe project metadata/format rather than the SQLite DDL.
+
+The required initialization order is:
+
+1. Open the per-project `.shotbinder/project.db` connection.
+2. Call `ProjectDatabaseInitializer.InitializeAsync` to create the P2-08 baseline tables and indexes.
+3. Call `ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync` to verify the six baseline tables and record `PRAGMA user_version = 1`.
+
+The version manager only records version 1 after it confirms the baseline tables exist. The stamp is committed in a transaction, so a failure cannot leave a partially written version value. Repeating the operation on a version-1 database is a no-op. A database with missing baseline tables remains at version zero and is rejected. A database reporting a version newer than the application supports is rejected without being downgraded or modified.
+
+Future DDL changes must add explicit, sequential migrations from the prior version, then increment `ProjectDatabaseSchemaVersionManager.CurrentVersion` only when the corresponding migration and tests are included. Do not use the project metadata `SchemaVersion` column for this purpose. P2-09 adds the native version marker and baseline validation; it does not add a separate migration-history table or any repository APIs.
+
 ## Project model (P2-01)
 
 The Core `Project` entity represents the planned Project fields above:

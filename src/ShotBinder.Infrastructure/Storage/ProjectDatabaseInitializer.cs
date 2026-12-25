@@ -105,8 +105,9 @@ public static class ProjectDatabaseInitializer
     /// <param name="cancellationToken">Token used to cancel schema creation.</param>
     /// <remarks>
     /// Foreign-key enforcement is enabled on the supplied connection. The DDL is applied in
-    /// one transaction. Database schema version tracking is intentionally left to P2-09.
-    /// This method does not create the project directory or database file.
+    /// one transaction. Call ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync after
+    /// creating the baseline schema to record the SQLite DDL version. This method does not
+    /// create the project directory or database file.
     /// </remarks>
     public static async Task InitializeAsync(
         SqliteConnection connection,

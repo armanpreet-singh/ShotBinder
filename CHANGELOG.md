@@ -5,7 +5,8 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
-- Started P2-08 in draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) with `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`, creating the six planned SQLite metadata tables and indexes transactionally, enabling foreign keys on the supplied connection, and adding focused Infrastructure schema tests. Initial PR-head Windows CI run #83 was queued; DDL schema-version tracking remains P2-09.
+- Started P2-09 with `ProjectDatabaseSchemaVersionManager`, using SQLite `PRAGMA user_version` for DDL versioning, validating all six P2-08 baseline tables before recording version 1, and rejecting incomplete or newer databases. Adds focused Infrastructure tests; no schema-history table or repository APIs.
+- Completed P2-08 in PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20), adding `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`, six planned SQLite metadata tables and indexes, transactional DDL, foreign-key enforcement, and Infrastructure tests. Merged at `ccb9c04019886485506f287b699e44328a95e13b`; PR-head Windows run #84 passed a zero-warning/zero-error Release build and 106 tests (91 Core + 15 Infrastructure, 0 failed, 0 skipped). Post-merge Windows Actions run #85 also passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 106 tests (91 Core + 15 Infrastructure, 0 failed, 0 skipped).
 - Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01.
 - Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest. Its x64 Release build passed CI run 51622075793 with zero warnings and errors.
 - Added the platform-independent `ShotBinder.Core` class library for P1-03, targeting `net10.0` without WinUI or Windows-specific package references. Windows Actions run 51628500132 passed restore, formatting verification, and Release build with 0 warnings and 0 errors.
@@ -43,6 +44,7 @@ All notable changes to ShotBinder are documented here.
 - Added the mandatory resume-checkpoint process and defined the recovery fields.
 
 ### Technical
+- Kept SQLite DDL versioning (`PRAGMA user_version`) separate from the project metadata `SchemaVersion` field in `project.json` and the Projects table. Future DDL changes require explicit sequential migrations and tests before the supported version is incremented.
 - Kept the P2-08 schema initializer separate from migrations and repositories: it does not create the database file/directory or update `PRAGMA user_version`; P2-09 owns database schema versioning.
 - Completed P2-07 by adding `Microsoft.Data.Sqlite` 10.0.16 to the Windows-targeted Infrastructure project only. PR #19 merged at `3bfb1f4c1d51ea01f07470e7cde9a8c529ff1ff0`; PR-head run #81 and post-merge run #82 passed restore, format verification, Release build (0 warnings, 0 errors), and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped). The .NET 10 package line matches the pinned application baseline and existing `Microsoft.Extensions.*` 10.0.16 dependencies. Core remains SQLite-free; no EF Core was added.
 - Added .NET/Visual Studio build-output and Windows packaging exclusions to `.gitignore`.
