@@ -227,6 +227,7 @@ public sealed class AtomicFileWriterTests
     [InlineData("/outside.txt")]
     public async Task RejectsAbsoluteAndTraversalDestinationPaths(string relativePath)
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -235,7 +236,8 @@ public sealed class AtomicFileWriterTests
 
             await Assert.ThrowsAsync<ArgumentException>(() => writer.WriteAsync(
                 relativePath,
-                (stream, token) => Task.CompletedTask));
+                (stream, token) => Task.CompletedTask,
+                cancellationToken));
         }
         finally
         {
@@ -246,6 +248,7 @@ public sealed class AtomicFileWriterTests
     [Fact]
     public async Task RejectsAStagingDirectoryOutsideTheProjectStagingRoot()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -255,6 +258,7 @@ public sealed class AtomicFileWriterTests
             await Assert.ThrowsAsync<ArgumentException>(() => writer.WriteAsync(
                 "Originals/capture.png",
                 (stream, token) => Task.CompletedTask,
+                cancellationToken,
                 stagingDirectoryRelativePath: "Temp"));
         }
         finally
@@ -266,6 +270,7 @@ public sealed class AtomicFileWriterTests
     [Fact]
     public async Task RejectsStagingAreaAsFinalDestination()
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
 
         try
@@ -274,7 +279,8 @@ public sealed class AtomicFileWriterTests
 
             await Assert.ThrowsAsync<ArgumentException>(() => writer.WriteAsync(
                 ".shotbinder/staging/capture.tmp",
-                (stream, token) => Task.CompletedTask));
+                (stream, token) => Task.CompletedTask,
+                cancellationToken));
         }
         finally
         {
@@ -291,7 +297,7 @@ public sealed class AtomicFileWriterTests
         try
         {
             var writer = new AtomicFileWriter(temporaryDirectory);
-            var bothWritersReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var bothWritersReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var readyCount = 0;
 
             async Task<bool> TryWriteAsync(string content)
@@ -304,7 +310,7 @@ public sealed class AtomicFileWriterTests
                         {
                             if (Interlocked.Increment(ref readyCount) == 2)
                             {
-                                bothWritersReady.SetResult();
+                                bothWritersReady.SetResult(true);
                             }
 
                             await bothWritersReady.Task.WaitAsync(token);
@@ -323,8 +329,8 @@ public sealed class AtomicFileWriterTests
                 TryWriteAsync("writer one"),
                 TryWriteAsync("writer two"));
 
-            Assert.Single(results.Where(result => result));
-            Assert.Single(results.Where(result => !result));
+            Assert.Single(results, result => result);
+            Assert.Single(results, result => !result);
 
             var writtenContent = await File.ReadAllTextAsync(
                 Path.Combine(temporaryDirectory, "Exports", "one.zip"),

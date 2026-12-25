@@ -143,7 +143,7 @@ public sealed class AtomicFileWriter
                 parameterName);
         }
 
-        var normalizedPath = relativePath.Replace('\', '/');
+        var normalizedPath = relativePath.Replace('\\', '/');
         var segments = normalizedPath.Split('/');
 
         if (segments.Any(segment =>
