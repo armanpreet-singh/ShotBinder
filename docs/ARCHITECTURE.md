@@ -84,6 +84,10 @@ Infrastructure references `Microsoft.Data.Sqlite` directly; Core remains indepen
 
 The initializer is deliberately not a database migration mechanism. P2-09 adds schema-version tracking and migrations; P2-10 through P2-12 add repositories. The initializer does not create directories or open database files, and callers remain responsible for creating/opening the project database connection with foreign-key enforcement enabled on every connection they use.
 
+## SQLite schema versioning (P2-09)
+
+`ProjectDatabaseSchemaVersionManager` uses SQLite's native `PRAGMA user_version` to track the database DDL version. The initial six-table P2-08 schema is version 1. After `ProjectDatabaseInitializer.InitializeAsync` creates the baseline schema, callers run `EnsureCurrentVersionAsync`, which validates the six required tables and transactionally records version 1. It is idempotent for version-1 databases, rejects incomplete unversioned schemas, and refuses databases created by a newer app version. This version is distinct from the project metadata `SchemaVersion` field stored in `project.json` and the Projects table. Future DDL changes must add explicit sequential migrations and tests before incrementing the supported version.
+
 ## Global exception boundary (P1-10)
 
 The App composition root registers three last-resort diagnostic boundaries: WinUI/XAML `Application.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, and `TaskScheduler.UnobservedTaskException`. Fatal/unhandled UI and AppDomain exceptions are logged at Critical; unobserved task failures are logged at Error. The UI exception is deliberately left unhandled, and the task event does not call `SetObserved`, so diagnostics do not silently recover an unknown application state or change the runtime's configured escalation policy. Exception diagnostics include exception type names and the outer stack trace only. Exception messages and `Data` values are omitted because they may contain user-provided content. If logging is not yet initialized or logging itself fails, the boundary falls back to a minimal Debug message and never throws while reporting another exception.
