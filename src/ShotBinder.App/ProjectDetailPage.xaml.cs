@@ -197,7 +197,20 @@ public sealed partial class ProjectDetailPage : Page
 
         try
         {
-            await _projectDeletionService.DeleteAsync(projectToDelete);
+            try
+            {
+                await _projectDeletionService.DeleteAsync(projectToDelete);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    "The selected project could not be moved to the Recycle Bin ({ExceptionType}).",
+                    exception.GetType().FullName);
+                StatusTextBlock.Text =
+                    "ShotBinder could not complete moving this project to the Windows Recycle Bin. Check the project folder before trying again.";
+                StatusTextBlock.Visibility = Visibility.Visible;
+                return;
+            }
 
             var catalogUpdated = true;
             try
@@ -214,28 +227,28 @@ public sealed partial class ProjectDetailPage : Page
 
             if (!catalogUpdated)
             {
-                var warningDialog = new ContentDialog
+                try
                 {
-                    Title = "Project moved",
-                    Content = "ShotBinder moved the project folder to the Windows Recycle Bin, but could not update its recent-project list. The missing project will be hidden; if you restore it, it may appear again.",
-                    CloseButtonText = "OK",
-                    XamlRoot = XamlRoot,
-                };
-                await warningDialog.ShowAsync();
+                    var warningDialog = new ContentDialog
+                    {
+                        Title = "Project moved",
+                        Content = "ShotBinder moved the project folder to the Windows Recycle Bin, but could not update its recent-project list. The missing project will be hidden; if you restore it, it may appear again.",
+                        CloseButtonText = "OK",
+                        XamlRoot = XamlRoot,
+                    };
+                    await warningDialog.ShowAsync();
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(
+                        "The recent-project cleanup warning could not be displayed ({ExceptionType}).",
+                        exception.GetType().FullName);
+                }
             }
 
             // Do not leave a back-stack entry that points to the deleted project.
             Frame.BackStack.Clear();
             Frame.Navigate(typeof(ProjectsPage));
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(
-                "The selected project could not be moved to the Recycle Bin ({ExceptionType}).",
-                exception.GetType().FullName);
-            StatusTextBlock.Text =
-                "ShotBinder could not complete moving this project to the Windows Recycle Bin. Check the project folder before trying again.";
-            StatusTextBlock.Visibility = Visibility.Visible;
         }
         finally
         {
