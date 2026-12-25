@@ -36,7 +36,15 @@ The listener is removed on pause, finish, and application shutdown. Text and non
 - Logs are stored under the app's Local Application Data directory in `ShotBinder/Logs`, using UTC date-based filenames.
 - Retention is seven days, with a 1 MiB per-file limit and no more than three files per UTC day. Entries are synchronously appended under a provider lock; this task is for low-volume lifecycle/navigation diagnostics, not high-throughput telemetry.
 - File-system failures fall back to `System.Diagnostics.Debug.WriteLine` and do not crash the app.
-- Never log screenshot/clipboard payloads, image bytes, project content, or sensitive user data. P1-10 adds the global exception boundary and its logging.
+- Never log screenshot/clipboard payloads, image bytes, project content, or sensitive user data. P1-10's exception formatter also omits exception messages and Data values.
+
+## Global exception boundary (P1-10)
+
+- Register the WinUI/XAML `Application.UnhandledException` event, `AppDomain.CurrentDomain.UnhandledException`, and `TaskScheduler.UnobservedTaskException` before application XAML initialization where possible.
+- Log unhandled WinUI/AppDomain failures at Critical and unobserved task failures at Error through the existing local logger.
+- Keep the WinUI exception unhandled and do not call `UnobservedTaskExceptionEventArgs.SetObserved`; this boundary records failures without pretending recovery is safe or overriding runtime policy.
+- Log exception type names and stack trace only. Do not persist exception messages or `Exception.Data`, which may contain screenshot, clipboard, project, or other user content.
+- If the logger is unavailable during early startup or fails while handling an exception, emit only a minimal Debug fallback. Do not throw from a global exception callback.
 
 ## Current status
 

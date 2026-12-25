@@ -81,6 +81,19 @@ Run this check on the documented Windows 11 x64 product-test environment:
 
 These are navigation-shell acceptance checks only. Project creation, capture/session workflows, preferences, and other destination-specific product behavior are not claimed by the placeholder landing pages. Record the Windows build, app build/commit, each result, and any observed issue in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md.
 
+## Global exception boundary smoke test (P1-10)
+
+Run on a disposable Windows 11 test build. Do not add permanent fault-injection controls to production UI.
+
+1. In a temporary local-only Debug change, throw a known exception from a WinUI event callback. Launch the app, trigger the callback, and confirm the local diagnostics file receives a Critical entry for the WinUI/XAML boundary with exception type and stack metadata.
+2. Confirm the recorded entry omits the exception message and all `Exception.Data` values. Use synthetic test strings only; never use real screenshot, clipboard, or project content in an injected exception.
+3. Confirm the WinUI exception is not marked handled and that the framework's default failure behavior is preserved. Do not treat a process crash as a passed recovery test.
+4. In a separate disposable test, cause an unhandled background-thread exception and confirm the AppDomain boundary records its type, stack, and `IsTerminating` flag before normal runtime termination.
+5. Optionally exercise an unobserved faulted Task in a controlled test harness and confirm an Error entry is written. Do not force `SetObserved`; the runtime's configured escalation policy must remain unchanged.
+6. Remove all temporary fault-injection code. Record the Windows build, app commit, log path, and observed result. A green CI build is not a substitute for this interactive Windows check.
+
+The boundary is best-effort diagnostics, not a recovery layer. It cannot recover from process-corrupting failures and must not suppress unhandled UI/AppDomain exceptions.
+
 ## CI boundaries
 
 GitHub Actions uses a Windows runner. Automated build and test checks run when ShotBinder.sln and test projects are present. Tests requiring an interactive Windows desktop must be identified explicitly and must not be reported as passing when they were skipped.
