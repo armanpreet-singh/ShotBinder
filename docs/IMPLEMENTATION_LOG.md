@@ -713,7 +713,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-04: open a project
 
-**Status:** Implementation committed on `feature/p3-04-open-project` at `962a08d6537a01c1c2fb69b6fe82143cfdc481f7`; draft PR and Windows CI pending. Manual WinUI acceptance remains outstanding.
+**Status:** Implementation committed on `feature/p3-04-open-project`; latest code/config commit is `6e9c33772f8b1b7fe15179d819dae5d1405628df`. Draft PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) is open. Windows CI is running; manual WinUI acceptance remains outstanding.
 
 - Added `ProjectOpeningService` to Infrastructure. It reloads the selected root's `project.json`, verifies that the descriptor still matches the selected project identity, confirms `.shotbinder/project.db` exists, opens the SQLite connection in read-only mode, checks the exact supported SQLite `user_version`, validates the Projects row against the descriptor, and loads sessions through `SessionRepository`.
 - Opening does not initialize tables, run migrations, or write to the project database. A missing database, stale descriptor identity, missing Project row, mismatched stored metadata, or unsupported/unversioned database schema is rejected with a recoverable error.
@@ -726,9 +726,9 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files added:** `src/ShotBinder.Infrastructure/Projects/ProjectOpeningService.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectOpeningServiceTests.cs`.
 
-**Files modified:** `src/ShotBinder.App/ProjectsPage.xaml`; `src/ShotBinder.App/ProjectsPage.xaml.cs`; `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`; `src/ShotBinder.Infrastructure/Projects/RecentProjectStore.cs`; roadmap, changelog, architecture, testing guidance, and this checkpoint.
+**Files modified:** `src/ShotBinder.App/ProjectsPage.xaml`; `src/ShotBinder.App/ProjectsPage.xaml.cs`; `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`; `src/ShotBinder.App/ShotBinder.App.csproj`; `src/ShotBinder.App/Package.appxmanifest`; `src/ShotBinder.Infrastructure/Projects/RecentProjectStore.cs`; roadmap, changelog, architecture, testing guidance, and this checkpoint.
 
-**Verification:** Not yet run for P3-04. A draft PR will trigger the Windows workflow for packaged WinUI probe, restore, formatting, Release build, and Core/Infrastructure tests. The latest verified baseline remains P3-03 post-merge run [#116](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51788160782) and final task-branch run [#117](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51788447859): both passed 178 tests, with 0 build warnings and 0 errors.
+**Verification:** Current-head Windows run [#121](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790039108) was in progress against code/config commit `6e9c33772f8b1b7fe15179d819dae5d1405628df` at log update time. Prior P3-03 baseline runs #116 and #117 passed 178 tests with 0 build warnings and 0 errors but predate both the missing-count correction and executable-name configuration change. Do not claim P3-04 build or tests passed until the latest PR-head workflow completes.
 
 **Manual Windows acceptance required:** Open a project from the Projects list; verify the correct name/root and sessions; verify empty-session state; return to Projects through Back and primary navigation; verify unavailable folder/database, corrupt database, and unsupported schema errors are readable; confirm the project database is not modified or migrated by opening.
 

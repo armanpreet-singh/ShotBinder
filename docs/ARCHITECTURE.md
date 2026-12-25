@@ -18,7 +18,7 @@ tests/
   ShotBinder.IntegrationTests/Clipboard, storage, export integration tests
 ~~~
 
-Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters. The V1 language/framework decision is recorded in [ADR 0003](DECISIONS/0003-technology-stack.md): retain C#/.NET 10 and WinUI 3; consider a native Rust component only if later benchmarks establish a material, isolated performance bottleneck.
+Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters. The V1 language/framework decision is recorded in [ADR 0003](DECISIONS/0003-technology-stack.md): retain C#/.NET 10 and WinUI 3; consider a native Rust component only if later benchmarks establish a material, isolated performance bottleneck. The WinUI App project remains `ShotBinder.App`, while its assembly output and MSIX executable mapping are explicitly named `ShotBinder.exe`.
 
 ## Module boundaries
 
