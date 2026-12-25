@@ -75,6 +75,11 @@
                                     Text="When you create a project, it will appear here along with its recent capture activity."
                                     TextAlignment="Center"
                                     TextWrapping="Wrap" />
+                                <Button
+                                    x:Name="CreateProjectButton"
+                                    HorizontalAlignment="Center"
+                                    Content="Create project"
+                                    Click="CreateProjectButton_Click" />
                             </StackPanel>
                         </Border>
                     </Grid>
