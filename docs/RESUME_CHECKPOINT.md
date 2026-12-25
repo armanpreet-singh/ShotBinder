@@ -4,15 +4,15 @@
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p2-14-storage-repository-tests`
+**Current task branch:** `feature/p3-01-dashboard-empty-state`
 
 ## Recovery snapshot
 
-- **Last completed task:** P2-13 — Add an atomic file writer.
-- **Current milestone:** Phase 2 — Build project storage and the domain model (in progress).
-- **Next incomplete, dependency-ready task:** P2-14 — Add storage repository tests (currently in progress).
+- **Last completed task:** P2-14 — Add storage repository integration tests.
+- **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
+- **Next incomplete, dependency-ready task:** P3-01 — Build the Dashboard empty state (currently in progress).
 - **Current integration branch:** `feature/v1-development`.
-- **Latest integration commit:** `4fedaa799c0fea55b97b2fcf1f3531d0d71e4779` — merge PR #25, “P2-13: add an atomic file writer”.
+- **Latest integration commit:** `e6668b3a8db74aacf10866078b864d548fd4f4ec` — merge PR #26, “P2-14: add storage repository integration tests”.
 - **P2-10 PR:** [#22](https://github.com/armanpreet-singh/ShotBinder/pull/22), merged on 2026-12-25 at 09:30:20 UTC.
 - **P2-10 PR-head CI:** [run #92](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51762665575) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
 - **P2-10 post-merge CI:** [run #93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
@@ -27,11 +27,13 @@
 - **P2-13 tests:** `AtomicFileWriterTests` covers normal writes, custom staging directories, no-overwrite and explicit replacement, failure/cancellation cleanup, destination preservation, traversal/absolute path rejection, staging restrictions, and concurrent create-only writes.
 - **P2-13 CI:** PR-head run [#101](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767538972), final-head run [#102](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767880628), and post-merge run [#103](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51780975128) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped). Initial run #100 stopped at formatting only; corrected head passed #101.
 - **P2-14 implementation:** On `feature/p2-14-storage-repository-tests`, initial test commit `659e152fe117e100037ac3f4f19caddb63b5c766`; documentation sync `97c0f8d828c392c45eea49db3788fc44c0c5ab84`; SQLite pooling correction `a098e0bfb03a9be9f301de356eb079bfc5e1d78e`. Added three `ProjectStorageIntegrationTests` covering on-disk project reopen, descriptor/database/original-file consistency, failed atomic replacement preservation, and independent project-root isolation. The test connection helper uses `Pooling = false` so disposed connections release the database file handle before Windows temporary-root cleanup.
-- **P2-14 CI:** Initial run [#104](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781463376) exposed the pooled SQLite handle issue during cleanup. Corrected final-head run [#105](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781956186) passed the Windows toolchain, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
-- **PR #26:** Open draft at [#26](https://github.com/armanpreet-singh/ShotBinder/pull/26), targeting `feature/v1-development`; implementation and CI are green, awaiting review/merge. Do not merge without explicit instruction.
-- **Roadmap progress:** 26 / 133 tasks complete. P2-13 is checked; P2-14 remains active and unchecked until PR #26 is merged.
-- **In-progress / blocked tasks:** P2-14 awaits PR review/merge. P1-07 through P1-10 implementations are merged but remain unchecked pending the manual Windows acceptance recorded in `ROADMAP.md` and `docs/TESTING.md`.
-- **Outstanding issues:** PR #26 is ready for review/merge. Crash recovery and orphan reconciliation remain P11-01 through P11-03. `main` remains untouched.
+- **P2-14 CI:** Initial run [#104](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781463376) exposed the pooled SQLite handle issue during cleanup. Corrected final-head run [#106](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51782418635) and post-merge run [#107](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51782948197) passed the Windows toolchain, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
+- **PR #26:** Merged at `e6668b3a8db74aacf10866078b864d548fd4f4ec` into `feature/v1-development`.
+- **P3-01 implementation:** Branch `feature/p3-01-dashboard-empty-state` adds `DashboardPage.xaml` and code-behind, and updates `MainPage` to route Dashboard to the dedicated empty state. Current implementation commit: `e93a9d2628adc61098e4bb4014762e6df66f82de`.
+- **P3-01 CI:** Pending. The PR has not yet been opened; verify Windows build/test before merge.
+- **Roadmap progress:** 27 / 133 tasks complete. P2-14 is checked; P3-01 is active and unchecked.
+- **In-progress / blocked tasks:** P3-01 implementation and Windows verification in progress. P1-07 through P1-10 implementations are merged but remain unchecked pending manual Windows acceptance recorded in `ROADMAP.md` and `docs/TESTING.md`.
+- **Outstanding issues:** P3-01 requires Windows CI and interactive dashboard acceptance. Crash recovery and orphan reconciliation remain P11-01 through P11-03. `main` remains untouched.
 
 ## Resume decisions
 

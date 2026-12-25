@@ -178,3 +178,17 @@ The writer flushes the temporary file before its same-volume rename. Cancellatio
 The integration-test connection string sets `Pooling = false`. Disposing a pooled SQLite connection can retain its underlying `project.db` file handle, which prevented Windows from deleting the isolated temporary project roots. Disabling pooling in this test helper makes connection disposal release the file handle and gives the close/reopen assertions a real close boundary; it does not change production connection policy.
 
 Payloads are synthetic test bytes; these tests do not decode images or validate PNG encoding. They verify storage composition and completed-operation failure behavior, not process-crash recovery. Startup staging scans, interrupted-operation reconciliation, orphan cleanup, and missing-file policy remain assigned to P11-01 through P11-03.
+
+
+## Dashboard empty-state manual smoke test (P3-01)
+
+Run on the documented Windows 11 x64 product-test environment after building the packaged app:
+
+1. Launch ShotBinder and confirm the Dashboard destination is selected by default.
+2. Confirm the page heading, “No projects yet” empty-state title, and explanatory text are visible and readable.
+3. Confirm the empty-state card remains centered and fits at the default 1200 × 800 client area, after resizing to the minimum supported window size, and at a compact but usable window width.
+4. Switch between light and dark app themes and confirm the page background, card, icon, and text retain readable contrast through the WinUI theme resources.
+5. Use keyboard navigation to move between Dashboard and Projects. Confirm the Dashboard content returns correctly and Projects/Settings continue to display their existing placeholder pages.
+6. Confirm the empty state does not imply that project creation or capture activity is already available. Project creation and the project list are added by P3-02 and P3-03.
+
+Record the Windows build, app commit, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. A successful CI compile does not replace this interactive acceptance check.

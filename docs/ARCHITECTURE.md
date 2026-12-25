@@ -117,3 +117,8 @@ The repository requires an open caller-owned connection and does not initialize 
 `ShotBinder.Infrastructure.Storage.AtomicFileWriter` provides a project-root-bound primitive for atomic file creation and replacement. Callers supply a project-relative destination and a callback that writes the complete content. The writer rejects rooted and traversal paths, places a uniquely named temporary file below `.shotbinder/staging/` (optionally in a caller-selected subdirectory), flushes the completed temp file, closes it, and commits it using a same-volume rename. It does not expose partial content at the final path.
 
 Existing destinations are preserved unless the caller explicitly enables replacement. Cancellation is honored during content generation and flush, but not once the synchronous commit rename begins. Failure or cancellation removes the temporary file where possible. The default staging root is shared; file-producing tasks should pass their canonical staging category (captures, derived, comparisons, or exports) where required by the project folder layout. ProjectDescriptorStore now uses this writer for atomic create-new descriptor writes.
+
+
+## Dashboard empty state (P3-01)
+
+The App shell routes its default Dashboard destination to `DashboardPage`, which presents the first-run no-project state with theme-aware WinUI resources and a responsive centered information card. It is presentation-only: it does not enumerate project storage, create a project, or display capture activity before those workflows exist. Projects and Settings retain their placeholder pages. Project creation and the visible project list remain P3-02 and P3-03.
