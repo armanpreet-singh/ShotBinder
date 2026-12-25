@@ -200,7 +200,7 @@ public sealed class RecentProjectStoreTests
     }
 
     [Fact]
-    public async Task RemovesOnlyTheExactProjectFromTheRecentCatalog()
+    public async Task ListsTheOriginalProjectAgainWhenItsRootIsRestored()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var temporaryDirectory = CreateTemporaryDirectory();
@@ -208,24 +208,27 @@ public sealed class RecentProjectStoreTests
         try
         {
             var catalogPath = Path.Combine(temporaryDirectory, "recent-projects.json");
-            var firstProject = await CreateProjectDescriptorAsync(
-                Path.Combine(temporaryDirectory, "First"),
-                "First project",
-                cancellationToken);
-            var secondProject = await CreateProjectDescriptorAsync(
-                Path.Combine(temporaryDirectory, "Second"),
-                "Second project",
+            var projectRootPath = Path.Combine(temporaryDirectory, "Project root");
+            var project = await CreateProjectDescriptorAsync(
+                projectRootPath,
+                "Restorable project",
                 cancellationToken);
             var store = new RecentProjectStore(catalogPath);
-            await store.RegisterAsync(firstProject, cancellationToken);
-            await store.RegisterAsync(secondProject, cancellationToken);
+            await store.RegisterAsync(project, cancellationToken);
 
-            Assert.True(await store.RemoveAsync(firstProject, cancellationToken));
+            var recycleBinRoot = Path.Combine(temporaryDirectory, "RecycleBin");
+            Directory.CreateDirectory(recycleBinRoot);
+            var recycledProjectPath = Path.Combine(recycleBinRoot, "Project root");
+            Directory.Move(projectRootPath, recycledProjectPath);
 
-            var remaining = await store.ListAsync(cancellationToken);
-            var remainingProject = Assert.Single(remaining);
-            Assert.Equal(secondProject.Id, remainingProject.Id);
-            Assert.False(await store.RemoveAsync(firstProject, cancellationToken));
+            Assert.Empty(await store.ListAsync(cancellationToken));
+
+            Directory.Move(recycledProjectPath, projectRootPath);
+
+            var restoredProject = Assert.Single(await store.ListAsync(cancellationToken));
+            Assert.Equal(project.Id, restoredProject.Id);
+            Assert.Equal(project.Name, restoredProject.Name);
+            Assert.Equal(Path.GetFullPath(projectRootPath), restoredProject.RootPath);
         }
         finally
         {

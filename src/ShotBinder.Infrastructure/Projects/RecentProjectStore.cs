@@ -118,43 +118,6 @@ public sealed class RecentProjectStore
     }
 
     /// <summary>
-    /// Removes the exact project identity from the device-local recent-project catalog.
-    /// The descriptor is not reloaded because callers use this after moving the project
-    /// folder to the Windows Recycle Bin.
-    /// </summary>
-    /// <param name="project">The project identity to remove.</param>
-    /// <param name="cancellationToken">Token used to cancel catalog access and writing.</param>
-    /// <returns><see langword="true"/> when a catalog entry was removed; otherwise, <see langword="false"/>.</returns>
-    public async Task<bool> RemoveAsync(
-        Project project,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(project);
-
-        var projectRootPath = Path.GetFullPath(project.RootPath);
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var entries = await ReadEntriesAsync(cancellationToken).ConfigureAwait(false);
-            var removed = entries.RemoveAll(entry =>
-                entry.ProjectId == project.Id
-                && PathsEqual(entry.ProjectRootPath, projectRootPath));
-
-            if (removed == 0)
-            {
-                return false;
-            }
-
-            await WriteEntriesAsync(entries, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    /// <summary>
     /// Loads valid projects from the recent-project catalog, newest registration first.
     /// </summary>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
