@@ -15,7 +15,7 @@
 - **Latest integration commit:** `dc9f78e20891ad7c0bf48be3af01ef97cbe4c853` — merge PR #22, “P2-10: add the project repository”.
 - **P2-10 PR:** [#22](https://github.com/armanpreet-singh/ShotBinder/pull/22), merged on 2026-12-25 at 09:30:20 UTC.
 - **P2-10 PR-head CI:** [run #92](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51762665575) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
-- **P2-10 post-merge CI:** [run #93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) was still running at this checkpoint snapshot; verify it before recording post-merge success.
+- **P2-10 post-merge CI:** [run #93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
 - **P2-11 implementation:** On `feature/p2-11-session-repository`. Added `ShotBinder.Infrastructure.Storage.SessionRepository` with create, get-by-ID, list-by-project, update, and delete methods over the per-project SQLite `Sessions` table.
 - **P2-11 implementation commit:** `4b17bac1707e4fbc3d83d5a404a0804c32b7d2be`; test refinement commit: `d7bf415eb5985d378b1b007dd9db198ab8dfb432`.
 - **P2-11 data contract:** Session and Project IDs use canonical Guid `N` strings; State persists using the defined enum names; UTC timestamps use invariant ISO-8601 round-trip text. Lists sort by SortOrder, StartedUtc, then ID. Lifecycle transitions remain P3-08.

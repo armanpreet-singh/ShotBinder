@@ -585,7 +585,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Verification:**
 - PR-head Windows Actions run [#92](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51762665575) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
-- Post-merge integration run [#93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) is being verified; do not treat this note as evidence of a completed post-merge run until its conclusion is checked.
+- Post-merge integration run [#93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) also passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
 - No local Windows build/test is claimed.
 
 **Next:** P2-11 — add the session repository.
