@@ -517,13 +517,33 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-07: add SQLite provider dependency
 
-**Task status:** In progress on `feature/p2-07-sqlite-dependency`, branched from the verified integration branch after P2-06 merged.
+**Task status:** Complete; PR [#19](https://github.com/armanpreet-singh/ShotBinder/pull/19) merged into `feature/v1-development` at `3bfb1f4c1d51ea01f07470e7cde9a8c529ff1ff0`.
 
 **Implementation:**
 - Added `Microsoft.Data.Sqlite` version `10.0.16` to `src/ShotBinder.Infrastructure/ShotBinder.Infrastructure.csproj`.
-- Selected the .NET 10 package line to match the pinned .NET 10 product baseline and existing `Microsoft.Extensions.Logging.Abstractions` 10.0.16 dependency. NuGet also lists an 11.x major release; this task intentionally does not move the application stack to a new major package line.
-- Kept SQLite out of `ShotBinder.Core`. No EF Core, database schema, migrations, connection factory, repository, or SQLite code is added in P2-07. P2-08 through P2-12 own those responsibilities.
+- Selected the .NET 10 package line to match the pinned product SDK baseline and existing `Microsoft.Extensions.Logging.Abstractions` 10.0.16 dependency. No EF Core package or dependency was introduced.
+- Kept SQLite out of `ShotBinder.Core`; no schema, migrations, connection factory, repositories, or SQLite persistence code was included in P2-07.
 
-**Verification:** Pending Windows PR CI. The preceding P2-06 post-merge baseline run #79 passed the Release build with 0 warnings and 0 errors and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
+**Verification:**
+- PR-head Windows Actions run [#81](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51758648651) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
+- Post-merge Windows Actions run [#82](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759148912) also passed those checks and all 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
+- No local Windows build/test is claimed.
 
-**Next:** Verify restore, formatting, Release build, and all tests in Windows CI before marking P2-07 complete.
+**Next:** P2-08 — create the initial SQLite schema. Schema versioning remains P2-09; repositories remain P2-10 through P2-12.
+
+## 2026-12-25 — P2-08: create the initial SQLite schema
+
+**Task status:** In progress on `feature/p2-08-initial-sqlite-schema`, based on P2-07 merge commit `3bfb1f4c1d51ea01f07470e7cde9a8c529ff1ff0`.
+
+**Implementation:**
+- Added `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`. It requires an already-open `SqliteConnection`, enables and verifies foreign-key enforcement on that connection, and executes schema DDL inside one transaction. It does not create the project folder or database file.
+- Added the initial `Projects`, `Sessions`, `Captures`, `DerivedAssets`, `Comparisons`, and `ExportRecords` tables, plus indexes for session ordering, derived assets by capture, comparisons by either capture, and export creation time.
+- Added primary/foreign keys, non-empty metadata checks, positive dimensions/byte sizes/schema version, non-negative session ordering, the defined SessionState vocabulary, and unique capture sequence per session. Foreign keys use RESTRICT rather than cascading deletion.
+- Kept `Projects.RootPath` out of SQLite because the project root is derived from the selected directory; `Projects.SchemaVersion` remains the project metadata field and is not the SQLite DDL version.
+- Deliberately did not add schema-history metadata, migration logic, or `PRAGMA user_version`; P2-09 owns database schema versioning. Repository work remains P2-10 through P2-12.
+
+**Tests added:** `ProjectDatabaseInitializerTests` verifies all six tables, Project row columns/root-path omission, foreign-key activation, idempotent initialization, session/capture relationships, per-session sequence uniqueness, restricted deletion, and the open-connection precondition.
+
+**Verification:** Draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) is open against `feature/v1-development`. PR-head Windows Actions run [#83](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759709725) was queued on the initial PR head when this entry was updated; re-check the newest run because subsequent checkpoint synchronization can trigger a newer workflow. The P2-07 baseline PR-head run #81 and post-merge run #82 both passed 102 tests with 0 build warnings and 0 errors.
+
+**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-08 complete.

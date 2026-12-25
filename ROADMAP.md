@@ -4,8 +4,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 2 — Build project storage and the domain model (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p2-07-sqlite-dependency`  
-**Completed:** 19 / 133  
+**Current task branch:** `feature/p2-08-initial-sqlite-schema`  
+**Completed:** 20 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -39,8 +39,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [x] **P2-04** — Define the project folder layout — PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) merged at `6d18bf32ee0baf709ff3c960288b671e2740575d`. PR-head Windows Actions run [#72](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51749441680) passed formatting, packaged WinUI probe, Release build (0 warnings, 0 errors), and 64 tests (58 Core + 6 Infrastructure, 0 failed, 0 skipped). No separate post-merge run was recorded.
 - [x] **P2-05** — Sanitize project and file names — PR [#17](https://github.com/armanpreet-singh/ShotBinder/pull/17) merged at `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`. Windows Actions run [#73](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51752023347) passed formatting, Release build (0 warnings, 0 errors), and 97 tests (91 Core + 6 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#74](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51753014566) also passed formatting, Release build (0 warnings, 0 errors), and 97 tests (91 Core + 6 Infrastructure, 0 failed, 0 skipped).
 - [x] **P2-06** — Create the project descriptor — PR [#18](https://github.com/armanpreet-singh/ShotBinder/pull/18) merged at `b94c46fe352c29014a184d143a43ce54f79e4782`. Post-merge Windows Actions run [#79](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51756332434) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
-- [ ] **P2-07** — Add `Microsoft.Data.Sqlite` — Active on `feature/p2-07-sqlite-dependency`; add the .NET 10-aligned `Microsoft.Data.Sqlite` 10.0.16 provider to Infrastructure only. Schema creation and repositories remain later tasks.
-- [ ] **P2-08** — Create the initial SQLite schema
+- [x] **P2-07** — Add `Microsoft.Data.Sqlite` — PR [#19](https://github.com/armanpreet-singh/ShotBinder/pull/19) merged at `3bfb1f4c1d51ea01f07470e7cde9a8c529ff1ff0`. PR-head Windows run [#81](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51758648651) and post-merge run [#82](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759148912) passed restore, formatting, Release build (0 warnings, 0 errors), and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
+- [ ] **P2-08** — Create the initial SQLite schema — Draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) is open on `feature/p2-08-initial-sqlite-schema`; PR-head Windows CI run [#83](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759709725) was queued when recorded. Implement transactional, idempotent creation for the six planned metadata tables and focused Infrastructure tests. Schema versioning remains P2-09.
 - [ ] **P2-09** — Add schema versioning
 - [ ] **P2-10** — Add the project repository
 - [ ] **P2-11** — Add the session repository

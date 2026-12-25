@@ -5,6 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
+- Started P2-08 in draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) with `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`, creating the six planned SQLite metadata tables and indexes transactionally, enabling foreign keys on the supplied connection, and adding focused Infrastructure schema tests. Initial PR-head Windows CI run #83 was queued; DDL schema-version tracking remains P2-09.
 - Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01.
 - Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest. Its x64 Release build passed CI run 51622075793 with zero warnings and errors.
 - Added the platform-independent `ShotBinder.Core` class library for P1-03, targeting `net10.0` without WinUI or Windows-specific package references. Windows Actions run 51628500132 passed restore, formatting verification, and Release build with 0 warnings and 0 errors.
@@ -42,7 +43,8 @@ All notable changes to ShotBinder are documented here.
 - Added the mandatory resume-checkpoint process and defined the recovery fields.
 
 ### Technical
-- Started P2-07 on `feature/p2-07-sqlite-dependency` by adding `Microsoft.Data.Sqlite` 10.0.16 to the Windows-targeted Infrastructure project. The .NET 10 package line is selected to match the pinned .NET 10 product baseline and existing `Microsoft.Extensions.*` 10.0.16 dependencies; no EF Core, schema, or repository code is introduced. CI is pending.
+- Kept the P2-08 schema initializer separate from migrations and repositories: it does not create the database file/directory or update `PRAGMA user_version`; P2-09 owns database schema versioning.
+- Completed P2-07 by adding `Microsoft.Data.Sqlite` 10.0.16 to the Windows-targeted Infrastructure project only. PR #19 merged at `3bfb1f4c1d51ea01f07470e7cde9a8c529ff1ff0`; PR-head run #81 and post-merge run #82 passed restore, format verification, Release build (0 warnings, 0 errors), and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped). The .NET 10 package line matches the pinned application baseline and existing `Microsoft.Extensions.*` 10.0.16 dependencies. Core remains SQLite-free; no EF Core was added.
 - Added .NET/Visual Studio build-output and Windows packaging exclusions to `.gitignore`.
 
 - Verified P0-02 on the hosted Windows build environment using the pinned .NET 10 SDK and required Visual Studio workloads.
