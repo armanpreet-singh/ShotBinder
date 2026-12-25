@@ -32,6 +32,9 @@ The Core `Project` entity represents the planned Project fields above:
 
 The model is immutable after construction. It preserves display names exactly and does not create folders, validate filesystem existence, or read/write `project.json`. P2-05 provides a separate helper for deriving safe filename components; it does not mutate `Project.Name` or normalize `RootPath`. Folder creation, descriptor serialization, and repository behavior remain later tasks. No SQLite schema or migration is introduced by P2-01.
 
+## Project descriptor (P2-06)
+
+The root `project.json` file stores `id`, `name`, `createdUtc`, and `schemaVersion` using UTF-8 JSON with camel-case property names. `id` is a non-empty Guid; `name` is preserved as entered; `createdUtc` must have a zero UTC offset; and `schemaVersion` must be positive. `RootPath` is not stored: `ProjectDescriptorStore.LoadAsync` derives it from the directory containing `project.json`. Missing required properties, malformed JSON, or invalid metadata are reported as invalid descriptor data. Unknown JSON properties are ignored for additive evolution; schema migration behavior belongs to P2-09. Creation refuses to overwrite an existing descriptor and is not atomic; P2-13 introduces the shared atomic file writer.
 ## Filename sanitization (P2-05)
 
 Filename sanitization is a boundary helper, not a domain-model invariant. Callers may derive one safe filename component from a display label when a generated file needs a human-readable name. Persisted Project and Session display names remain as entered. Internal project files continue to use stable GUID-based names from `docs/PROJECT_FOLDER_LAYOUT.md`; sanitized display labels must not become identity or path-containment controls. See `docs/FILE_NAME_SANITIZATION.md` for invalid characters, reserved device names, and limitations.
