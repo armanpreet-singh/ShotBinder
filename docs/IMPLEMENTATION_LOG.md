@@ -315,7 +315,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-09: add basic diagnostics logging
 
-**Task status:** Implementation is in progress on `feature/p1-09-diagnostics-logging`, created from P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`. Draft PR and Windows CI verification are pending.
+**Task status:** Implementation and automated Windows verification are complete. Manual log-file acceptance remains outstanding. Draft PR [#11](https://github.com/armanpreet-singh/ShotBinder/pull/11) remains open on `feature/p1-09-diagnostics-logging`, created from P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`.
 
 **Scope and architecture:**
 - Use `Microsoft.Extensions.Logging` from the App composition root and keep the file-system provider in Infrastructure.
@@ -331,9 +331,11 @@ This log records completed implementation chunks and verification evidence. It i
 - Added `tests/ShotBinder.Infrastructure.Tests` as a Windows-targeted xUnit project and added it to the solution. Tests cover severity/event/exception formatting, rotation and daily caps, concurrent writes, and retention cleanup.
 - No native interop or additional logging framework was added.
 
-**Verification status:**
-- Microsoft.Extensions.Logging and Microsoft.Extensions.Logging.Abstractions `10.0.16` are listed as compatible with .NET 10.0; package and API selection verified against NuGet and Microsoft Learn.
-- Windows restore, format verification, Release build, infrastructure tests, and TRX summary are pending. No local Windows build or test run is claimed.
+**Verification:**
+- Windows Actions run [51727523648](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51727523648) passed the packaged WinUI probe, restore, formatting, Release build, both test projects, and TRX summary.
+- Release build: **0 warnings, 0 errors**.
+- Test discovery/results: `ShotBinder.Core.Tests` **2 passed**, `ShotBinder.Infrastructure.Tests` **4 passed**; **6 passed, 0 failed, 0 skipped** total.
+- No local Windows build or test run is claimed.
 - Interactive MSIX installation/launch and inspection of the resulting local log file remain manual acceptance items.
 
-**Next:** Complete the Windows CI run, correct any provider/test issues it finds, then record a Windows 11 manual launch/navigation/log-file check. P1-09 remains unchecked until CI and manual acceptance pass.
+**Next:** Perform a Windows 11 manual launch/navigation/log-file check, verifying expected lifecycle/navigation events and absence of clipboard/screenshot or project content. P1-09 remains unchecked until manual acceptance passes.
