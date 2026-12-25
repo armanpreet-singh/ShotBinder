@@ -230,7 +230,7 @@ public sealed class SessionRepository
                 reader.GetString(4),
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.None);
-            var endedUtc = reader.IsDBNull(5)
+            DateTimeOffset? endedUtc = reader.IsDBNull(5)
                 ? null
                 : DateTimeOffset.Parse(
                     reader.GetString(5),
