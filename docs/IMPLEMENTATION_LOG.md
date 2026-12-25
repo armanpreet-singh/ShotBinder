@@ -774,7 +774,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-07: add Create Session dialog
 
-**Status:** Implemented on feature/p3-07-create-session-dialog and submitted as draft PR [#34](https://github.com/armanpreet-singh/ShotBinder/pull/34). The implementation and supporting documentation are consolidated in the current branch head. Windows PR run [#51806011467](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51806011467) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 214 tests (91 Core + 123 Infrastructure, 0 failed, 0 skipped). Manual Windows acceptance remains outstanding.
+**Status:** Merged in PR [#34](https://github.com/armanpreet-singh/ShotBinder/pull/34) at `b7fbe209e09d38fbbadee8ebc6d852dc5b3cf266`. Final-head Windows run [#51806440989](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51806440989) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 214 tests (91 Core + 123 Infrastructure, 0 failed, 0 skipped). Post-merge run [#51807044274](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807044274) passed. Manual Windows acceptance remains outstanding.
 
 - Added a Create session action to the opened project detail page. It is enabled only after the selected project has opened successfully and remains disabled while another project action runs.
 - Added a WinUI ContentDialog that focuses the session name field, keeps the dialog open when the name is empty or whitespace-only, and supports Cancel without writing session metadata.
@@ -792,4 +792,25 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Manual Windows acceptance required:** On the documented Windows 11 x64 test environment and a disposable project, open its detail page and confirm Create session is available only after successful project loading. Confirm dialog focus/editing and Cancel without a new row. Submit empty and whitespace-only names and confirm validation keeps the dialog open. Create a name containing punctuation and leading/trailing spaces; verify the exact value, Ready state, UTC start time, null end time, and next SortOrder. Confirm the empty state is replaced with the session list, multiple sessions appear in expected order, and sessions persist after closing/relaunching ShotBinder. Using disposable copies, test stale descriptor, mismatched Projects row, missing database, unsupported schema, and database write failure; verify no partial session row is added. Record Windows build, app commit, fixture, and result here and in the checkpoint.
 
-**Next:** P3-08 — implement the session state machine. Do not mark P3-07 complete until CI and manual acceptance evidence are recorded.
+**Next:** P3-08 — implement the session state machine. P3-07's PR and automated CI are complete; its separate manual Windows acceptance remains outstanding.
+
+
+## 2026-12-25 — P3-08: implement the session state machine
+
+**Status:** Implemented on \`feature/p3-08-session-state-machine\` and submitted as draft PR [#35](https://github.com/armanpreet-singh/ShotBinder/pull/35). Windows PR CI is pending.
+
+- Added the platform-independent Core \`SessionStateMachine\`. Its \`CanTransition\` method exposes the allowed transition graph, and \`Transition\` applies a validated transition to the immutable Session model by returning a new Session instance.
+- Allowed edges are Ready → Capturing, Ready → Completed, Capturing → Paused, Capturing → Completed, Paused → Capturing, and Paused → Completed. Completed is terminal. Self-transitions, skipped transitions, undefined target values, and attempts to leave Completed are rejected.
+- Completing a session requires a caller-supplied UTC timestamp. The machine rejects non-UTC timestamps and timestamps earlier than StartedUtc. Non-completion transitions reject a completion timestamp. Active sessions with an existing EndedUtc are rejected as inconsistent.
+- A transition preserves Session ID, Project ID, Name, StartedUtc, and SortOrder. The original Session object remains unchanged. Only the Completed result receives EndedUtc.
+- The state machine does not read the system clock, access Infrastructure, persist metadata, subscribe to clipboard events, or depend on WinUI. P3-09 will connect user controls to the Core transition rules and persistence.
+
+**Files added:** \`src/ShotBinder.Core/Sessions/SessionStateMachine.cs\`; \`tests/ShotBinder.Core.Tests/SessionStateMachineTests.cs\`.
+
+**Files modified:** \`src/ShotBinder.Core/Sessions/Session.cs\` XML documentation; \`src/ShotBinder.Core/Sessions/SessionState.cs\` XML documentation; roadmap, changelog, implementation log, checkpoint, architecture, database schema, and testing guidance.
+
+**Automated verification:** Pending Windows PR CI. Required gates are Windows toolchain validation, packaged WinUI deployment probe, restore, formatting, Release build, and complete Core/Infrastructure test suites.
+
+**Acceptance coverage:** Core tests cover every current/next state pair, all six allowed edges, Ready completion without capture, pause/resume, completion from Capturing and Paused, terminal Completed behavior, rejection of invalid edges/self-transitions/undefined states, required completion timestamp, UTC and chronological timestamp validation, timestamp misuse on non-completion transitions, invalid active-session end timestamp, immutable identity/order preservation, and unchanged original session instances.
+
+**Next:** P3-09 — Add session controls. Do not mark P3-08 complete until Windows CI passes and the transition API is ready for P3-09 integration.

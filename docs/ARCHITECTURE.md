@@ -174,4 +174,25 @@ The project detail page creates sessions through SessionCreationService. Before 
 
 Session insertion and project-scoped SortOrder allocation run in one SQLite transaction. A new session receives a stable ID, the validated Project ID, the exact supplied nonblank display name, a UTC start timestamp, no end timestamp, and the initial Ready state. SortOrder is assigned after the current maximum within that Project, with overflow rejected. The repository supports a caller-owned transaction while retaining its original create method.
 
-Session metadata is stored only in SQLite. Session creation does not create a Sessions directory or pre-create capture asset directories; those remain part of later capture-storage work. Lifecycle transition rules, pause/resume/complete behavior, and capture controls remain P3-08/P3-09 scope.
+Session metadata is stored only in SQLite. Session creation does not create a Sessions directory or pre-create capture asset directories; those remain part of later capture-storage work. Lifecycle transition rules are implemented by the Core SessionStateMachine in P3-08. WinUI controls and persistence integration remain P3-09 scope.
+
+
+## Session lifecycle state machine (P3-08)
+
+The immutable Core Session model records one of four persisted states: Ready, Capturing, Paused, or Completed. \`SessionStateMachine.CanTransition\` defines the supported directed edges:
+
+| Current | Next | Allowed |
+|---|---|---|
+| Ready | Capturing | Yes |
+| Ready | Completed | Yes, including an empty session |
+| Capturing | Paused | Yes |
+| Capturing | Completed | Yes |
+| Paused | Capturing | Yes |
+| Paused | Completed | Yes |
+| Completed | Any state | No |
+| Any state | Same state | No |
+| Other combinations | | No |
+
+\`SessionStateMachine.Transition\` validates the requested edge and returns a new Session value. It preserves the stable session/project IDs, display name, original StartedUtc, and project SortOrder. It never mutates the source Session or reads the clock.
+
+Completion requires an explicit caller-supplied UTC timestamp at or after StartedUtc and writes that value to EndedUtc. Non-completion transitions require EndedUtc to remain null and reject a supplied completion timestamp. Completed is terminal. The Core state machine has no WinUI, Infrastructure, SQLite, or Windows dependencies. P3-09 connects controls to these rules and persists the returned Session through SessionRepository.
