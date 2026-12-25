@@ -43,6 +43,23 @@ The Core `Session` entity represents the planned Session fields above:
 
 The entity is immutable after construction. The enum defines persisted state values only; transition rules and state-dependent lifecycle behavior are reserved for P3-08. The model does not access the Project instance, create folders, persist data, or implement transitions.
 
+## Capture item model (P2-03)
+
+The Core `CaptureItem` entity represents the planned CaptureItem fields above:
+- `Id`: non-empty `Guid`.
+- `SessionId`: non-empty `Guid` identifying the owning session.
+- `Sequence`: positive, one-based integer within the session. Uniqueness across a session is enforced by the later persistence layer.
+- `CapturedUtc`: `DateTimeOffset` with a zero UTC offset.
+- `CaptureMethod`: non-whitespace string. The persisted method vocabulary is intentionally not fixed in this task.
+- `RelativePath` and `ThumbnailPath`: non-whitespace project-relative path strings, preserved exactly as supplied.
+- `Width` and `Height`: positive pixel dimensions.
+- `ByteSize`: positive image size in bytes.
+- `MimeType`: non-whitespace media type string.
+- `Hash`: non-whitespace fingerprint string. Its algorithm and encoding remain to be defined by P6-02.
+- `SourceAppName`: optional non-whitespace source application name, preserved as supplied when present.
+
+The entity is immutable after construction. It does not validate path roots or existence, create files, normalize paths, decode images, compute hashes, enforce per-session sequence uniqueness, or add persistence. Those concerns belong to the folder-layout, image-processing, and repository tasks.
+
 ## Consistency rules
 
 - Capture sequence numbers are unique within a session.

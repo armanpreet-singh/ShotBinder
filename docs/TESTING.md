@@ -53,6 +53,19 @@ P2-02 adds `SessionTests` to the platform-neutral Core test project. The tests v
 
 These tests validate the immutable entity only. Allowed state transitions, capture eligibility, and state-dependent lifecycle behavior remain assigned to P3-08. The model tests do not access the filesystem or database.
 
+## Capture item model unit tests (P2-03)
+
+P2-03 adds `CaptureItemTests` to the platform-neutral Core test project. The tests verify:
+- Construction with all persisted capture metadata and session ownership.
+- Optional `SourceAppName`, including a missing value.
+- Exact preservation of capture method, relative path, thumbnail path, MIME type, hash, and optional source application strings.
+- Rejection of empty capture/session IDs and non-positive sequence numbers.
+- Rejection of a capture timestamp with a non-zero UTC offset.
+- Rejection of null/empty/whitespace required metadata strings and a supplied whitespace source application name.
+- Rejection of non-positive image width/height and byte size.
+
+The hash is treated as a nonblank opaque value until P6-02 defines the fingerprint algorithm and encoding. Capture method vocabulary is likewise not fixed by this model task. These tests do not access the filesystem, decode images, calculate fingerprints, or enforce uniqueness across multiple captures; those behaviors remain assigned to later storage and capture tasks.
+
 ## Infrastructure diagnostics logging tests (P1-09)
 
 P1-09 adds `tests/ShotBinder.Infrastructure.Tests`, a Windows-targeted xUnit.net v3 project that references Infrastructure. Its initial tests cover:
