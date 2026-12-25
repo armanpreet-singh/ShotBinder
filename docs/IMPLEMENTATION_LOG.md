@@ -659,7 +659,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-01: build the Dashboard empty state
 
-**Status:** In progress on `feature/p3-01-dashboard-empty-state`.
+**Status:** Merged in PR [#27](https://github.com/armanpreet-singh/ShotBinder/pull/27) at `6423f7c90ad1d0473a4688fdc2d18309fd5e2a60`; manual Dashboard acceptance remains outstanding.
 
 - Added `DashboardPage.xaml` and its code-behind as a dedicated first-run Dashboard view.
 - The view presents a page heading and a centered, theme-aware empty-state card explaining that projects and recent capture activity will appear after a project is created.
@@ -669,6 +669,24 @@ This log records completed implementation chunks and verification evidence. It i
 
 **CI diagnosis and correction:** Initial Windows run [#108](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783512659) passed toolchain checks, packaged WinUI probe, restore, and formatting, then failed the Release build because WinUI `SymbolIcon` does not expose a `FontSize` property. The test step was skipped after the build failure. Replaced the unsupported property with a fixed-size `Viewbox` around the `SymbolIcon`.
 
-**Verification:** Corrected Windows run [#109](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783817210) passed the toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and all 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped). Interactive layout, keyboard, theme, and resize acceptance remains a Windows manual smoke test.
+**Verification:** Final-head run [#110](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784257344) and post-merge run [#111](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784689734) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and all 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped). Interactive layout, keyboard, theme, and resize acceptance remains a Windows manual smoke test.
 
-**Next:** Await review/merge of draft PR [#27](https://github.com/armanpreet-singh/ShotBinder/pull/27), then verify its post-merge Windows CI.
+**Next:** P3-02 — add the Create Project dialog.
+
+
+## 2026-12-25 — P3-02: add the Create Project dialog
+
+**Status:** In progress on `feature/p3-02-create-project-dialog`.
+
+- Added the Dashboard "Create project" action and a modal `CreateProjectDialog` with project-name input, folder picker, progress feedback, validation, and user-facing error messages.
+- The selected directory is used as the actual Project.RootPath. The implementation does not append a second project-name directory beneath it.
+- Added `ProjectCreationService` to Infrastructure. It preserves the project display name exactly as supplied, creates the root `project.json` using `ProjectDescriptorStore`, exclusively creates `.shotbinder/project.db`, initializes the six-table SQLite schema, records the SQLite DDL version, and inserts the Project row.
+- The descriptor and database are both create-new. Existing descriptors, databases, or SQLite sidecar files cause a safe refusal rather than overwrite. Failed creation attempts perform best-effort cleanup of only the metadata created by the current attempt.
+- Uses the initial project metadata schema version 1. Project root paths remain absent from `project.json` and the Projects table. Final asset directories are not created by this task.
+- After successful creation, the Dashboard changes its empty-state text to confirm that the project is ready. Project listing and opening remain P3-03/P3-04.
+
+**Tests added:** Five Infrastructure tests cover descriptor/database/Project row creation at the selected root, exact display-name preservation, schema-version initialization, no-overwrite behavior for an existing descriptor, no-overwrite behavior for an existing database, blank-name rejection before filesystem creation, and concurrent project creation at one root.
+
+**Verification:** Windows CI is pending on the P3-02 branch head. Interactive Windows acceptance for folder picking, dialog validation, existing-project refusal, success feedback, and cancellation remains required.
+
+**Next:** Verify packaged WinUI probe, restore, formatting, Release build, and all Infrastructure/Core tests on Windows before merge.

@@ -122,3 +122,12 @@ Existing destinations are preserved unless the caller explicitly enables replace
 ## Dashboard empty state (P3-01)
 
 The App shell routes its default Dashboard destination to `DashboardPage`, which presents the first-run no-project state with theme-aware WinUI resources and a responsive centered information card. It is presentation-only: it does not enumerate project storage, create a project, or display capture activity before those workflows exist. Projects and Settings retain their placeholder pages. Project creation and the visible project list remain P3-02 and P3-03.
+
+
+## Project creation (P3-02)
+
+The Dashboard's Create Project dialog collects a user-visible project name and a directory selected with the Windows folder picker. The selected directory is the project root; the implementation does not append a name-derived child directory or sanitize the display name.
+
+`ShotBinder.Infrastructure.Projects.ProjectCreationService` coordinates first-time metadata creation: write root `project.json` through `ProjectDescriptorStore`, exclusively create `.shotbinder/project.db`, initialize the P2-08 schema, stamp SQLite `PRAGMA user_version` through the P2-09 version manager, and insert the matching Project row through `ProjectRepository`. Existing descriptors/databases are not overwritten. If creation fails after writing metadata, the service attempts to remove only files/directories created by that attempt. The project metadata schema version is 1; SQLite DDL versioning remains a separate version value.
+
+This task does not create final asset directories, enumerate projects, open a project, or list recent activity. Project listing and opening remain P3-03 and P3-04.

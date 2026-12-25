@@ -192,3 +192,32 @@ Run on the documented Windows 11 x64 product-test environment after building the
 6. Confirm the empty state does not imply that project creation or capture activity is already available. Project creation and the project list are added by P3-02 and P3-03.
 
 Record the Windows build, app commit, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. A successful CI compile does not replace this interactive acceptance check.
+
+
+## Project creation service tests (P3-02)
+
+`ProjectCreationServiceTests` use isolated temporary project roots and real on-disk SQLite databases. Verify that:
+
+- A project is created at the exact selected root, with `project.json`, `.shotbinder/project.db`, and the matching `Projects` row.
+- The project display name is preserved exactly as entered; it is not filename-sanitized or appended as an extra directory below the selected root.
+- The database has foreign-key enforcement enabled, the P2-08 baseline schema, and `PRAGMA user_version = 1`.
+- Existing project descriptors and existing database files are rejected without changing their contents or creating replacement metadata.
+- Blank project names are rejected before the project root or any metadata files are created.
+- Concurrent attempts to create a project at the same root produce one complete project and one safe rejection, without overwriting the winner.
+
+The service creates metadata only. It does not create the final Originals, Thumbnails, Derived, Comparisons, Exports, or Trash directories. It uses create-new semantics for the descriptor and database and attempts to remove only metadata created by a failed attempt.
+
+## Create Project dialog manual smoke test (P3-02)
+
+Run on the documented Windows 11 x64 product-test environment using the packaged app:
+
+1. Open Dashboard and activate **Create project**. Confirm the modal dialog contains a project-name field and a folder-selection action.
+2. Enter a display name containing valid punctuation, select a dedicated folder using the Windows folder picker, and create the project.
+3. Confirm the dialog closes and Dashboard displays project-created confirmation. Confirm `project.json` and `.shotbinder/project.db` exist directly in the selected folder, with no extra nested folder named after the project.
+4. Inspect `project.json` and the Projects table. Confirm the entered display name is preserved exactly, the project ID matches in both stores, and the descriptor does not contain RootPath.
+5. Confirm SQLite `PRAGMA user_version` is 1 and the Projects row is present. Confirm the selected folder remains the project root.
+6. Attempt to create another project in the same folder. Confirm ShotBinder refuses without changing the existing descriptor or database.
+7. Cancel the dialog and the folder picker. Confirm no project metadata is written for a cancelled creation.
+8. Try a folder where writing is denied, if available in the test environment. Confirm the dialog remains open and presents a readable error without exposing exception details or closing unexpectedly.
+
+Record the Windows build, app commit, selected test-folder path (use a disposable test directory only), each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Delete the disposable test project after validation. Automated CI tests do not replace this interactive acceptance check.

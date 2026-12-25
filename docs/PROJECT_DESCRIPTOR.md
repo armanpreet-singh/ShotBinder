@@ -41,6 +41,12 @@ Creation uses create-new semantics. An existing descriptor is never silently ove
 
 Project descriptor creation creates the project root and uses `AtomicFileWriter`, which creates `.shotbinder/staging/` for its temporary write. It does not create the SQLite database, Originals, Thumbnails, or other final asset directories.
 
+## Project creation workflow (P3-02)
+
+The Dashboard Create Project dialog calls `ShotBinder.Infrastructure.Projects.ProjectCreationService.CreateAsync(name, projectRootPath)`. The selected directory is the project root; no name-derived child folder is added. The service preserves the display name exactly as supplied and creates metadata in this order: atomically create the root descriptor, create the SQLite database exclusively at `.shotbinder/project.db`, initialize the initial six-table schema, record SQLite `PRAGMA user_version = 1`, and insert the corresponding row in `Projects`. The project metadata `schemaVersion` is also initialized to 1 but remains distinct from the SQLite DDL version.
+
+Existing descriptors, database files, and SQLite sidecar files are rejected without overwrite. If a later creation step fails, the service attempts to remove only metadata created by that operation. It does not create final asset directories.
+
 ## Atomicity and future evolution
 
 `ProjectDescriptorStore.CreateAsync` now delegates to the P2-13 `AtomicFileWriter`. The JSON is serialized into a unique temporary file below `.shotbinder/staging/`, flushed to disk, and committed to the root descriptor path with a same-volume rename. The default create-new behavior is retained: an existing `project.json` is not overwritten. If serialization, flushing, or the commit fails, the destination remains unchanged and the temporary file is cleaned up where possible.
