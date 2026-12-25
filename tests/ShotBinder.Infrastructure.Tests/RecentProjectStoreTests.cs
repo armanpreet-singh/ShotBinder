@@ -199,6 +199,43 @@ public sealed class RecentProjectStoreTests
         }
     }
 
+    [Fact]
+    public async Task ListsTheOriginalProjectAgainWhenItsRootIsRestored()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = CreateTemporaryDirectory();
+
+        try
+        {
+            var catalogPath = Path.Combine(temporaryDirectory, "recent-projects.json");
+            var projectRootPath = Path.Combine(temporaryDirectory, "Project root");
+            var project = await CreateProjectDescriptorAsync(
+                projectRootPath,
+                "Restorable project",
+                cancellationToken);
+            var store = new RecentProjectStore(catalogPath);
+            await store.RegisterAsync(project, cancellationToken);
+
+            var recycleBinRoot = Path.Combine(temporaryDirectory, "RecycleBin");
+            Directory.CreateDirectory(recycleBinRoot);
+            var recycledProjectPath = Path.Combine(recycleBinRoot, "Project root");
+            Directory.Move(projectRootPath, recycledProjectPath);
+
+            Assert.Empty(await store.ListAsync(cancellationToken));
+
+            Directory.Move(recycledProjectPath, projectRootPath);
+
+            var restoredProject = Assert.Single(await store.ListAsync(cancellationToken));
+            Assert.Equal(project.Id, restoredProject.Id);
+            Assert.Equal(project.Name, restoredProject.Name);
+            Assert.Equal(Path.GetFullPath(projectRootPath), restoredProject.RootPath);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
     private static async Task<Project> CreateProjectDescriptorAsync(
         string projectRootPath,
         string name,

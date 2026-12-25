@@ -48,6 +48,8 @@ public partial class App : Application
 
     internal ProjectRenameService ProjectRename { get; } = new();
 
+    internal ProjectDeletionService ProjectDeletion { get; } = new();
+
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
         return _loggerFactory?.CreateLogger<TCategory>()

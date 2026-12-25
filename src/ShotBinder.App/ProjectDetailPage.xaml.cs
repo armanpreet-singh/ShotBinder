@@ -18,6 +18,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly ILogger<ProjectDetailPage> _logger;
     private readonly ProjectOpeningService _projectOpeningService;
     private readonly ProjectRenameService _projectRenameService;
+    private readonly ProjectDeletionService _projectDeletionService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
     private Project? _selectedProject;
@@ -30,6 +31,7 @@ public sealed partial class ProjectDetailPage : Page
         _logger = app.CreateLogger<ProjectDetailPage>();
         _projectOpeningService = app.ProjectOpening;
         _projectRenameService = app.ProjectRename;
+        _projectDeletionService = app.ProjectDeletion;
         _recentProjectStore = app.RecentProjects;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
@@ -119,6 +121,7 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         RenameProjectButton.IsEnabled = false;
+        DeleteProjectButton.IsEnabled = false;
         try
         {
             var renamedProject = await _projectRenameService.RenameAsync(
@@ -140,6 +143,82 @@ public sealed partial class ProjectDetailPage : Page
         finally
         {
             RenameProjectButton.IsEnabled = true;
+            DeleteProjectButton.IsEnabled = true;
+        }
+    }
+
+    private async void DeleteProjectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedProject is null)
+        {
+            return;
+        }
+
+        var projectToDelete = _selectedProject;
+        var confirmationContent = new StackPanel
+        {
+            Spacing = 10,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = $"Move \"{projectToDelete.Name}\" and all of its contents to the Windows Recycle Bin?",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                new TextBlock
+                {
+                    Text = "This includes the project database, original screenshots, thumbnails, and exports. You can restore the folder from the Recycle Bin.",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                new TextBlock
+                {
+                    Text = projectToDelete.RootPath,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 12,
+                },
+            },
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Delete project?",
+            Content = confirmationContent,
+            PrimaryButtonText = "Move to Recycle Bin",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        RenameProjectButton.IsEnabled = false;
+        DeleteProjectButton.IsEnabled = false;
+
+        try
+        {
+            await _projectDeletionService.DeleteAsync(projectToDelete);
+
+            // The recent-project catalog retains unavailable roots. If the user restores
+            // this folder from the Recycle Bin, it can reappear with its original identity.
+            Frame.BackStack.Clear();
+            Frame.Navigate(typeof(ProjectsPage));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "The selected project could not be moved to the Recycle Bin ({ExceptionType}).",
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not complete moving this project to the Windows Recycle Bin. Check the project folder before trying again.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            RenameProjectButton.IsEnabled = true;
+            DeleteProjectButton.IsEnabled = true;
         }
     }
 
