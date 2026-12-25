@@ -136,6 +136,54 @@ public sealed class ProjectCreationServiceTests
         }
     }
 
+    [Fact]
+    public async Task ConcurrentCreationForOneRootDoesNotOverwriteTheWinningProject()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = CreateTemporaryDirectory();
+        var projectRootPath = Path.Combine(temporaryDirectory, "Concurrent root");
+        var service = new ProjectCreationService();
+
+        try
+        {
+            async Task<(ShotBinder.Core.Projects.Project? Project, Exception? Error)> TryCreateAsync(string name)
+            {
+                try
+                {
+                    return (await service.CreateAsync(name, projectRootPath, cancellationToken), null);
+                }
+                catch (Exception exception)
+                {
+                    return (null, exception);
+                }
+            }
+
+            var outcomes = await Task.WhenAll(
+                TryCreateAsync("First contender"),
+                TryCreateAsync("Second contender"));
+
+            var createdProject = Assert.Single(outcomes.Where(outcome => outcome.Project is not null)).Project;
+            var rejectedAttempt = Assert.Single(outcomes.Where(outcome => outcome.Error is not null));
+
+            Assert.NotNull(createdProject);
+            Assert.IsType<IOException>(rejectedAttempt.Error);
+
+            var loadedProject = await new ProjectDescriptorStore().LoadAsync(projectRootPath, cancellationToken);
+            Assert.Equal(createdProject.Id, loadedProject.Id);
+            Assert.Equal(createdProject.Name, loadedProject.Name);
+
+            await using var connection = await OpenDatabaseAsync(projectRootPath, cancellationToken);
+            var storedProject = await new ProjectRepository(connection, projectRootPath)
+                .GetByIdAsync(createdProject.Id, cancellationToken);
+            Assert.NotNull(storedProject);
+            Assert.Equal(createdProject.Name, storedProject.Name);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
     private static async Task<SqliteConnection> OpenDatabaseAsync(
         string projectRootPath,
         CancellationToken cancellationToken)
