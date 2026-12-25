@@ -544,6 +544,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** `ProjectDatabaseInitializerTests` verifies all six tables, Project row columns/root-path omission, foreign-key activation, idempotent initialization, session/capture relationships, per-session sequence uniqueness, restricted deletion, and the open-connection precondition.
 
-**Verification:** Windows CI for P2-08 has not yet run. The P2-07 baseline PR-head run #81 and post-merge run #82 both passed 102 tests with 0 build warnings and 0 errors.
+**Verification:** Draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) is open against `feature/v1-development`. PR-head Windows Actions run [#83](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51759709725) was queued on the initial PR head when this entry was updated; re-check the newest run because subsequent checkpoint synchronization can trigger a newer workflow. The P2-07 baseline PR-head run #81 and post-merge run #82 both passed 102 tests with 0 build warnings and 0 errors.
 
-**Next:** Complete documentation review, open the P2-08 PR, and verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-08 complete.
+**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-08 complete.

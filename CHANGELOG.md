@@ -5,7 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
-- Started P2-08 with `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`, creating the six planned SQLite metadata tables and indexes transactionally, enabling foreign keys on the supplied connection, and adding focused Infrastructure schema tests. DDL schema-version tracking remains P2-09.
+- Started P2-08 in draft PR [#20](https://github.com/armanpreet-singh/ShotBinder/pull/20) with `ShotBinder.Infrastructure.Storage.ProjectDatabaseInitializer`, creating the six planned SQLite metadata tables and indexes transactionally, enabling foreign keys on the supplied connection, and adding focused Infrastructure schema tests. Initial PR-head Windows CI run #83 was queued; DDL schema-version tracking remains P2-09.
 - Added the root `ShotBinder.sln` Visual Studio solution shell for P1-01.
 - Added the packaged WinUI 3 `ShotBinder.App` project for P1-02 with the pinned Windows App SDK and MSIX manifest. Its x64 Release build passed CI run 51622075793 with zero warnings and errors.
 - Added the platform-independent `ShotBinder.Core` class library for P1-03, targeting `net10.0` without WinUI or Windows-specific package references. Windows Actions run 51628500132 passed restore, formatting verification, and Release build with 0 warnings and 0 errors.
