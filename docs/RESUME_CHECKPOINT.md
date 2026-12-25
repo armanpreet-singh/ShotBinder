@@ -94,8 +94,8 @@
 3. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 4. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
 4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
-5. CI dependency caching remains disabled until package lock files exist.
-6. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
+6. CI dependency caching remains disabled until package lock files exist.
+7. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
 
 ## Implementation decisions to preserve
 
