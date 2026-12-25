@@ -716,7 +716,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-04: open a project
 
-**Status:** Implementation committed on `feature/p3-04-open-project`; latest code/config commit is `6e9c33772f8b1b7fe15179d819dae5d1405628df`. PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) is open and mergeable. After PR #30 merged, branch conflicts were resolved by merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`, preserving both sides' documentation and code changes. Windows run #122 passed; follow-up run [#125](${run}) is pending on the conflict-resolved head. Manual WinUI acceptance remains outstanding.
+**Status:** Merged in PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) at `2cdeb03529375253b634f99bf1ed9b8be284672d`. The PR incorporated PR #30's integration commit and resolved conflicts through merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`. Post-merge Windows run [#127](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792369026) passed. Manual WinUI acceptance remains outstanding.
 
 - Added `ProjectOpeningService` to Infrastructure. It reloads the selected root's `project.json`, verifies that the descriptor still matches the selected project identity, confirms `.shotbinder/project.db` exists, opens the SQLite connection in read-only mode, checks the exact supported SQLite `user_version`, validates the Projects row against the descriptor, and loads sessions through `SessionRepository`.
 - Opening does not initialize tables, run migrations, or write to the project database. A missing database, stale descriptor identity, missing Project row, mismatched stored metadata, or unsupported/unversioned database schema is rejected with a recoverable error.
@@ -735,4 +735,29 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Manual Windows acceptance required:** Open a project from the Projects list; verify the correct name/root and sessions; verify empty-session state; return to Projects through Back and primary navigation; verify unavailable folder/database, corrupt database, and unsupported schema errors are readable; confirm the project database is not modified or migrated by opening.
 
-**Next:** Confirm follow-up Windows run #125 passes, then complete the documented manual Windows acceptance for P3-03 and P3-04 before marking either task complete. After those acceptance gates, continue with P3-05 — Rename a project.
+**Next:** Complete manual Windows acceptance for P3-03 and P3-04. P3-05 implementation has started in draft PR #32.
+
+
+
+## 2026-12-25 — P3-05: rename a project
+
+**Status:** Implementation committed in draft PR [#32](https://github.com/armanpreet-singh/ShotBinder/pull/32) on `feature/p3-05-rename-project`, commit `7fdac86f14ded555f76606122cf231fe03735f10`. The PR remains open and unmerged. Manual Windows acceptance remains outstanding.
+
+- Added a **Rename project** action to the project detail page. The dialog opens with the existing display name and offers Rename and Cancel actions. Blank/whitespace-only input is rejected before persistence.
+- Added `ProjectRenameService`. It reloads the selected root `project.json`, verifies the selected identity, confirms the existing `.shotbinder/project.db` exists, opens that database in read-write mode without create semantics, verifies the supported SQLite `PRAGMA user_version`, and verifies the Projects row matches the descriptor.
+- A rename changes only the display name. It preserves Project ID, creation timestamp, metadata schema version, and root path. It does not rename/move the project folder or alter session/capture rows or original screenshot files. The supplied nonblank display name is persisted exactly as entered.
+- Added transaction-aware `ProjectRepository.UpdateAsync` support. The Projects row is updated inside a SQLite transaction and the root descriptor is replaced through `AtomicFileWriter`. If descriptor replacement fails before commit, the database transaction is rolled back. If the descriptor was replaced but transaction commit fails, the service attempts to restore the prior descriptor; an incomplete rollback/compensation is reported as an aggregate failure requiring metadata verification. This is not a crash-proof cross-resource transaction.
+- Extended `ProjectDescriptorStore.UpdateAsync` with stale-descriptor and immutable-identity checks; the existing create-new descriptor path is unchanged.
+- Same-name rename is a no-op after descriptor and database validation.
+
+**Tests added:** Nine Infrastructure tests cover successful rename and subsequent reopen, preservation of immutable identity fields, exact preservation of supplied display names, blank-name rejection without mutation, stale selection rejection, database/descriptor mismatch rejection, missing database refusal without recreation, unsupported schema refusal without changing metadata, same-name no-op, and database rollback when the atomic descriptor replacement cannot start.
+
+**Files added:** `src/ShotBinder.Infrastructure/Projects/ProjectRenameService.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectRenameServiceTests.cs`.
+
+**Files modified:** `src/ShotBinder.Infrastructure/Projects/ProjectDescriptorStore.cs`; `src/ShotBinder.Infrastructure/Storage/ProjectRepository.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `src/ShotBinder.App/App.xaml.cs`.
+
+**Verification:** PR-head Windows Actions run [#128](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792799599) passed the Windows toolchain checks, packaged WinUI deployment probe, dependency restore, `dotnet format --verify-no-changes`, Release build (0 warnings, 0 errors), and 194 tests (91 Core + 103 Infrastructure, 0 failed, 0 skipped). The probe verifies packaged build capability, not interactive app launch. The PR is still a draft and has not been merged.
+
+**Manual Windows acceptance required:** Open a project from Projects and activate Rename project. Verify the dialog is prefilled, keyboard editing works, and Cancel leaves the name unchanged. Save a valid name containing punctuation and leading/trailing spaces; verify exact display-name preservation on the detail page and Projects list. Restart ShotBinder and confirm the name persists. Reject whitespace-only names with readable validation. Using disposable project copies, verify stale descriptor, mismatched database row, missing database, unsupported schema, and write failure produce recoverable errors without partially changing metadata. Compare the descriptor and database before/after to verify matching names and unchanged ID, root, creation timestamp, schema version, sessions, captures, and original screenshot files.
+
+**Next:** Complete manual Windows acceptance for P3-03 and P3-04, then complete P3-05 manual rename acceptance before checking off the relevant tasks. The next feature task is P3-06 — Add project deletion confirmation.

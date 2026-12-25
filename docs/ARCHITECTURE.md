@@ -148,3 +148,11 @@ Opening an existing project never calls the schema initializer, stamps a version
 ## Project list summaries (P3-03 follow-up)
 
 The Projects destination displays project name, creation time, session count, capture count, and root path. Session and capture totals are computed with read-only SQL aggregate queries against the selected project's existing database. Capture totals join Captures to Sessions so only captures owned by the selected project are counted. The list does not enumerate, decode, hash, or open original screenshot files to calculate these totals. If a database is unavailable, malformed, or at an unsupported schema version, the descriptor-backed project remains in the list with a counts-unavailable label and can still be selected to receive the normal project-opening error.
+
+
+
+## Project rename (P3-05)
+
+`ProjectRenameService` changes only the project's display name. It validates the selected Project against the current root `project.json` descriptor, verifies that the existing `.shotbinder/project.db` is present and at the supported SQLite DDL version, and confirms that its Projects row matches the descriptor. The database is opened read-write without create semantics; rename never initializes or migrates the database.
+
+The service preserves Project ID, CreatedUtc, RootPath, and SchemaVersion. It writes the Projects row in a caller-owned SQLite transaction and atomically replaces the root descriptor with `AtomicFileWriter`. A same-name request is a no-op. Handled descriptor-write failures roll back the database transaction; if a descriptor replacement has already completed but the database commit fails, the service attempts to restore the previous descriptor. A process crash between the two stores is not guaranteed to be transactionally recoverable. Rename does not rename/move the project directory, change Sessions or Captures, or open/modify original screenshot files.

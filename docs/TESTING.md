@@ -281,3 +281,33 @@ Run on the documented Windows 11 x64 product-test environment using the packaged
 7. Confirm an inaccessible project can be retried after access is restored and no original project content is moved or deleted.
 
 Record Windows build, app commit, project fixture, each result, and any issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Do not mark P3-04 complete until these checks and the Windows CI result are recorded.
+
+
+
+## Project rename service tests (P3-05)
+
+Nine Infrastructure tests for `ProjectRenameService` verify:
+
+- A successful rename updates `project.json` and the SQLite Projects row, preserves stable identity, and allows the project to be reopened.
+- The supplied display name, including punctuation and leading/trailing spaces, is preserved exactly.
+- Blank/whitespace-only names are rejected without changing either metadata store.
+- A stale selected Project is rejected when its descriptor has changed.
+- A Projects row that does not match the root descriptor is rejected without rewriting the descriptor.
+- A missing project database is rejected and is not recreated.
+- An unsupported SQLite DDL version is rejected without renaming the project or changing the stored version.
+- A same-name rename is a no-op and does not rewrite descriptor bytes.
+- Failure to start atomic descriptor replacement rolls back the preceding SQLite row update.
+
+## Project rename manual Windows smoke test (P3-05)
+
+Run on the documented Windows 11 x64 product-test environment using the packaged app and disposable project folders:
+
+1. Open a project from Projects and activate **Rename project**. Confirm the dialog is prefilled with the current name and keyboard selection/editing works.
+2. Choose **Cancel**. Confirm the detail page and Projects list retain the original name.
+3. Enter a valid new display name with punctuation and leading/trailing spaces, then choose **Rename**. Confirm ShotBinder preserves the exact value in the detail-page heading.
+4. Return to Projects and confirm the updated name is shown. Close and relaunch ShotBinder, reopen the project, and confirm the new name persists.
+5. Enter whitespace-only content. Confirm a readable validation message appears and neither metadata store changes.
+6. Inspect `project.json` and the Projects row. Confirm both contain the new name and retain the same Project ID, CreatedUtc, RootPath, and SchemaVersion. Confirm the folder name, session/capture rows, and original screenshot files are unchanged.
+7. Using disposable copies, verify missing database, unsupported schema, stale descriptor, mismatched Projects row, and an unwritable staging location result in readable recoverable errors and no partially committed rename.
+
+Record the Windows build, app commit, disposable project fixture, and each result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Do not mark P3-05 complete until the interactive dialog, cancellation, persistence, and error-path acceptance is recorded.
