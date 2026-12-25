@@ -276,7 +276,11 @@ public sealed class SessionRepositoryTests
         await repository.CreateAsync(session, cancellationToken);
         await ExecuteNonQueryAsync(
             connection,
-            "PRAGMA ignore_check_constraints = ON; UPDATE Sessions SET State = 'FutureState' WHERE Id = $id;",
+            "PRAGMA ignore_check_constraints = ON;",
+            cancellationToken);
+        await ExecuteNonQueryAsync(
+            connection,
+            "UPDATE Sessions SET State = 'FutureState' WHERE Id = $id;",
             cancellationToken,
             ("$id", session.Id.ToString("N")));
 
@@ -340,23 +344,6 @@ public sealed class SessionRepositoryTests
         await ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync(connection, cancellationToken)
             .ConfigureAwait(false);
         return connection;
-    }
-
-    private static async Task<object?> ExecuteScalarAsync(
-        SqliteConnection connection,
-        string commandText,
-        CancellationToken cancellationToken,
-        params (string Name, object Value)[] parameters)
-    {
-        await using var command = connection.CreateCommand();
-        command.CommandText = commandText;
-
-        foreach (var (name, value) in parameters)
-        {
-            command.Parameters.AddWithValue(name, value);
-        }
-
-        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task ExecuteNonQueryAsync(
