@@ -616,6 +616,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** `CaptureRepositoryTests` covers metadata round-trip, nullable source application name, duplicate identifiers, missing-session FK rejection, missing lookup, session-scoped sequence ordering, empty lists, per-session sequence uniqueness, update/delete behavior, DerivedAssets and Comparisons FK restrictions, invalid identifiers, invalid persisted timestamps, and the open-connection precondition.
 
-**Verification:** P2-12 Windows CI is pending on the current branch head. P2-11 PR-head run #95 and post-merge run #96 both passed a zero-warning/zero-error Release build and 135 tests (91 Core + 44 Infrastructure, 0 failed, 0 skipped).
+**Verification:** Draft PR [#24](https://github.com/armanpreet-singh/ShotBinder/pull/24) PR-head Windows Actions run [#97](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51765676919) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 150 tests (91 Core + 59 Infrastructure, 0 failed, 0 skipped). Await merge and post-merge integration verification.
 
-**Next:** Verify formatting, Release build, and all tests in Windows Actions before treating P2-12 as complete or merging.
+**Next:** Merge PR #24 after review, then verify its post-merge Windows Actions run before marking P2-12 complete.
