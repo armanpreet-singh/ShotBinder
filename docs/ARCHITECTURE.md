@@ -18,7 +18,7 @@ tests/
   ShotBinder.IntegrationTests/Clipboard, storage, export integration tests
 ~~~
 
-Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters. The V1 language/framework decision is recorded in [ADR 0003](DECISIONS/0003-technology-stack.md): retain C#/.NET 10 and WinUI 3; consider a native Rust component only if later benchmarks establish a material, isolated performance bottleneck.
+Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters. The V1 language/framework decision is recorded in [ADR 0003](DECISIONS/0003-technology-stack.md): retain C#/.NET 10 and WinUI 3; consider a native Rust component only if later benchmarks establish a material, isolated performance bottleneck. The WinUI App project remains `ShotBinder.App`, while its assembly output and MSIX executable mapping are explicitly named `ShotBinder.exe`.
 
 ## Module boundaries
 
@@ -135,4 +135,16 @@ This task does not create final asset directories, enumerate projects, open a pr
 
 ## Recent project catalog (P3-03)
 
-ShotBinder remembers projects that the user has created through its project-creation workflow on the current device in `%LOCALAPPDATA%/ShotBinder/recent-projects.json`. The catalog is outside project roots and stores each stable Project ID and canonical root path, plus registration time. It does not scan drives or treat arbitrary folders as projects. `project.json` remains the source of truth: listing reloads the descriptor and includes an entry only when its ID still matches the catalog. Missing, inaccessible, malformed, or replaced roots are omitted from the current list while their references remain available if the original project becomes available again. Catalog writes use a flushed temporary file and same-directory replacement. Opening a listed project remains P3-04.
+ShotBinder remembers projects that the user has recently created or selected on the current device in `%LOCALAPPDATA%/ShotBinder/recent-projects.json`. The catalog is outside project roots and stores each stable Project ID and canonical root path, plus registration time. It does not scan drives or treat arbitrary folders as projects. `project.json` remains the source of truth: listing reloads the descriptor and includes an entry only when its ID still matches the catalog. Missing, inaccessible, malformed, or replaced roots are omitted from the current list while their references remain available if the original project becomes available again. Catalog writes use a flushed temporary file and same-directory replacement. Opening a listed project uses the read-only validation flow described below. The Projects list uses aggregate SQLite metadata counts for Sessions and Captures; it does not decode or open original screenshot files.
+
+
+## Project opening (P3-04)
+
+Selecting a project from the Projects page passes its descriptor-backed identity to `ProjectOpeningService`. The service reloads the root `project.json` and verifies that the selected identity still matches, then opens `.shotbinder/project.db` in SQLite read-only mode. It checks `PRAGMA user_version` against the exact supported DDL version, reads the Project row, and verifies that its identity and metadata match the descriptor before loading Sessions in repository-defined deterministic order.
+
+Opening an existing project never calls the schema initializer, stamps a version, applies a migration, or writes into the project database. A missing root/database, stale descriptor, missing or mismatched Project row, malformed database, or unsupported/unversioned schema fails as a recoverable open error. The read-only connection is disposed after session metadata has been materialized. The detail page displays project identity and sessions; only the device-local recent-project catalog may be refreshed after a successful open, and that catalog remains outside project roots.
+
+
+## Project list summaries (P3-03 follow-up)
+
+The Projects destination displays project name, creation time, session count, capture count, and root path. Session and capture totals are computed with read-only SQL aggregate queries against the selected project's existing database. Capture totals join Captures to Sessions so only captures owned by the selected project are counted. The list does not enumerate, decode, hash, or open original screenshot files to calculate these totals. If a database is unavailable, malformed, or at an unsupported schema version, the descriptor-backed project remains in the list with a counts-unavailable label and can still be selected to receive the normal project-opening error.

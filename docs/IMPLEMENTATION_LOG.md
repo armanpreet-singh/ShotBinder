@@ -695,7 +695,10 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-03: show the project list
 
-**Status:** In progress on `feature/p3-03-project-list`, based on merged P3-02 commit `3479f340df6129b61ca000ed2e303f42d0bf1ad7`.
+**Follow-up documentation PR:** PR [#30](https://github.com/armanpreet-singh/ShotBinder/pull/30) merged at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3`. It synchronized the successful Windows run #115 evidence into the integration branch and clarified that the Projects catalog records projects created through ShotBinder; it did not introduce project import.
+
+
+**Status:** Implementation merged in PR [#29](https://github.com/armanpreet-singh/ShotBinder/pull/29) at `6b812feb7ce33d043b004d61902223be000aaa6d`. Automated Windows validation passed; interactive Projects-page acceptance remains outstanding.
 
 - Added `RecentProjectStore`, which persists project IDs and canonical root paths in `%LOCALAPPDATA%/ShotBinder/recent-projects.json`, outside project roots. Writes use a flushed temporary file and same-directory replacement.
 - The catalog is a list of known projects, not a drive scanner. Each entry is revalidated against the root `project.json`; missing, inaccessible, malformed, or replaced roots are omitted from the current results while their catalog references are retained.
@@ -703,9 +706,33 @@ This log records completed implementation chunks and verification evidence. It i
 - Replaced the Projects navigation placeholder with `ProjectsPage`, which displays available projects newest-first with their display name, creation time, and root path, plus loading, empty, refresh, and safe error states.
 - Project selection/opening, recent activity, and project/session operations remain outside this task; opening is P3-04.
 
-**Tests added:** Six Infrastructure tests cover catalog persistence across store instances, newest-first ordering and deduplication, stale/replaced root handling, descriptor identity validation, malformed-catalog refusal without overwrite, and skipping a malformed project descriptor while retaining its catalog reference. Removed a duplicate using directive in the P3-02 test file to clear its compiler warning.
+**Tests added:** Six Infrastructure catalog tests cover persistence across store instances, newest-first ordering and deduplication, stale/replaced root handling, descriptor identity validation, malformed-catalog refusal without overwrite, and skipping a malformed project descriptor while retaining its catalog reference. A follow-up aggregate-count test was added in PR #31 after review found the first Projects page did not display the session/capture totals required by the handoff. Removed a duplicate using directive in the P3-02 test file to clear its compiler warning.
 
-**Verification:** Windows PR-head run [#115](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51787872360) passed the toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and all 178 tests (91 Core + 87 Infrastructure, 0 failed, 0 skipped). Manual Projects page refresh, persistence-after-restart, unavailable-folder, replaced-project, and catalog-error checks remain required.
+**Verification:** Baseline PR-head run [#115](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51787872360), post-merge integration run [#116](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51788160782), and final task-branch validation [#117](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51788447859) passed 178 tests before the count correction. The P3-03 follow-up in PR #31 then passed Windows run [#122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) with packaged WinUI probe, restore, formatting, Release builds (0 warnings, 0 errors), and 185 tests (91 Core + 94 Infrastructure, 0 failed, 0 skipped). Manual Projects page selection, displayed counts, refresh, persistence-after-restart, unavailable-folder, replaced-project, and catalog-error checks remain required.
 
-**Next:** Verify the packaged WinUI probe, restore, formatting, Release build, and all Core/Infrastructure tests on Windows for the P3-03 head.
+**Next:** P3-04 — open a project.
 
+
+
+## 2026-12-25 — P3-04: open a project
+
+**Status:** Implementation committed on `feature/p3-04-open-project`; latest code/config commit is `6e9c33772f8b1b7fe15179d819dae5d1405628df`. PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) is open and mergeable. After PR #30 merged, branch conflicts were resolved by merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`, preserving both sides' documentation and code changes. Windows run #122 passed; follow-up run [#125](${run}) is pending on the conflict-resolved head. Manual WinUI acceptance remains outstanding.
+
+- Added `ProjectOpeningService` to Infrastructure. It reloads the selected root's `project.json`, verifies that the descriptor still matches the selected project identity, confirms `.shotbinder/project.db` exists, opens the SQLite connection in read-only mode, checks the exact supported SQLite `user_version`, validates the Projects row against the descriptor, and loads sessions through `SessionRepository`.
+- Opening does not initialize tables, run migrations, or write to the project database. A missing database, stale descriptor identity, missing Project row, mismatched stored metadata, or unsupported/unversioned database schema is rejected with a recoverable error.
+- Added `ProjectDetailPage`, showing project name/root and the stored sessions in deterministic repository order, with loading, empty, error, and back-to-projects states.
+- Updated the Projects list to display session/capture totals using two read-only aggregate queries. Counts are read from SQLite metadata only; original image files and thumbnails are not opened. If a project's database is unavailable or invalid, its descriptor-backed row remains visible with an unavailable-count message so the user can select it and see the detailed open error.
+- Made project rows actionable and navigate to the detail page. Returning through the Back button or primary navigation returns to Projects; after a successful open, the device-local recent-project catalog is refreshed best-effort.
+- Kept project database access read-only for this task. Recent-project catalog recency is device-local state outside the project root; catalog-write failure does not invalidate an otherwise successful open.
+
+**Tests added:** Seven Infrastructure tests cover ordered session loading, read-only aggregate session/capture counts, stale selected descriptor rejection, database Project-row mismatch, unsupported schema refusal without migration, missing database, and an unversioned database.
+
+**Files added:** `src/ShotBinder.Infrastructure/Projects/ProjectOpeningService.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectOpeningServiceTests.cs`.
+
+**Files modified:** `src/ShotBinder.App/ProjectsPage.xaml`; `src/ShotBinder.App/ProjectsPage.xaml.cs`; `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`; `src/ShotBinder.App/ShotBinder.App.csproj`; `src/ShotBinder.App/Package.appxmanifest`; `src/ShotBinder.Infrastructure/Projects/RecentProjectStore.cs`; roadmap, changelog, architecture, testing guidance, and this checkpoint.
+
+**Verification:** Windows run [#122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) completed successfully against PR head `4b8a9e3e62115a0542307ea0e9ba9393b375d593`. The packaged WinUI deployment probe, dependency restore, formatting verification, Release builds, and test suite all passed. Build output reported 0 warnings and 0 errors; tests reported 91 Core + 94 Infrastructure = 185 passed, 0 failed, 0 skipped. The workflow tested the P3-03 count correction, P3-04 opening flow, and explicit `ShotBinder.exe` assembly/manifest mapping. The packaged probe is not an interactive app launch.
+
+**Manual Windows acceptance required:** Open a project from the Projects list; verify the correct name/root and sessions; verify empty-session state; return to Projects through Back and primary navigation; verify unavailable folder/database, corrupt database, and unsupported schema errors are readable; confirm the project database is not modified or migrated by opening.
+
+**Next:** Confirm follow-up Windows run #125 passes, then complete the documented manual Windows acceptance for P3-03 and P3-04 before marking either task complete. After those acceptance gates, continue with P3-05 — Rename a project.

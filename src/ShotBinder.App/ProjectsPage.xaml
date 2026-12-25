@@ -30,7 +30,7 @@
                             <TextBlock
                                 FontSize="16"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Projects created in ShotBinder on this device."
+                                Text="Projects created or opened through ShotBinder on this device. Select a project to view its sessions."
                                 TextWrapping="Wrap" />
                         </StackPanel>
                         <Button
@@ -80,6 +80,8 @@
 
                         <ListView
                             x:Name="ProjectsListView"
+                            IsItemClickEnabled="True"
+                            ItemClick="ProjectsListView_ItemClick"
                             SelectionMode="None"
                             Visibility="Collapsed">
                             <ListView.ItemTemplate>
@@ -100,6 +102,9 @@
                                             <TextBlock
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Text="{Binding CreatedLabel}" />
+                                            <TextBlock
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding CountsLabel}" />
                                             <TextBlock
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Text="{Binding RootPath}"

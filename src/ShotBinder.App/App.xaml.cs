@@ -44,6 +44,8 @@ public partial class App : Application
 
     internal RecentProjectStore RecentProjects { get; } = new();
 
+    internal ProjectOpeningService ProjectOpening { get; } = new();
+
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
         return _loggerFactory?.CreateLogger<TCategory>()

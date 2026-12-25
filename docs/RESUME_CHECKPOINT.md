@@ -2,56 +2,70 @@
 
 **Last verified:** 2026-12-25  
 **Product:** ShotBinder  
-**Repository:** armanpreet-singh/ShotBinder  
-**Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p3-03-project-list`
+**Repository:** armanpreet-singh/ShotBinder (repository slug: `shotbinder`)  
+**Solution:** `ShotBinder.sln`  
+**Main project:** `ShotBinder.App`  
+**Namespace:** `ShotBinder.*`  
+**Executable:** `ShotBinder.exe` (App assembly name and MSIX manifest explicitly match)  
+**Development / integration branch:** `feature/v1-development`  
+**Current task branch:** `feature/p3-04-open-project`
 
 ## Recovery snapshot
 
-- **Last merged implementation task:** P3-02 — Add Create Project dialog (PR #28 merged; manual Windows acceptance remains outstanding).
+- **Last completed task ID meeting the documented acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-04 implementation and CI work is in place, but the manual Windows acceptance for P3-01 through P3-04 remains outstanding, so those tasks remain unchecked in the roadmap.
+- **Latest merged implementation task:** P3-03 initial project list (PR #29); PR #30 subsequently merged the P3-03 verification/documentation sync at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3`. The required session/capture count correction and P3-04 opening are in PR #31.
 - **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
-- **Next dependency-ready implementation task:** P3-03 — Show the project list (currently in progress). P3-01 and P3-02 are merged; their interactive Windows acceptance remains outstanding.
-- **Current integration branch:** `feature/v1-development`.
-- **Latest integration commit:** `3479f340df6129b61ca000ed2e303f42d0bf1ad7` — merge PR #28, “P3-02: add the Create Project dialog”.
-- **P2-10 PR:** [#22](https://github.com/armanpreet-singh/ShotBinder/pull/22), merged on 2026-12-25 at 09:30:20 UTC.
-- **P2-10 PR-head CI:** [run #92](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51762665575) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
-- **P2-10 post-merge CI:** [run #93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
-- **P2-11 PR:** [#23](https://github.com/armanpreet-singh/ShotBinder/pull/23), merged at `0f1206a1b4efcbfb4bb7e7599c5cac478ae98ae7` on 2026-12-25 at 09:45:21 UTC.
-- **P2-11 CI:** PR-head run [#95](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51764319522) and post-merge run [#96](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51765195100) passed the Windows toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 135 tests (91 Core + 44 Infrastructure, 0 failed, 0 skipped).
-- **P2-12 PR:** [#24](https://github.com/armanpreet-singh/ShotBinder/pull/24), merged at `2bedc603249a93bb5a2ccd2f26dde18caa03d4ae` on 2026-12-25 at 09:55:31 UTC.
-- **P2-12 CI:** PR-head run [#97](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51765676919), final-head run [#98](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51766020266), and post-merge run [#99](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51766445297) passed the Windows toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 150 tests (91 Core + 59 Infrastructure, 0 failed, 0 skipped).
-- **P2-13 PR:** [#25](https://github.com/armanpreet-singh/ShotBinder/pull/25), merged at `4fedaa799c0fea55b97b2fcf1f3531d0d71e4779` on 2026-12-25 at 11:54:20 UTC.
-- **P2-13 implementation:** Added `ShotBinder.Infrastructure.Storage.AtomicFileWriter` and updated `ProjectDescriptorStore.CreateAsync` to use atomic staging and rename.
-- **P2-13 commits:** Initial implementation `10e91f97b1ca55247965bacc8cf052998cedc201`; documentation/path refinement `9e96c8d65735fd55ad8a593f0de919afc6e37c87`; formatting/analyzer fix `17488a6936308389d3ddfb22a18d59968d246bfb`; CI evidence sync `1300e3945a420e020524ed43f2744374cb13cb6f`.
-- **P2-13 data contract:** Project-relative destinations only. Temp files live under `.shotbinder/staging/` or a specified subdirectory beneath it. Completed writes are flushed before same-volume rename. No-overwrite is the default; replacement is explicit. Failed/cancelled writes preserve the old destination and attempt temp cleanup.
-- **P2-13 tests:** `AtomicFileWriterTests` covers normal writes, custom staging directories, no-overwrite and explicit replacement, failure/cancellation cleanup, destination preservation, traversal/absolute path rejection, staging restrictions, and concurrent create-only writes.
-- **P2-13 CI:** PR-head run [#101](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767538972), final-head run [#102](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767880628), and post-merge run [#103](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51780975128) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped). Initial run #100 stopped at formatting only; corrected head passed #101.
-- **P2-14 implementation:** On `feature/p2-14-storage-repository-tests`, initial test commit `659e152fe117e100037ac3f4f19caddb63b5c766`; documentation sync `97c0f8d828c392c45eea49db3788fc44c0c5ab84`; SQLite pooling correction `a098e0bfb03a9be9f301de356eb079bfc5e1d78e`. Added three `ProjectStorageIntegrationTests` covering on-disk project reopen, descriptor/database/original-file consistency, failed atomic replacement preservation, and independent project-root isolation. The test connection helper uses `Pooling = false` so disposed connections release the database file handle before Windows temporary-root cleanup.
-- **P2-14 CI:** Initial run [#104](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781463376) exposed the pooled SQLite handle issue during cleanup. Corrected final-head run [#106](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51782418635) and post-merge run [#107](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51782948197) passed the Windows toolchain, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
-- **PR #26:** Merged at `e6668b3a8db74aacf10866078b864d548fd4f4ec` into `feature/v1-development`.
-- **P3-01 implementation:** Branch `feature/p3-01-dashboard-empty-state` adds `DashboardPage.xaml` and code-behind, and updates `MainPage` to route Dashboard to the dedicated empty state. Code commits: initial view/navigation `d95d0944de27407367e84a24d041bf337c17dd05`; layout/XAML refinements `2f09bdf0ac894d316a7570a76b60e703e17aafe3` and `e93a9d2628adc61098e4bb4014762e6df66f82de`; icon sizing correction `f5d058862b1ed34d8691510d2f81413eac1e7817`.
-- **P3-01 CI:** Initial run [#108](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783512659) exposed unsupported `SymbolIcon.FontSize`; final-head run [#110](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784257344) and post-merge run [#111](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784689734) passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
-- **PR #27:** Merged at `6423f7c90ad1d0473a4688fdc2d18309fd5e2a60` into `feature/v1-development`. Manual Dashboard layout/theme/keyboard acceptance remains outstanding.
-- **P3-02 implementation:** PR [#28](https://github.com/armanpreet-singh/ShotBinder/pull/28) is merged at `3479f340df6129b61ca000ed2e303f42d0bf1ad7`. It adds `ProjectCreationService`, `CreateProjectDialog`, the Dashboard create action, and five Infrastructure tests.
-- **P3-02 CI:** Final PR-head run [#113](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51785949160) and post-merge run [#114](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51786286953) passed the packaged WinUI probe, restore, formatting, Release build, and 172 tests (91 Core + 81 Infrastructure, 0 failed, 0 skipped). Final-head build reported one duplicate-using warning, removed on the P3-03 branch. Manual folder-picker, validation, cancellation, and no-overwrite UI acceptance remains outstanding.
-- **P3-03 implementation:** Branch `feature/p3-03-project-list` adds a device-local recent-project catalog, descriptor identity validation, a Projects list page, Dashboard registration after creation, and six Infrastructure tests. Current branch base: `3479f340df6129b61ca000ed2e303f42d0bf1ad7`.
-- **P3-03 CI:** PR-head Windows run [#115](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51787872360) passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 178 tests (91 Core + 87 Infrastructure, 0 failed, 0 skipped). Manual Projects-page acceptance is still required.
-- **Roadmap progress:** 27 / 133 tasks remain checked; merged P3-01 and P3-02 are intentionally unchecked until their manual Windows acceptance is recorded.
-- **In-progress / blocked tasks:** P3-03 implementation and Windows verification in progress. P3-01 Dashboard and P3-02 Create Project acceptance remain outstanding. P1-07 through P1-10 implementations are merged but remain unchecked pending manual Windows acceptance recorded in `ROADMAP.md` and `docs/TESTING.md`.
-- **Outstanding issues:** Complete manual Windows acceptance for P3-01 and P3-02; validate the P3-03 Projects page manually after its CI passes. Crash recovery and orphan reconciliation remain P11-01 through P11-03. `main` remains untouched.
+- **Next incomplete, dependency-ready task ID:** P3-03 manual list/count acceptance is the earliest outstanding acceptance gate; then complete P3-04 manual project-open acceptance. The next implementation task after those gates is P3-05 — Rename a project.
+- **Development / integration branch:** `feature/v1-development`. Current working branch: `feature/p3-04-open-project`.
+- **Latest integration commit:** `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` — merge of PR #30, “P3-03: sync Windows verification records”. PR #29 remains the P3-03 implementation merge at `6b812feb7ce33d043b004d61902223be000aaa6d`.
+- **Latest branch commit:** `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793` — merge commit bringing PR #30's integration changes into the P3-04 branch and resolving PR #31 conflicts.
+- **Latest code/config commit:** `6e9c33772f8b1b7fe15179d819dae5d1405628df` — “build(app): name packaged executable ShotBinder”. P3-03 count-query correction is `253360e93261feba554f0a160761e9ca27b549ff`; P3-04 service/UI implementation is `962a08d6537a01c1c2fb69b6fe82143cfdc481f7`.
+- **PR #31:** [PR](https://github.com/armanpreet-singh/ShotBinder/pull/31), base `feature/v1-development`, head `feature/p3-04-open-project`; open, not merged, and now mergeable. The branch incorporates PR #30's merge commit `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` via merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`; compare status is ahead 8 / behind 0. It carries the P3-03 count correction, P3-04 project opening, and executable-name alignment.
+- **Latest relevant Windows CI:** [run #122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) passed against PR head `4b8a9e3e62115a0542307ea0e9ba9393b375d593`. Packaged WinUI probe, restore, formatting, Release build, and test summary passed. Release build reported 0 warnings and 0 errors. Tests: 91 Core + 94 Infrastructure = 185 passed, 0 failed, 0 skipped.
+- **Latest conflict-resolution CI:** Run [#125](${run}) is in progress against merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`. Previous run #123 passed against the pre-merge head `9047623acc8ac60f6670325a56ff86dbf65e4285`; implementation run #122 passed against code/config commit `4b8a9e3e62115a0542307ea0e9ba9393b375d593`.
+- **Superseded CI:** Runs #118, #120, and #121 were cancelled after later commits superseded their heads. Do not count them as failures or as validation of the final head.
+- **GitHub Actions status:** Implementation/code workflow #122 is successful; conflict-resolution workflow #125 is in progress. The workflows verify build and automated tests, not interactive app launch or manual WinUI navigation.
+- **Roadmap progress:** 27 / 133 tasks remain checked. P3-01, P3-02, P3-03, and P3-04 remain unchecked until their manual acceptance gates are recorded.
+- **In progress:** PR #31 is ready for review and mergeable after resolving PR #30 conflicts. P3-03 count totals and P3-04 read-only project opening are implemented; CI #122 passed and #125 is validating the conflict-resolved merge commit.
+- **Outstanding / blocked:** Manual Dashboard acceptance (P3-01); Create Project dialog/folder-picker acceptance (P3-02); Projects list/count/refresh/persistence/stale-root acceptance (P3-03); project-open/session display/back-navigation and no-database-mutation acceptance (P3-04). P1-07 through P1-10 manual Windows acceptance also remains outstanding.
+- **Outstanding product issues:** Project crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03. The Projects list does not scan drives or inspect screenshot pixels.
+- **Latest build/test status:** Green on Windows run #122 as detailed above. Manual UI status remains not yet performed.
 
-- **P3-02 verification:** PR-head run [#113](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51785949160) and post-merge run [#114](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51786286953) are green, each with 172 passed tests and no failures/skips. The PR-head build emitted one duplicate-using warning, removed in the P3-03 working tree.
+## Recent implementation details
 
-## Resume decisions
+### P3-03 — Show the project list
 
-1. Read this file first, then verify the integration branch head, current task branch, PR state, commit history, roadmap, implementation log, and Actions before coding.
-2. SQLite DDL versioning uses native `PRAGMA user_version`. The initial six-table P2-08 schema is version 1; version zero is unversioned. P2-09 records version 1 only after checking the baseline table layouts and rejects newer versions.
-3. Required database setup order: open the per-project database connection, call `ProjectDatabaseInitializer.InitializeAsync`, then call `ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync`. Ensure foreign-key enforcement is enabled on every connection used by repositories.
-4. Keep SQLite DDL versioning distinct from the project metadata `schemaVersion` in `project.json` and `Projects.SchemaVersion`. Do not use one to store the other.
-5. `ProjectRepository` operates on the initialized per-project database, uses a caller-owned connection, and rehydrates Project.RootPath from the configured project root.
-6. `SessionRepository` also operates on the initialized per-project database and caller-owned open connection. It stores state values but does not implement transitions; P3-08 owns lifecycle rules. Deletion respects Capture-to-Session foreign-key restrictions.
-7. `CaptureRepository` persists only capture metadata. It does not access originals/thumbnails. `AtomicFileWriter` is project-root-bound and provides staging/rename commits; call it with the canonical per-kind staging subdirectory for capture, derived, comparison, or export outputs. P2-14 verifies on-disk reopen, file/database consistency, failed write preservation, and project isolation; startup crash recovery remains P11-01 through P11-03.
-8. Keep `ROADMAP.md`, `CHANGELOG.md`, `docs/IMPLEMENTATION_LOG.md`, and this checkpoint synchronized after each implementation chunk.
+- Initial implementation merged as PR #29 at `6b812feb7ce33d043b004d61902223be000aaa6d`.
+- Added the device-local `RecentProjectStore` catalog at `%LOCALAPPDATA%/ShotBinder/recent-projects.json`, validated against each root `project.json`; no user-drive scanning.
+- Review found the merged first pass omitted required session/capture totals. PR #31 adds read-only aggregate SQL counts and displays both values without opening original image files.
+- If a project database is unavailable or invalid, the descriptor-backed project remains visible with an unavailable-count label and can be selected to show the actual opening error.
+- The count correction passed Windows run #122 as part of the seven-test Infrastructure change set. Manual list/count/refresh/persistence/stale-root acceptance remains open.
+
+### P3-04 — Open a project
+
+- Working branch: `feature/p3-04-open-project`; draft PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31).
+- Service/UI implementation commit: `962a08d6537a01c1c2fb69b6fe82143cfdc481f7`.
+- Count correction commit: `253360e93261feba554f0a160761e9ca27b549ff`.
+- Executable-name alignment commit: `6e9c33772f8b1b7fe15179d819dae5d1405628df`.
+- `ProjectOpeningService` verifies selected project identity against root `project.json` and the database Projects row, checks SQLite DDL `user_version`, opens the DB read-only, and loads sessions in repository order.
+- Opening never initializes or migrates an existing database. It does not write project data; only the external device-local recent-project catalog may be refreshed after successful open.
+- Project detail UI shows project name/root, session name/state/start time, and loading/empty/error/back-navigation states.
+- Projects list shows session/capture totals from read-only metadata queries; screenshot files are not opened to calculate counts.
+- Seven Infrastructure tests cover aggregate counts, ordered session loading, stale descriptor, DB metadata mismatch, missing DB, unsupported version, and unversioned DB.
+- Windows run #122 passed packaged probe, restore, formatting, Release build (0 warnings/errors), and 185 automated tests. Manual interactive Windows acceptance remains outstanding.
+
+## Important implementation decisions for resuming
+
+1. Read this checkpoint first on every continuation, then verify GitHub branch heads, PRs, task tracker/roadmap, source files, commit history, and Actions.
+2. Official names are `ShotBinder`, repository `shotbinder`, solution `ShotBinder.sln`, main project `ShotBinder.App`, namespaces `ShotBinder.*`, executable `ShotBinder.exe`, and development branch `feature/v1-development`. Do not bulk-replace historical records where preserving their original wording is appropriate.
+3. P3-03 count totals are SQL metadata aggregates over Sessions and Captures. Do not enumerate, decode, or open original screenshot files for project summaries. If a project DB cannot be read, keep the descriptor-backed row visible and selectable.
+4. P3-04 opens existing project databases in SQLite read-only mode. Validate selected identity against root descriptor, exact supported SQLite schema version, and stored Projects row before loading sessions. Never call `ProjectDatabaseInitializer.InitializeAsync` during opening and never migrate or write to the project database as part of P3-04.
+5. The WinUI project remains `ShotBinder.App` / namespace `ShotBinder.App`, but `<AssemblyName>ShotBinder</AssemblyName>` and manifest `Executable="ShotBinder.exe"` define the output executable. Preserve package identity and entry point.
+6. SQLite DDL versioning is native `PRAGMA user_version`, separate from `project.json` / Projects metadata `SchemaVersion`. Current supported database version is 1.
+7. `ProjectRepository` and `SessionRepository` use caller-owned open SQLite connections. `SessionRepository.ListByProjectIdAsync` returns deterministic order. `ProjectOpeningService` owns/disposes its read-only connection after query results are materialized.
+8. `RecentProjectStore` is device-local history outside project roots. It uses atomic temp-file replacement; no directory/drive discovery is permitted.
+9. Preserve original screenshots and project files. New work remains local-first, bounded, cancellable, and avoids background polling.
+10. Keep `ROADMAP.md`, `CHANGELOG.md`, `docs/IMPLEMENTATION_LOG.md`, architecture/testing docs, and this checkpoint synchronized after each implementation chunk.
 
 ## Relevant references
 

@@ -1,0 +1,200 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+using ShotBinder.Core.Projects;
+using ShotBinder.Core.Sessions;
+using ShotBinder.Infrastructure.Storage;
+
+namespace ShotBinder.Infrastructure.Projects;
+
+/// <summary>
+/// Opens an existing ShotBinder project and reads its current metadata.
+/// </summary>
+/// <remarks>
+/// All project database access is read-only. The service validates the root descriptor,
+/// SQLite schema version, and stored Project row before returning sessions or counts.
+/// It never initializes, migrates, or writes to an existing project database.
+/// </remarks>
+public sealed class ProjectOpeningService
+{
+    private readonly ProjectDescriptorStore _descriptorStore;
+
+    /// <summary>
+    /// Creates a project opening service.
+    /// </summary>
+    /// <param name="descriptorStore">Optional descriptor loader.</param>
+    public ProjectOpeningService(ProjectDescriptorStore? descriptorStore = null)
+    {
+        _descriptorStore = descriptorStore ?? new ProjectDescriptorStore();
+    }
+
+    /// <summary>
+    /// Opens a project selected from a previously loaded project list.
+    /// </summary>
+    /// <param name="selectedProject">The project identity displayed in the project list.</param>
+    /// <param name="cancellationToken">Token used to cancel database reads.</param>
+    /// <returns>The validated project and its sessions.</returns>
+    public async Task<OpenedProject> OpenAsync(
+        Project selectedProject,
+        CancellationToken cancellationToken = default)
+    {
+        var validated = await OpenValidatedConnectionAsync(selectedProject, cancellationToken)
+            .ConfigureAwait(false);
+        await using var connection = validated.Connection;
+
+        var sessions = await new SessionRepository(connection)
+            .ListByProjectIdAsync(validated.Project.Id, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new OpenedProject(validated.Project, sessions);
+    }
+
+    /// <summary>
+    /// Reads session and capture totals for the Projects list without loading image data.
+    /// </summary>
+    /// <param name="selectedProject">The project identity displayed in the project list.</param>
+    /// <param name="cancellationToken">Token used to cancel database reads.</param>
+    /// <returns>Metadata counts for the selected project.</returns>
+    public async Task<ProjectCounts> GetCountsAsync(
+        Project selectedProject,
+        CancellationToken cancellationToken = default)
+    {
+        var validated = await OpenValidatedConnectionAsync(selectedProject, cancellationToken)
+            .ConfigureAwait(false);
+        await using var connection = validated.Connection;
+
+        var sessionCount = await CountAsync(
+                connection,
+                "SELECT COUNT(*) FROM Sessions WHERE ProjectId = $projectId;",
+                validated.Project.Id,
+                cancellationToken)
+            .ConfigureAwait(false);
+        var captureCount = await CountAsync(
+                connection,
+                """
+                SELECT COUNT(*)
+                FROM Captures AS captures
+                INNER JOIN Sessions AS sessions ON sessions.Id = captures.SessionId
+                WHERE sessions.ProjectId = $projectId;
+                """,
+                validated.Project.Id,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return new ProjectCounts(sessionCount, captureCount);
+    }
+
+    private async Task<ValidatedProjectConnection> OpenValidatedConnectionAsync(
+        Project selectedProject,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(selectedProject);
+
+        var projectRootPath = Path.GetFullPath(selectedProject.RootPath);
+        if (!Directory.Exists(projectRootPath))
+        {
+            throw new DirectoryNotFoundException("The selected ShotBinder project folder is unavailable.");
+        }
+
+        var descriptorProject = await _descriptorStore.LoadAsync(
+                projectRootPath,
+                cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSameProject(
+            selectedProject,
+            descriptorProject,
+            "The project descriptor changed after the list was loaded.");
+
+        var databasePath = Path.Combine(projectRootPath, ".shotbinder", "project.db");
+        if (!File.Exists(databasePath))
+        {
+            throw new InvalidDataException("The selected project database is missing.");
+        }
+
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadOnly,
+            ForeignKeys = true,
+            Pooling = false,
+        }.ToString();
+
+        var connection = new SqliteConnection(connectionString);
+        try
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            var databaseVersion = await ProjectDatabaseSchemaVersionManager.GetVersionAsync(
+                    connection,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (databaseVersion != ProjectDatabaseSchemaVersionManager.CurrentVersion)
+            {
+                throw new InvalidDataException(
+                    $"The project database schema version ({databaseVersion}) is not supported by this version of ShotBinder.");
+            }
+
+            var storedProject = await new ProjectRepository(connection, projectRootPath)
+                .GetByIdAsync(descriptorProject.Id, cancellationToken)
+                .ConfigureAwait(false);
+            if (storedProject is null)
+            {
+                throw new InvalidDataException("The project database does not contain its matching Project record.");
+            }
+
+            EnsureSameProject(
+                descriptorProject,
+                storedProject,
+                "The project database metadata does not match the project descriptor.");
+
+            return new ValidatedProjectConnection(descriptorProject, connection);
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static async Task<long> CountAsync(
+        SqliteConnection connection,
+        string commandText,
+        Guid projectId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = commandText;
+        command.Parameters.AddWithValue("$projectId", projectId.ToString("N"));
+        var result = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return Convert.ToInt64(result, CultureInfo.InvariantCulture);
+    }
+
+    private static void EnsureSameProject(Project expected, Project actual, string message)
+    {
+        var expectedRootPath = Path.GetFullPath(expected.RootPath);
+        var actualRootPath = Path.GetFullPath(actual.RootPath);
+        if (expected.Id != actual.Id
+            || !string.Equals(expected.Name, actual.Name, StringComparison.Ordinal)
+            || expected.CreatedUtc != actual.CreatedUtc
+            || expected.SchemaVersion != actual.SchemaVersion
+            || !string.Equals(expectedRootPath, actualRootPath, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException(message);
+        }
+    }
+
+    private sealed record ValidatedProjectConnection(Project Project, SqliteConnection Connection);
+}
+
+/// <summary>
+/// Contains validated project metadata and the sessions loaded when the project was opened.
+/// </summary>
+/// <param name="Project">The project descriptor validated against the project database.</param>
+/// <param name="Sessions">Sessions belonging to the project in deterministic display order.</param>
+public sealed record OpenedProject(Project Project, IReadOnlyList<Session> Sessions);
+
+/// <summary>
+/// Contains aggregate metadata counts for a project.
+/// </summary>
+/// <param name="SessionCount">Number of sessions belonging to the project.</param>
+/// <param name="CaptureCount">Number of captures belonging to the project's sessions.</param>
+public sealed record ProjectCounts(long SessionCount, long CaptureCount);
