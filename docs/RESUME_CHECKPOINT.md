@@ -38,14 +38,6 @@
 - **P2-05 task branch:** `feature/p2-05-name-sanitization`, created from P2-04 merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`; name sanitization helper, tests, and synchronized documentation are in progress.
 - **main:** remains at initial commit `7f0b6c7b9c0161224dc7948ad8aa3eac500ac914`. Do not update it during implementation.
 
-## P2-05 implementation
-
-- Added `ShotBinder.Core.Files.FileNameSanitizer` to turn a proposed display-derived name into one safe Windows filename component.
-- Replaces Windows-invalid characters and U+0000–U+001F controls with underscores, trims leading ASCII spaces and trailing spaces/periods, and returns `Untitled` for null/blank/dot-only results.
-- Prefixes reserved DOS device names, including superscript COM/LPT forms and names with extensions.
-- Preserves valid Unicode and leading dots. Treats path-like input as one leaf name instead of parsing it as a path.
-- Does not mutate Project/Session display names or RootPath, guarantee uniqueness, create files, enforce path containment, or guarantee full-path length compliance.
-- Tests are in `tests/ShotBinder.Core.Tests/FileNameSanitizerTests.cs`; task CI and PR are pending.
 
 ## P1-07 implementation
 
@@ -122,9 +114,17 @@
 - Use `Project.RootPath` as the selected root; keep session records in SQLite, not a separate Sessions directory. Internal path components use stable GUIDs instead of mutable display names.
 - Place staging under `.shotbinder/staging/` so pending files and final outputs remain on the same volume. Do not expose staging files as committed assets.
 - Store path fields as project-relative forward-slash paths; Infrastructure must validate containment and reject traversal at filesystem boundaries.
-- This is a documentation-only layout decision. No folders, descriptors, database, or filesystem code are created.
-- P2-04 branch is active with draft PR #16 open; Windows CI is pending on the latest PR head.
+- PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) merged at `6d18bf32ee0baf709ff3c960288b671e2740575d`.
+- PR-head Windows Actions run [#72](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51749441680) passed formatting, Release build (0 warnings, 0 errors), and 64 tests (58 Core + 6 Infrastructure, 0 failed, 0 skipped). No separate post-merge run was found.
 
+## P2-05 implementation
+
+- Added `ShotBinder.Core.Files.FileNameSanitizer` to turn a proposed display-derived name into one safe Windows filename component.
+- Replaces Windows-invalid characters and U+0000–U+001F controls with underscores, trims leading ASCII spaces and trailing spaces/periods, and returns `Untitled` for null/blank/dot-only results.
+- Prefixes reserved DOS device names, including superscript COM/LPT forms and names with extensions.
+- Preserves valid Unicode and leading dots. Treats path-like input as one leaf name instead of parsing it as a path.
+- Does not mutate Project/Session display names or RootPath, guarantee uniqueness, create files, enforce path containment, or guarantee full-path length compliance.
+- Tests are in `tests/ShotBinder.Core.Tests/FileNameSanitizerTests.cs`; task CI and PR are pending.
 
 ## P1-06 implementation
 
@@ -185,6 +185,7 @@
 - Canonical product, solution, application, namespace, and executable naming: `ShotBinder`, `ShotBinder.sln`, `ShotBinder.App`, `ShotBinder.*`, and `ShotBinder.exe`.
 - All implementation changes go through short-lived task branches and PRs targeting `feature/v1-development`. Never commit directly to the integration branch or the default branch. Do not merge without explicit user authorization.
 - .NET SDK pin: `10.0.405` in root `global.json`; .NET 10 runtime servicing baseline: `10.0.16` (LTS).
+- Technology stack decision: retain C#/.NET 10 and WinUI 3 for V1; Rust is a benchmark-gated option for a narrowly scoped native library only. See `docs/DECISIONS/0003-technology-stack.md`.
 - Windows App SDK baseline: `2.7.2` Stable. Recheck stable servicing versions before release; do not use Preview or Experimental packages in production.
 - Windows 11 Home Single Language x64 is the official V1 product-test baseline on the dual-boot PC.
 - Core targets platform-neutral `net10.0`; it must not reference WinUI, Windows App SDK, Infrastructure, or Windows-specific APIs.
