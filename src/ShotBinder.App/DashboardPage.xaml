@@ -7,16 +7,16 @@
         <ScrollViewer
             HorizontalScrollMode="Disabled"
             VerticalScrollBarVisibility="Auto">
-            <Grid
-                MaxWidth="1200"
-                Padding="40,32"
-                HorizontalAlignment="Center">
-                <Grid.RowDefinitions>
+            <Border Padding="40,32">
+                <Grid
+                    MaxWidth="1200"
+                    HorizontalAlignment="Center">
+                    <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+                    </Grid.RowDefinitions>
 
-                <StackPanel Spacing="8">
+                    <StackPanel Spacing="8">
                     <TextBlock
                         FontSize="32"
                         FontWeight="SemiBold"
@@ -73,7 +73,8 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-            </Grid>
+                </Grid>
+            </Border>
         </ScrollViewer>
     </Grid>
 </Page>
