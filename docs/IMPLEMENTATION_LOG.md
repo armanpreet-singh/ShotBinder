@@ -493,7 +493,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-06: create the project descriptor
 
-**Task status:** In progress on `feature/p2-06-project-descriptor`, based on P2-05 merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`. Draft PR and Windows CI are pending.
+**Task status:** In progress on `feature/p2-06-project-descriptor`, based on P2-05 merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`. Draft PR [#18](https://github.com/armanpreet-singh/ShotBinder/pull/18) is open against `feature/v1-development`.
 
 **Contract:**
 - Store project ID, display name, UTC creation time, and positive schema version in root `project.json`.
@@ -503,6 +503,8 @@ This log records completed implementation chunks and verification evidence. It i
 - Refuse to overwrite an existing descriptor. Direct writes are non-atomic until P2-13 introduces the shared atomic writer.
 - Reject malformed/incomplete JSON and invalid Project metadata. Ignore unknown JSON properties for additive format evolution; schema migration belongs to P2-09.
 
-**Tests:** JSON contract, omission of RootPath, round-trip loading, no-overwrite, malformed/incomplete JSON, and invalid metadata. Windows CI is pending.
+**Tests:** JSON contract, omission of RootPath, round-trip loading, no-overwrite, malformed/incomplete JSON, and invalid metadata. All async file/store calls pass `TestContext.Current.CancellationToken`.
 
-**Next:** Review descriptor store behavior against the folder-layout/schema specifications, then inspect Windows CI before requesting merge.
+**CI remediation (2026-12-25):** PR-head Windows Actions run [#75](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51754332367) failed at `dotnet format --verify-no-changes` due to 12 `xUnit1051` diagnostics in `ProjectDescriptorStoreTests.cs`. These diagnostics required `TestContext.Current.CancellationToken` to be passed to async calls. Release build and tests were skipped because formatting failed; there were no executed test failures. Corrected the test calls in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`. Corrected-head Windows CI run [#76](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51755287338) was triggered and is currently in progress. P2-06 remains incomplete until formatting, Release build, and TRX tests pass.
+
+**Next:** Verify corrected-head run #76, then review descriptor store behavior against the folder-layout/schema specifications before requesting merge.
