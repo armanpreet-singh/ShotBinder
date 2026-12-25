@@ -573,7 +573,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-10: add the project repository
 
-**Task status:** In progress on `feature/p2-10-project-repository`, based on P2-09 merge commit `60a5c57f8055cf3bb84bcf3808bf4d3115da93e6`.
+**Task status:** Complete; PR [#22](https://github.com/armanpreet-singh/ShotBinder/pull/22) merged into `feature/v1-development` at `dc9f78e20891ad7c0bf48be3af01ef97cbe4c853`.
 
 **Implementation:**
 - Added `ShotBinder.Infrastructure.Storage.ProjectRepository` with parameterized create, lookup-by-ID, update, and delete operations for the per-project `Projects` table.
@@ -583,6 +583,26 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** `ProjectRepositoryTests` covers metadata round-trip and RootPath omission, duplicate-create protection, missing lookups, empty IDs, update behavior, delete behavior, foreign-key delete restrictions, root-directory binding, and the open-connection precondition.
 
-**Verification:** P2-10 Windows CI is pending on this branch. P2-09 PR-head run #89 and post-merge run #90 both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 113 tests (91 Core + 22 Infrastructure, 0 failed, 0 skipped).
+**Verification:**
+- PR-head Windows Actions run [#92](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51762665575) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
+- Post-merge integration run [#93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) is being verified; do not treat this note as evidence of a completed post-merge run until its conclusion is checked.
+- No local Windows build/test is claimed.
 
-**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-10 complete.
+**Next:** P2-11 — add the session repository.
+
+## 2026-12-25 — P2-11: add the session repository
+
+**Task status:** In progress on `feature/p2-11-session-repository`, based on P2-10 merge commit `dc9f78e20891ad7c0bf48be3af01ef97cbe4c853`.
+
+**Implementation:**
+- Added `ShotBinder.Infrastructure.Storage.SessionRepository` with parameterized create, lookup by ID, list by Project ID, update, and delete operations over the existing `Sessions` table.
+- Persisted Session and Project IDs as canonical Guid `N` strings; stored State using the defined `SessionState` names and timestamps as invariant ISO-8601 round-trip UTC text.
+- Project-scoped lists are ordered by `SortOrder`, then `StartedUtc`, then session ID to make equal-sort-order results deterministic.
+- The repository uses but does not own or dispose the caller's open SQLite connection. It does not create project files or initialize/version the schema. Foreign-key restrictions prevent deleting sessions with dependent captures.
+- Kept lifecycle transition behavior outside the repository; P3-08 owns the session state machine.
+
+**Tests added:** `SessionRepositoryTests` covers full metadata round-trip, nullable EndedUtc, duplicate-create protection, missing-project FK rejection, missing lookup, project-scoped deterministic listing, empty lists, updates, deletes, capture FK restrictions, invalid stored state, empty identifiers, and the open-connection precondition.
+
+**Verification:** P2-11 Windows CI is pending on this branch. P2-10 PR-head run #92 passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure). Post-merge run #93 was still running at the last check.
+
+**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-11 complete.
