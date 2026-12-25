@@ -39,6 +39,8 @@ public partial class App : Application
         _logger.LogInformation("ShotBinder application instance initialized.");
     }
 
+    internal Window? HostWindow => _window;
+
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
         return _loggerFactory?.CreateLogger<TCategory>()

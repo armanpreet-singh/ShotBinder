@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using ShotBinder.Infrastructure.Projects;
+using ShotBinder.Infrastructure.Projects;
 using ShotBinder.Infrastructure.Storage;
 using Xunit;
 
