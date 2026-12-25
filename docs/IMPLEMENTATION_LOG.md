@@ -705,7 +705,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** Six Infrastructure tests cover catalog persistence across store instances, newest-first ordering and deduplication, stale/replaced root handling, descriptor identity validation, malformed-catalog refusal without overwrite, and skipping a malformed project descriptor while retaining its catalog reference. Removed a duplicate using directive in the P3-02 test file to clear its compiler warning.
 
-**Verification:** Windows CI pending on the P3-03 branch head. Manual Projects page refresh, persistence-after-restart, unavailable-folder, replaced-project, and catalog-error checks remain required.
+**Verification:** Windows PR-head run [#115](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51787872360) passed the toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and all 178 tests (91 Core + 87 Infrastructure, 0 failed, 0 skipped). Manual Projects page refresh, persistence-after-restart, unavailable-folder, replaced-project, and catalog-error checks remain required.
 
 **Next:** Verify the packaged WinUI probe, restore, formatting, Release build, and all Core/Infrastructure tests on Windows for the P3-03 head.
 

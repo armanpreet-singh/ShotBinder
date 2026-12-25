@@ -30,7 +30,7 @@
                             <TextBlock
                                 FontSize="16"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Projects created or selected on this device."
+                                Text="Projects created in ShotBinder on this device."
                                 TextWrapping="Wrap" />
                         </StackPanel>
                         <Button
