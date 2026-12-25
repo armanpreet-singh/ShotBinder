@@ -117,8 +117,7 @@ public sealed class AtomicFileWriter
             nameof(stagingDirectoryRelativePath));
         var relativeToStagingRoot = Path.GetRelativePath(_stagingRootPath, stagingPath);
 
-        if (relativeToStagingRoot == "."
-            || Path.IsPathRooted(relativeToStagingRoot)
+        if (Path.IsPathRooted(relativeToStagingRoot)
             || relativeToStagingRoot == ".."
             || relativeToStagingRoot.StartsWith(
                 $"..{Path.DirectorySeparatorChar}",

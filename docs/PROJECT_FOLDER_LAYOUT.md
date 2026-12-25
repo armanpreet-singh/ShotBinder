@@ -74,7 +74,7 @@ These patterns define the paths that storage adapters generate. Existing Core mo
 
 - Write new capture, derived, comparison, and export output below the matching `.shotbinder/staging/<kind>/` directory.
 - Use a unique operation identifier or temporary suffix for in-progress files. Partial files must not appear in the final asset directories or in gallery queries.
-- Validate the staged file before moving it to its canonical final path.
+- Validate the staged file before moving it to its canonical final path. P2-13 provides `AtomicFileWriter` for project-relative writes; pass the corresponding `.shotbinder/staging/<kind>/` directory for capture, derived, comparison, or export operations.
 - Staging and final directories are descendants of the same project root so a same-volume move/rename can be used where the filesystem supports it.
 - Commit metadata only after the final file has been placed, following the transaction/recovery behavior defined by the storage tasks.
 - Staging cleanup and interrupted-operation recovery are handled by P11-01, not by this layout definition.
@@ -88,4 +88,4 @@ These patterns define the paths that storage adapters generate. Existing Core mo
 
 ## Implementation status
 
-P2-04 defines this convention only. P2-05 provides a safe filename-component helper for display-derived filenames, but internal storage paths continue to use GUID components and the helper does not enforce path containment. P2-06 implements root `project.json` creation and loading through Infrastructure; it does not create the remaining project directory tree. P2-07 through P2-14 implement database and storage behavior. No project directories are created by P2-04.
+P2-04 defines the convention only. P2-05 provides a safe filename-component helper for display-derived filenames, but internal storage paths continue to use GUID components. P2-06 implements root `project.json` creation and loading; P2-13 now writes the descriptor through `AtomicFileWriter` and therefore creates `.shotbinder/staging/` for the temporary file. P2-13 provides a shared project-root-bound writer for project-relative destinations; it does not create the database or final asset folder tree. P2-07 through P2-14 implement database and storage behavior.

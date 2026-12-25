@@ -89,7 +89,7 @@ The tests run through the same Windows CI `dotnet test ShotBinder.sln` and TRX s
 
 ## Project descriptor store tests (P2-06)
 
-`ProjectDescriptorStoreTests` use isolated temporary directories on the Windows CI runner. Verify the camel-case descriptor fields, UTC creation time, schema version, omission of `RootPath`, and round-trip rehydration of the root path from the containing directory. Also verify that an existing descriptor is not overwritten, malformed or incomplete JSON is rejected, and invalid Project metadata is surfaced as invalid descriptor data. Descriptor writes are not atomic in this task; P2-13 covers atomic file writing. Tests do not create the remaining project folders or a SQLite database.
+`ProjectDescriptorStoreTests` use isolated temporary directories on the Windows CI runner. Verify the camel-case descriptor fields, UTC creation time, schema version, omission of `RootPath`, and round-trip rehydration of the root path from the containing directory. Also verify that an existing descriptor is not overwritten, malformed or incomplete JSON is rejected, and invalid Project metadata is surfaced as invalid descriptor data. P2-13 integrates descriptor creation with the shared atomic writer. Tests do not create final asset folders or a SQLite database.
 ## Diagnostics logging manual smoke test (P1-09)
 
 Run this check on the documented Windows 11 x64 product-test environment using the packaged app:
@@ -149,3 +149,17 @@ The workflow publishes a TRX summary to the job summary and retains build/test l
 ## Completion evidence
 
 For each task, record the command, environment, pass/fail/skip result, and any manual validation still required in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md.
+
+
+## Atomic file writer tests (P2-13)
+
+`AtomicFileWriterTests` use isolated temporary project roots on the Windows CI runner. Verify that:
+- Complete content is written to a project-relative destination through a unique temp file below `.shotbinder/staging/`.
+- A caller can select a staging subdirectory below the canonical staging root.
+- Existing destination files are preserved by default and are replaced only when explicitly requested.
+- Writer failure preserves an existing destination or leaves a new destination absent, and removes temporary content.
+- Cancellation during content generation prevents the final rename and cleans up the temporary file.
+- Rooted paths, traversal segments, staging destinations, and staging directories outside `.shotbinder/staging/` are rejected.
+- Concurrent create-only operations for the same destination produce one complete file without partial writes or silent overwrite.
+
+The writer flushes the temporary file before its same-volume rename. Cancellation is honored before the rename; the rename itself is synchronous and is not interrupted once begun. `ProjectDescriptorStoreTests` continue to verify create-new descriptor behavior and round-trip serialization after the store is refactored to use the atomic writer.
