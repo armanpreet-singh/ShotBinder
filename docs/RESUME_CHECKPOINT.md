@@ -8,22 +8,22 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p3-06-delete-project`
+**Current task branch:** `feature/p3-07-create-session-dialog`
 
 ## Recovery snapshot
 
-- **Last completed task ID meeting the documented acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-06 implementation and automated CI work is merged or under review, but each Phase 3 task still requires its documented manual Windows acceptance before it can be checked off.
+- **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 implementations are not marked complete until their manual Windows acceptance is recorded.
 - **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
-- **Current task:** P3-06 — Add project deletion confirmation.
-- **Next feature task:** P3-07 — Add Create Session dialog, after P3-06 implementation is accepted and the earlier Phase 3 manual acceptance backlog is planned/recorded.
-- **Integration branch head:** `9d8693eeb38d50ade3a1ce34206472f18d898ac7` — merge commit for PR #32, “P3-05: rename a project”.
-- **PR #31:** [Merged](https://github.com/armanpreet-singh/ShotBinder/pull/31) at `2cdeb03529375253b634f99bf1ed9b8be284672d`. It carries the P3-03 session/capture count correction, P3-04 read-only project opening/detail page, and executable-name alignment. Post-merge Windows run #127 passed.
-- **PR #32:** [Merged](https://github.com/armanpreet-singh/ShotBinder/pull/32) at `9d8693eeb38d50ade3a1ce34206472f18d898ac7`. It implements P3-05 project rename. PR-head Windows run [#128](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792799599) passed 194 tests (91 Core + 103 Infrastructure, 0 failed, 0 skipped) with 0 Release build warnings/errors. Post-merge Windows run [#131](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51793638483) passed the integration commit.
-- **Current task PR:** [PR #33](https://github.com/armanpreet-singh/ShotBinder/pull/33), title “P3-06: add project deletion confirmation”, base `feature/v1-development`, head `feature/p3-06-delete-project`. It is open, draft, not merged, and mergeable.
-- **Current P3-06 head:** `85e53fd15ab569ce1dedd41b18a63ebe12947881` — `fix(app): prevent overlapping project operations`. Earlier implementation/fix commits are `ba80a4da5f5877738fa4f74377fd3f9f4a559866`, `e0bd981060368b77e6099f0d776e629466d099cc`, and `f409b0187a2cabcf4cbccdaa4abe514d6f104b2c`.
-- **P3-06 Windows CI:** PR-head run [#135](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51794462767) passed Windows toolchain checks, packaged WinUI deployment probe, restore, formatting verification, Release build (0 warnings, 0 errors), and 203 tests (91 Core + 112 Infrastructure, 0 failed, 0 skipped). The workflow tests packaged build capability and automated behavior, not interactive app launch or actual Windows Recycle Bin UI.
-- **Roadmap progress:** 27 / 133 task IDs checked. P3-01 through P3-06 remain unchecked pending manual acceptance gates.
-- **Manual acceptance backlog:** P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error paths/no database mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 delete confirmation/cancel/actual Recycle Bin placement/restore/Projects refresh/error cases. P1-07 through P1-10 manual Windows checks also remain open.
+- **Current task:** P3-07 — Add Create Session dialog.
+- **Next feature task:** P3-08 — Implement the session state machine.
+- **Integration branch head at P3-07 branch creation:** 3560f4fdfadb57de362181b1a3d8b04c3e2a8565, merge commit for PR #33.
+- **PR #31:** Merged at 2cdeb03529375253b634f99bf1ed9b8be284672d with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
+- **PR #32:** Merged at 9d8693eeb38d50ade3a1ce34206472f18d898ac7 with P3-05 project rename. PR-head run #128 passed 194 tests; post-merge run #131 passed.
+- **PR #33:** Merged at 3560f4fdfadb57de362181b1a3d8b04c3e2a8565 with P3-06 project deletion confirmation. PR-head run #135 and post-merge run #51804473684 passed; post-merge coverage was 203 tests (91 Core + 112 Infrastructure, 0 failed, 0 skipped).
+- **Current task PR:** PR [#34](https://github.com/armanpreet-singh/ShotBinder/pull/34), title P3-07: add Create Session dialog, base feature/v1-development, head feature/p3-07-create-session-dialog. It is open, draft, not merged. Windows CI is pending.
+- **P3-07 implementation:** Consolidated in the current PR #34 branch head. It adds SessionCreationService, the detail-page dialog, transaction-aware SessionRepository.CreateAsync, and Infrastructure tests.
+- **Roadmap progress:** 27 / 133 task IDs checked. Keep P3-01 through P3-07 unchecked until manual acceptance evidence is recorded.
+- **Manual acceptance backlog:** P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error paths/no database mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/actual Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases. P1-07 through P1-10 manual Windows checks also remain open.
 - **Outstanding product issues:** Startup crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03.
 
 ## Recent implementation details
@@ -54,15 +54,20 @@
 
 ### P3-06 — Add project deletion confirmation
 
-- Working branch: `feature/p3-06-delete-project`; draft PR [#33](https://github.com/armanpreet-singh/ShotBinder/pull/33).
-- Current head: `85e53fd15ab569ce1dedd41b18a63ebe12947881`.
-- Project detail page has a Delete project action and explicit confirmation naming the project/root and explaining the complete root contents will be moved to the Windows Recycle Bin. Cancel performs no deletion.
-- `ProjectDeletionService` rejects volume roots and root reparse points; reloads/cross-checks the descriptor; opens existing SQLite metadata read-only; checks exact supported `PRAGMA user_version` and matching Projects row; closes the database; then moves the complete root using `WindowsProjectRecycleBin`.
-- The default adapter uses the Windows shell file operation with `RecycleOption.SendToRecycleBin`, not permanent recursive deletion. Cancellation is honored before shell operation starts.
-- The device-local recent-project catalog reference is intentionally retained while the root is unavailable. Restoring the original directory from Recycle Bin makes the same Project reappear on refresh.
-- After success the detail page clears its back stack and navigates to Projects. Rename and Delete controls cannot be used concurrently.
-- Eight deletion-service tests cover reversible whole-root move, stale selection, database mismatch, missing database, unsupported schema, volume-root protection, recycler failure, and pre-move cancellation. A further catalog test verifies restored-root visibility.
-- PR-head Windows run #135 passed 203 tests (91 Core + 112 Infrastructure), 0 failed/skipped, Release build 0 warnings/errors, formatting, restore, and packaged WinUI probe. Manual Windows acceptance for the actual Recycle Bin, restore, confirmation, and UI flow remains outstanding.
+- Implemented and merged in PR #33 at 3560f4fdfadb57de362181b1a3d8b04c3e2a8565.
+- ProjectDeletionService validates the descriptor, existing SQLite database, exact supported PRAGMA user_version, and matching Projects row before moving the complete project root through the Windows shell Recycle Bin. It rejects volume roots and root reparse points; it never permanently deletes project data.
+- The recent-project catalog reference is retained while the root is unavailable, so restoring the directory makes the same project visible again. The detail back stack is cleared after deletion and overlapping project actions are prevented.
+- Eight deletion-service tests plus a catalog restore test cover validation, reversible move, failure, and cancellation. PR-head run #135 and post-merge run #51804473684 passed; post-merge run passed 203 tests. Manual Windows acceptance remains outstanding.
+
+### P3-07 — Add Create Session dialog
+
+- Implemented on feature/p3-07-create-session-dialog; draft PR #34 is open and unmerged.
+- SessionCreationService validates the root descriptor, existing database, exact supported SQLite DDL version, and matching Projects row before inserting a session. It never creates or migrates the project database.
+- New sessions receive a stable ID, exact supplied nonblank display name, owning Project ID, UTC start time, null end time, initial Ready state, and next project-scoped SortOrder. SortOrder calculation and insert occur in one SQLite transaction.
+- The WinUI dialog focuses the name field, validates blank/whitespace names without closing, supports Cancel, and displays the newly created session. Project actions remain disabled until open succeeds and while another action is running.
+- SessionRepository retains the existing CreateAsync overload and adds a caller-owned transaction overload. No Sessions/Originals/Thumbnails directories are created; session metadata stays in SQLite and lifecycle transitions remain P3-08.
+- Infrastructure tests cover create/persist, exact names, ordering, invalid names, stale/mismatched project data, missing DB, unsupported schema, SortOrder overflow, and cancellation. Windows PR CI is pending.
+- Manual acceptance for dialog focus/editing, Cancel, blank-name validation, persistence, Ready state, ordering, empty-state replacement, restart/reopen, and error paths remains outstanding.
 
 ## Important implementation decisions for resuming
 

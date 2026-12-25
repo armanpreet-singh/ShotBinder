@@ -166,3 +166,12 @@ The project detail page requires explicit confirmation before deleting a project
 Before invoking the shell operation, `ProjectDeletionService` verifies the root is not a volume root or a reparse-point directory, reloads and cross-checks the descriptor, opens the existing SQLite database in read-only mode, checks the exact supported DDL version, and validates the Projects row. It does not initialize, migrate, or modify the database. The connection is closed before moving the directory.
 
 The device-local recent-project catalog intentionally retains a deleted project's ID/root reference while that path is unavailable. Listing omits the missing root but does not discard its reference. Restoring the original folder from the Recycle Bin makes the same project visible again. The detail page clears its navigation back stack after successful deletion so the removed project cannot be reopened through Back.
+
+
+## Session creation (P3-07)
+
+The project detail page creates sessions through SessionCreationService. Before writing, the service reloads and compares the root descriptor, opens the already-existing project database without create semantics, checks the exact supported SQLite DDL version, and verifies that the Projects row still matches the descriptor. It does not initialize or migrate the database.
+
+Session insertion and project-scoped SortOrder allocation run in one SQLite transaction. A new session receives a stable ID, the validated Project ID, the exact supplied nonblank display name, a UTC start timestamp, no end timestamp, and the initial Ready state. SortOrder is assigned after the current maximum within that Project, with overflow rejected. The repository supports a caller-owned transaction while retaining its original create method.
+
+Session metadata is stored only in SQLite. Session creation does not create a Sessions directory or pre-create capture asset directories; those remain part of later capture-storage work. Lifecycle transition rules, pause/resume/complete behavior, and capture controls remain P3-08/P3-09 scope.
