@@ -252,7 +252,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Verification:** Windows Actions run [51634451551](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51634451551) passed for implementation commit `3842cd2e183467e5b193e1f8c10313d66d0333ce`. The Windows toolchain verifier, collector syntax, packaged WinUI probe, solution restore, formatting verification, and Release build all passed. Test output: **2 passed, 0 failed, 0 skipped**. The strengthened TRX summary step also passed. No local build is claimed.
 
-**Next:** P1-07 — Add the main window after PR #8 is merged into `feature/v1-development`.
+**Next:** P1-07 — Add the main window. PR #8 has since merged; the verified next task is P1-07.
 
 
 ## 2026-12-25 — P1-07: add the main window
@@ -270,9 +270,11 @@ This log records completed implementation chunks and verification evidence. It i
 **Implementation commit:** `44e9d076e66832ae60d9e4c64a81e3381e348b5e` — `P1-07: set main window size constraints`.
 
 **Verification status:**
-- Windows Actions for PR #9: pending at the time this entry was written.
+- Windows Actions run [51721559298](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51721559298) failed on 2026-12-25 for PR #9 head `11a791cab0f59092d24602ed05bb8843db93049a`. The Release build emitted four XAML compiler WMC0011 errors: `Width`, `Height`, `MinWidth`, and `MinHeight` are not valid members on the WinUI `Window` XAML element.
 - Local build: not run in this environment.
 - Interactive Windows launch, resize/minimum-size enforcement, and normal close: pending manual validation on the Windows 11 x64 product-test environment.
-- P1-07 remains unchecked until the interactive acceptance criteria pass. P1-08 depends on P1-07 completion.
+- The unit-test step was skipped because the Release build failed first; no P1-07 unit tests ran and no test assertions failed. The final TRX summary also failed because no TRX file was produced after the skipped test step. Toolchain, PowerShell validation, packaged WinUI probe, restore, and formatting passed.
+- Root cause: the four sizing attributes were added to `MainWindow.xaml` as if they were XAML properties on `Microsoft.UI.Xaml.Window`; the Windows XAML compiler does not recognize them there. The sizing implementation must be replaced with supported WinUI/AppWindow API usage and revalidated.
+- P1-07 remains unchecked until a corrected Release build, actual test execution, and the interactive Windows acceptance criteria pass. P1-08 depends on P1-07 completion.
 
-**Next:** Complete and record the P1-07 Windows desktop smoke test, then continue with P1-08 — Add primary navigation.
+**Next:** Correct the P1-07 window-sizing API usage, rerun Windows CI and confirm tests execute, then complete and record the Windows desktop smoke test. P1-08 — Add primary navigation — remains blocked until P1-07 is complete.
