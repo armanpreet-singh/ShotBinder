@@ -622,7 +622,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-13: add an atomic file writer
 
-**Status:** In progress on `feature/p2-13-atomic-file-writer`.
+**Status:** Complete. PR [#25](https://github.com/armanpreet-singh/ShotBinder/pull/25) merged at `4fedaa799c0fea55b97b2fcf1f3531d0d71e4779`.
 
 - Added `ShotBinder.Infrastructure.Storage.AtomicFileWriter`, bound to a selected project root. It accepts a project-relative destination and a content-writing callback.
 - Writes each operation to a unique temporary file below `.shotbinder/staging/` (or a caller-selected subdirectory beneath it), flushes the completed file, and commits it with a same-volume rename. It never streams partial content directly into the final destination.
@@ -633,6 +633,23 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** `AtomicFileWriterTests` covers project-relative writes, custom staging subdirectories, default no-overwrite behavior, explicit replacement, destination preservation and temp cleanup after writer failure, cleanup for new-file failure and cancellation, rooted/traversal path rejection, staging path restrictions, and concurrent create-only writes.
 
-**Verification:** PR-head Windows Actions run [#101](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767538972) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped). The first run #100 stopped at formatting before build/tests; commit `17488a6936308389d3ddfb22a18d59968d246bfb` fixed the path literal and test analyzer/style findings, and run #101 passed on that final head.
+**Verification:** PR-head Windows run [#101](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767538972), final-head run [#102](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767880628), and post-merge run [#103](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51780975128) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped). The first PR run #100 stopped at formatting before build/tests; run #101 passed after formatting and test-analyzer fixes. No manual Windows desktop acceptance is claimed.
 
-**Next:** Merge PR #25 after review, then verify its post-merge Windows Actions run before marking P2-13 complete.
+**Next:** P2-14 — add storage repository integration tests.
+
+## 2026-12-25 — P2-14: add storage repository tests
+
+**Status:** In progress on `feature/p2-14-storage-repository-tests`.
+
+- Added `ProjectStorageIntegrationTests` using real temporary project directories and on-disk SQLite databases at the canonical `.shotbinder/project.db` path.
+- Exercised the joined project-storage workflow: create and load `project.json`, initialize and version the SQLite database, persist Project and Session rows, write an original capture below its canonical project-relative path with `AtomicFileWriter`, and persist CaptureItem metadata only after the file commit.
+- Added a close/reopen test that opens the project again and verifies descriptor, Project, Session, Capture metadata, schema version, original bytes, and staging cleanup.
+- Added a failed-replacement test that proves a write callback failure leaves the committed original bytes and associated database metadata intact and removes temporary staging content.
+- Added a two-project isolation test proving that separate project roots and SQLite databases do not expose each other's Session/Capture rows or original files.
+- Kept recovery scanning, interrupted-operation reconciliation, orphan cleanup, and missing-file policy in P11-01 through P11-03. These tests verify completed operations and failure cleanup only; they do not claim crash recovery.
+
+**Tests added:** Three end-to-end Infrastructure tests in `ProjectStorageIntegrationTests`.
+
+**Verification:** P2-14 Windows CI is pending on the current branch head. P2-13 final-head run #102 and post-merge run #103 passed a zero-warning/zero-error Release build and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped).
+
+**Next:** Verify formatting, Release build, and all tests in Windows Actions before treating P2-14 as complete or merging.

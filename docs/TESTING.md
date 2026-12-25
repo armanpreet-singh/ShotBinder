@@ -163,3 +163,16 @@ For each task, record the command, environment, pass/fail/skip result, and any m
 - Concurrent create-only operations for the same destination produce one complete file without partial writes or silent overwrite.
 
 The writer flushes the temporary file before its same-volume rename. Cancellation is honored before the rename; the rename itself is synchronous and is not interrupted once begun. `ProjectDescriptorStoreTests` continue to verify create-new descriptor behavior and round-trip serialization after the store is refactored to use the atomic writer.
+
+
+## Project storage integration tests (P2-14)
+
+`ProjectStorageIntegrationTests` use isolated temporary project roots on the Windows CI runner and real on-disk SQLite databases at `.shotbinder/project.db`. The tests exercise the combined Infrastructure storage workflow rather than substituting in-memory SQLite connections:
+
+- Create a root `project.json` descriptor, initialize the SQLite schema, record its `PRAGMA user_version`, and persist Project and Session records.
+- Write synthetic original-file bytes through `AtomicFileWriter` to the canonical `Originals/<session-id-N>/<capture-id-N>.png` path, using `.shotbinder/staging/captures`, then persist the matching `CaptureItem` metadata.
+- Dispose the database connection and reopen the project. Confirm the descriptor, Project, Session, Capture row, schema version, and exact original bytes survive. Re-running schema initialization/version validation on reopen must remain idempotent.
+- Simulate a failed atomic replacement after partial staged content is written. The previously committed original bytes and corresponding database metadata must remain intact, and temporary staging content must be removed.
+- Open a second project root and database. Confirm that Project/Session/Capture rows and original files from the first project are not visible under the second root.
+
+Payloads are synthetic test bytes; these tests do not decode images or validate PNG encoding. They verify storage composition and completed-operation failure behavior, not process-crash recovery. Startup staging scans, interrupted-operation reconciliation, orphan cleanup, and missing-file policy remain assigned to P11-01 through P11-03.
