@@ -39,8 +39,11 @@ public sealed partial class MainPage : Page
 
     private void NavigateTo(string sectionKey)
     {
+        var returningToProjects = string.Equals(sectionKey, "projects", StringComparison.Ordinal)
+            && ContentFrame.Content is not ProjectsPage;
         if (string.Equals(_activeSection, sectionKey, StringComparison.Ordinal)
-            && ContentFrame.Content is not null)
+            && ContentFrame.Content is not null
+            && !returningToProjects)
         {
             return;
         }

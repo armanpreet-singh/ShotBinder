@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using ShotBinder.Core.Projects;
 using ShotBinder.Infrastructure.Projects;
 
 namespace ShotBinder.App;
@@ -38,6 +39,16 @@ public sealed partial class ProjectsPage : Page
         await LoadProjectsAsync();
     }
 
+    private void ProjectsListView_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not ProjectListItem selectedProject)
+        {
+            return;
+        }
+
+        Frame.Navigate(typeof(ProjectDetailPage), selectedProject.Project);
+    }
+
     private async Task LoadProjectsAsync()
     {
         LoadingPanel.Visibility = Visibility.Visible;
@@ -56,6 +67,7 @@ public sealed partial class ProjectsPage : Page
                     "g",
                     CultureInfo.CurrentCulture);
                 _projects.Add(new ProjectListItem(
+                    project,
                     project.Name,
                     project.RootPath,
                     $"Created {createdLabel}"));
@@ -86,6 +98,7 @@ public sealed partial class ProjectsPage : Page
     }
 
     private sealed record ProjectListItem(
+        Project Project,
         string Name,
         string RootPath,
         string CreatedLabel);

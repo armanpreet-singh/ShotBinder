@@ -30,7 +30,7 @@
                             <TextBlock
                                 FontSize="16"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Projects created or selected on this device."
+                                Text="Projects created or opened in ShotBinder on this device. Select a project to view its sessions."
                                 TextWrapping="Wrap" />
                         </StackPanel>
                         <Button
@@ -80,6 +80,8 @@
 
                         <ListView
                             x:Name="ProjectsListView"
+                            IsItemClickEnabled="True"
+                            ItemClick="ProjectsListView_ItemClick"
                             SelectionMode="None"
                             Visibility="Collapsed">
                             <ListView.ItemTemplate>
