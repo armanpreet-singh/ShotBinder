@@ -30,7 +30,11 @@ The Core `Project` entity represents the planned Project fields above:
 - `RootPath`: non-whitespace path string, preserved without normalization.
 - `SchemaVersion`: positive integer.
 
-The model is immutable after construction. It does not sanitize names, create folders, validate filesystem existence, or read/write `project.json`; those concerns remain assigned to the later name-sanitization, folder-layout, descriptor, and repository tasks. No SQLite schema or migration is introduced by P2-01.
+The model is immutable after construction. It preserves display names exactly and does not create folders, validate filesystem existence, or read/write `project.json`. P2-05 provides a separate helper for deriving safe filename components; it does not mutate `Project.Name` or normalize `RootPath`. Folder creation, descriptor serialization, and repository behavior remain later tasks. No SQLite schema or migration is introduced by P2-01.
+
+## Filename sanitization (P2-05)
+
+Filename sanitization is a boundary helper, not a domain-model invariant. Callers may derive one safe filename component from a display label when a generated file needs a human-readable name. Persisted Project and Session display names remain as entered. Internal project files continue to use stable GUID-based names from `docs/PROJECT_FOLDER_LAYOUT.md`; sanitized display labels must not become identity or path-containment controls. See `docs/FILE_NAME_SANITIZATION.md` for invalid characters, reserved device names, and limitations.
 
 ## Session model (P2-02)
 

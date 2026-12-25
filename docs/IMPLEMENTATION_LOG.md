@@ -449,7 +449,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-04: define the project folder layout
 
-**Task status:** Documentation specification prepared on `feature/p2-04-project-folder-layout`, based on P2-03 merge commit `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. Draft PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) is open; Windows CI is pending on its latest head.
+**Task status:** Merged in PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) at `6d18bf32ee0baf709ff3c960288b671e2740575d`.
 
 **Layout decision:**
 - Treat `Project.RootPath` as the selected project root; do not automatically nest another folder named after the project display name.
@@ -461,6 +461,28 @@ This log records completed implementation chunks and verification evidence. It i
 - Keep session metadata in SQLite rather than introducing a `Sessions/` folder. Keep application logs under Local Application Data, outside the project.
 - Exclude `.shotbinder` and staging from ordinary handoff content; P10 tasks define exact archive membership.
 
-**Verification:** This is a documentation-only task. It does not create directories, descriptor files, databases, or filesystem code. Windows CI is pending. No local build/test is claimed.
+**Verification:**
+- PR-head Windows Actions run [#72](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51749441680) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (**0 warnings, 0 errors**), Core tests (**58 passed**), Infrastructure tests (**6 passed**), and TRX summary (**64 passed, 0 failed, 0 skipped**).
+- No separate post-merge integration run was found for merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`.
+- This is a documentation-only task. It does not create directories, descriptor files, databases, or filesystem code. No local build/test or interactive Windows validation is claimed.
 
-**Next:** Inspect PR CI workflow, Release build, TRX and formatting. Review the new folder-layout specification for consistency with the project schema, capture flow, and future storage tasks before requesting merge.
+**Next:** P2-05 — sanitize project-derived and file names without changing display names or GUID-based internal path components.
+
+## 2026-12-25 — P2-05: sanitize project and file names
+
+**Task status:** In progress on `feature/p2-05-name-sanitization`, based on P2-04 merge commit `6d18bf32ee0baf709ff3c960288b671e2740575d`. Draft PR and Windows CI are pending.
+
+**Implementation:**
+- Add `ShotBinder.Core.Files.FileNameSanitizer` as a pure, platform-independent helper that converts a proposed name into one safe Windows filename component.
+- Replace Windows-invalid filename characters and U+0000–U+001F control characters with underscores; trim leading ASCII spaces and trailing ASCII spaces/periods; use `Untitled` if no usable component remains.
+- Prefix reserved DOS device names, including names with extensions and the superscript COM/LPT forms.
+- Treat input as one leaf component rather than parsing or accepting a path. Preserve valid Unicode and leading dots.
+- Keep `Project.Name`, `Session.Name`, and `Project.RootPath` unchanged. Sanitized names are not unique identifiers and do not replace the GUID-based canonical paths.
+- Do not claim file creation, path containment, uniqueness, or a universal path-length guarantee. The filesystem/storage layer retains those responsibilities.
+
+**Tests:**
+- Cover blank input, invalid characters, control characters, trimming, dot-only fallback, leading-dot/Unicode preservation, reserved names, path-like input, long components, and unchanged Project display names in the Core unit-test project.
+
+**Verification:** Windows CI is pending on the task PR. No local build, test, or filesystem validation is claimed.
+
+**Next:** Review the sanitizer behavior and docs, then inspect the Windows CI formatting, Release build, and TRX results before marking P2-05 complete.

@@ -70,7 +70,9 @@ The hash is treated as a nonblank opaque value until P6-02 defines the fingerpri
 
 P2-04 defines the canonical directory structure in [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). It is a documentation-only convention task: no directory creation, descriptor writes, SQLite operations, or filesystem behavior are claimed. Later storage tests must verify generated paths match the layout, paths remain contained under the selected project root, staging files are not exposed as committed assets, and missing thumbnails can be regenerated without modifying originals.
 
-## Infrastructure diagnostics logging tests (P1-09)
+## Filename sanitizer unit tests (P2-05)
+
+`FileNameSanitizerTests` exercise the platform-independent `ShotBinder.Core.Files.FileNameSanitizer` without filesystem access. Coverage includes null/blank fallback, Windows-invalid characters, control characters, leading/trailing trimming, dot-only fallback, leading-dot and Unicode preservation, reserved device names (including superscript COM/LPT forms and extensions), path-like input treated as a single leaf component, and preservation of Project display names. The tests do not claim uniqueness, path containment, file creation, physical filesystem support, or full-path length guarantees.
 
 P1-09 adds `tests/ShotBinder.Infrastructure.Tests`, a Windows-targeted xUnit.net v3 project that references Infrastructure. Its initial tests cover:
 

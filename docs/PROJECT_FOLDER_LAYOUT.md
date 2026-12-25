@@ -88,4 +88,4 @@ These patterns define the paths that storage adapters generate. Existing Core mo
 
 ## Implementation status
 
-P2-04 defines this convention only. P2-05 handles name sanitization; P2-06 creates `project.json`; P2-07 through P2-14 implement database and storage behavior. No project directories are created by this task.
+P2-04 defines this convention only. P2-05 provides a safe filename-component helper for display-derived filenames, but internal storage paths continue to use GUID components and the helper does not enforce path containment. P2-06 creates `project.json`; P2-07 through P2-14 implement database and storage behavior. No project directories are created by P2-04.

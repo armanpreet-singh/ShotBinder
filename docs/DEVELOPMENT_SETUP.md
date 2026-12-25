@@ -32,6 +32,10 @@ Official references:
 
 Recheck the stable servicing versions when creating the WinUI project and before release. Update `global.json`, CI, project package references, and this document together when intentionally taking a newer supported patch.
 
+## Technology stack decision
+
+The V1 application remains C#/.NET 10 with WinUI 3 and a stable Windows App SDK release. Rust is not selected as the primary application language. See [ADR 0003: Technology stack decision](DECISIONS/0003-technology-stack.md) for the rationale and the benchmark gate for any future native component.
+
 ## Required toolchain
 
 Install Visual Studio with both of these workloads in the same complete Visual Studio instance:

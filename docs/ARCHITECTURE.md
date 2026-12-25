@@ -18,7 +18,7 @@ tests/
   ShotBinder.IntegrationTests/Clipboard, storage, export integration tests
 ~~~
 
-Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters.
+Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or Infrastructure. Infrastructure is Windows-targeted, references Core, and implements its interfaces with platform adapters. App may compose Infrastructure at the application boundary but must not own Windows platform adapters. The V1 language/framework decision is recorded in [ADR 0003](DECISIONS/0003-technology-stack.md): retain C#/.NET 10 and WinUI 3; consider a native Rust component only if later benchmarks establish a material, isolated performance bottleneck.
 
 ## Module boundaries
 
@@ -55,7 +55,11 @@ Implementation status: P1-01 created the root solution; P1-02 added the packaged
 
 ## Project domain model (P2-01)
 
-The platform-independent `ShotBinder.Core.Projects.Project` entity stores the Project metadata identified in the database plan: `Id` (non-empty `Guid`), `Name`, `CreatedUtc` (zero-offset `DateTimeOffset`), `RootPath`, and positive `SchemaVersion`. Constructor validation rejects missing identity/name/root path, non-UTC timestamps, and non-positive schema versions. Properties are read-only after construction. The model deliberately preserves the supplied name and path without filename sanitization or path normalization; P2-05 owns name sanitization, while filesystem and folder-layout concerns belong to the later storage tasks. Core remains platform-independent and has no persistence dependency.
+The platform-independent `ShotBinder.Core.Projects.Project` entity stores the Project metadata identified in the database plan: `Id` (non-empty `Guid`), `Name`, `CreatedUtc` (zero-offset `DateTimeOffset`), `RootPath`, and positive `SchemaVersion`. Constructor validation rejects missing identity/name/root path, non-UTC timestamps, and non-positive schema versions. Properties are read-only after construction. The model deliberately preserves the supplied display name and path without filename sanitization or path normalization. P2-05 adds a separate helper for deriving safe filename components; it does not mutate domain names or establish filesystem path safety. Core remains platform-independent and has no persistence dependency.
+
+## Filename component sanitization (P2-05)
+
+`ShotBinder.Core.Files.FileNameSanitizer` converts a display-derived filename into one Windows-safe filename component. It replaces invalid Windows filename characters and control characters, trims disallowed trailing spaces/periods and leading ASCII spaces, falls back to `Untitled` for unusable input, and prefixes reserved device names. It treats input as a leaf name, not a path. Project/session display names and `RootPath` remain unchanged. Sanitized names are not unique identifiers and must not replace GUID-based internal paths. The helper does not create files, enforce path containment, or guarantee full-path length compliance. See [docs/FILE_NAME_SANITIZATION.md](FILE_NAME_SANITIZATION.md).
 
 ## Session domain model (P2-02)
 
