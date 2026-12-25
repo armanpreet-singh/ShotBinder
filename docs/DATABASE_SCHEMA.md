@@ -4,8 +4,6 @@
 
 The canonical directory tree, responsibilities, relative-path format, staging rules, and archive boundaries are defined in [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). This document defines the metadata schema, not filesystem creation behavior.
 
-## Storage strategy
-
 - One SQLite database per project at .shotbinder/project.db.
 - project.json stores the project ID, display name, creation date, and schema version.
 - SQLite stores metadata and project-relative paths, not image BLOBs.

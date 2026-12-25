@@ -449,12 +449,12 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:**
 - PR-head Windows Actions run [#68](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51738249479) passed all steps, including formatting and Release build with **0 warnings, 0 errors**.
 - TRX results: `ShotBinder.Core.Tests` **58 passed** and `ShotBinder.Infrastructure.Tests` **6 passed**; **64 passed, 0 failed, 0 skipped** total.
-- Post-merge integration run [#69](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51748498396) was still running when this checkpoint was prepared.
+- Post-merge integration run [#69](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51748498396) passed formatting, Release build (0 warnings, 0 errors), Core tests (58 passed), Infrastructure tests (6 passed), and TRX summary (64 passed, 0 failed, 0 skipped).
 - No local build or test run is claimed. P2-03 is Core-only and requires no manual UI acceptance.
 
 ## 2026-12-25 — P2-04: define the project folder layout
 
-**Task status:** Documentation specification prepared on `feature/p2-04-project-folder-layout`, based on P2-03 merge commit `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. PR creation and Windows CI are pending.
+**Task status:** Documentation specification prepared on `feature/p2-04-project-folder-layout`, based on P2-03 merge commit `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. Draft PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) is open; Windows CI is pending on its latest head.
 
 **Layout decision:**
 - Treat `Project.RootPath` as the selected project root; do not automatically nest another folder named after the project display name.
