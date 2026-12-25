@@ -667,6 +667,8 @@ This log records completed implementation chunks and verification evidence. It i
 - Kept the layout responsive with a ScrollViewer, bounded content width, theme brushes, and centered card content.
 - Did not add project creation, project enumeration, recent-activity data access, or a nonfunctional CTA. Those capabilities remain assigned to P3-02 and P3-03.
 
-**Verification:** Windows CI pending on the P3-01 branch head. Automated build will validate the new WinUI XAML and code-behind. Interactive layout, keyboard, theme, and resize acceptance remains a Windows manual smoke test.
+**CI diagnosis and correction:** Initial Windows run [#108](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783512659) passed toolchain checks, packaged WinUI probe, restore, and formatting, then failed the Release build because WinUI `SymbolIcon` does not expose a `FontSize` property. The test step was skipped after the build failure. Replaced the unsupported property with a fixed-size `Viewbox` around the `SymbolIcon`.
 
-**Next:** Verify packaged WinUI probe, restore, formatting, Release build, and the complete existing test suite on Windows CI before merge.
+**Verification:** Corrected Windows run [#109](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783817210) passed the toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and all 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped). Interactive layout, keyboard, theme, and resize acceptance remains a Windows manual smoke test.
+
+**Next:** Await review/merge of draft PR [#27](https://github.com/armanpreet-singh/ShotBinder/pull/27), then verify its post-merge Windows CI.
