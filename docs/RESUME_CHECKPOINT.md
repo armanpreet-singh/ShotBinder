@@ -4,15 +4,15 @@
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder  
 **Integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p3-01-dashboard-empty-state`
+**Current task branch:** `feature/p3-02-create-project-dialog`
 
 ## Recovery snapshot
 
 - **Last completed task:** P2-14 — Add storage repository integration tests.
 - **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
-- **Next incomplete, dependency-ready task:** P3-01 — Build the Dashboard empty state (currently in progress).
+- **Next dependency-ready implementation task:** P3-02 — Add Create Project dialog (currently in progress). P3-01 is merged; its interactive Dashboard acceptance remains outstanding.
 - **Current integration branch:** `feature/v1-development`.
-- **Latest integration commit:** `e6668b3a8db74aacf10866078b864d548fd4f4ec` — merge PR #26, “P2-14: add storage repository integration tests”.
+- **Latest integration commit:** `6423f7c90ad1d0473a4688fdc2d18309fd5e2a60` — merge PR #27, “P3-01: build the Dashboard empty state”.
 - **P2-10 PR:** [#22](https://github.com/armanpreet-singh/ShotBinder/pull/22), merged on 2026-12-25 at 09:30:20 UTC.
 - **P2-10 PR-head CI:** [run #92](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51762665575) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
 - **P2-10 post-merge CI:** [run #93](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51763293057) passed toolchain verification, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure, 0 failed, 0 skipped).
@@ -30,8 +30,10 @@
 - **P2-14 CI:** Initial run [#104](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51781463376) exposed the pooled SQLite handle issue during cleanup. Corrected final-head run [#106](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51782418635) and post-merge run [#107](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51782948197) passed the Windows toolchain, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
 - **PR #26:** Merged at `e6668b3a8db74aacf10866078b864d548fd4f4ec` into `feature/v1-development`.
 - **P3-01 implementation:** Branch `feature/p3-01-dashboard-empty-state` adds `DashboardPage.xaml` and code-behind, and updates `MainPage` to route Dashboard to the dedicated empty state. Code commits: initial view/navigation `d95d0944de27407367e84a24d041bf337c17dd05`; layout/XAML refinements `2f09bdf0ac894d316a7570a76b60e703e17aafe3` and `e93a9d2628adc61098e4bb4014762e6df66f82de`; icon sizing correction `f5d058862b1ed34d8691510d2f81413eac1e7817`.
-- **P3-01 CI:** Initial run [#108](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783512659) exposed unsupported `SymbolIcon.FontSize`; corrected run [#109](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783817210) passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
-- **PR #27:** Draft and open at [#27](https://github.com/armanpreet-singh/ShotBinder/pull/27), targeting `feature/v1-development`; current code head `f5d058862b1ed34d8691510d2f81413eac1e7817`. Interactive Dashboard acceptance remains outstanding.
+- **P3-01 CI:** Initial run [#108](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51783512659) exposed unsupported `SymbolIcon.FontSize`; final-head run [#110](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784257344) and post-merge run [#111](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784689734) passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped).
+- **PR #27:** Merged at `6423f7c90ad1d0473a4688fdc2d18309fd5e2a60` into `feature/v1-development`. Manual Dashboard layout/theme/keyboard acceptance remains outstanding.
+- **P3-02 implementation:** Branch `feature/p3-02-create-project-dialog` adds `ProjectCreationService`, `CreateProjectDialog`, Dashboard create action, and five Infrastructure tests. Current branch head before documentation sync: `6ebab4e1648bfe321a3ff5338b6ba8f45e9ca6ab`.
+- **P3-02 CI:** Pending. Draft PR not yet opened; verify the Windows build and tests before merge.
 - **Roadmap progress:** 27 / 133 tasks complete. P2-14 is checked; P3-01 is active and unchecked.
 - **In-progress / blocked tasks:** P3-01 implementation and Windows verification in progress. P1-07 through P1-10 implementations are merged but remain unchecked pending manual Windows acceptance recorded in `ROADMAP.md` and `docs/TESTING.md`.
 - **Outstanding issues:** P3-01 requires Windows CI and interactive dashboard acceptance. Crash recovery and orphan reconciliation remain P11-01 through P11-03. `main` remains untouched.

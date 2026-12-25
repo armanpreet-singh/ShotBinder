@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="ShotBinder.App.CreateProjectDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Create project"
+    PrimaryButtonText="Create project"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary"
+    PrimaryButtonClick="CreateProjectDialog_PrimaryButtonClick">
+    <StackPanel Spacing="16">
+        <TextBlock
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="Give your project a name and choose the folder that will hold its files."
+            TextWrapping="Wrap" />
+
+        <TextBox
+            x:Name="ProjectNameTextBox"
+            Header="Project name"
+            PlaceholderText="For example, Website redesign"
+            MaxWidth="520" />
+
+        <StackPanel Spacing="8">
+            <TextBlock
+                FontWeight="SemiBold"
+                Text="Project folder" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Name="ProjectRootPathTextBox"
+                    IsReadOnly="True"
+                    PlaceholderText="Choose a folder"
+                    IsTabStop="False" />
+                <Button
+                    Grid.Column="1"
+                    Content="Browse…"
+                    Click="BrowseFolder_Click" />
+            </Grid>
+            <TextBlock
+                FontSize="12"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="The selected folder becomes the project root. ShotBinder creates project.json and .shotbinder/project.db directly inside it."
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <ProgressRing
+            x:Name="CreationProgressRing"
+            Width="24"
+            Height="24"
+            HorizontalAlignment="Left"
+            IsActive="False"
+            Visibility="Collapsed" />
+
+        <TextBlock
+            x:Name="StatusTextBlock"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </StackPanel>
+</ContentDialog>

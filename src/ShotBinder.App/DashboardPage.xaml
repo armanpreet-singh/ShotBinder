@@ -67,14 +67,21 @@
                                     FontSize="24"
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                    x:Name="EmptyStateTitle"
                                     Text="No projects yet"
                                     TextAlignment="Center" />
                                 <TextBlock
                                     FontSize="16"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    x:Name="EmptyStateDescription"
                                     Text="When you create a project, it will appear here along with its recent capture activity."
                                     TextAlignment="Center"
                                     TextWrapping="Wrap" />
+                                <Button
+                                    x:Name="CreateProjectButton"
+                                    HorizontalAlignment="Center"
+                                    Content="Create project"
+                                    Click="CreateProjectButton_Click" />
                             </StackPanel>
                         </Border>
                     </Grid>
