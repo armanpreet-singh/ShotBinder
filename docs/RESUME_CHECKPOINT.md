@@ -37,15 +37,15 @@
 - Minimum outer window bounds: 800 × 600 effective pixels, enforced using `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight`, converted to physical pixels. DPI-dependent setup runs from `RootFrame.Loaded` so `XamlRoot` is attached before reading `RasterizationScale`; minimum constraints are recalculated when the scale changes.
 - Removed the unsupported `Window.Width`, `Height`, `MinWidth`, and `MinHeight` attributes. Current Microsoft Learn documentation identifies these Window sizing properties as experimental; the pinned production SDK is stable Windows App SDK 2.7.2.
 - No new packages or native interop were added.
-- First implementation commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e` is retained as history; the task branch now contains the stable-API correction. Draft PR #9 remains open.
-- Fresh CI and manual acceptance pending: launch, verify title and client size, resize both directions, verify minimum outer bounds, close normally, and relaunch. P1-07 remains unchecked until all acceptance passes.
+- First implementation commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e` is retained as history; the stable-API correction merged in PR #9 at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`.
+- Corrected PR-head run #45 and post-merge integration run #46 both passed the Release build and tests (2 passed, 0 failed, 0 skipped). P1-07 remains unchecked pending manual acceptance: launch, verify title and client size, resize both directions, verify minimum outer bounds, close normally, and relaunch.
 
 ## P1-08 implementation
 
 - Added a left-pane WinUI `NavigationView` to `MainPage` with Dashboard and Projects destinations and the built-in Settings destination.
 - Added `NavigationPlaceholderPage` to display distinct heading/description content for each destination. Destination-specific product workflows remain assigned to later tasks.
 - Routed selection to the main content Frame and clear its back stack because this shell does not expose page-level back navigation.
-- PR #10 is open as a draft on `feature/p1-08-primary-navigation` at implementation commit `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`.
+- PR #10 is open as a draft on `feature/p1-08-primary-navigation` at implementation commit `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`; latest documentation/checkpoint commit `44449c8b56b4bc0506ba142451a053cd0526f4bf`.
 - Windows Actions run #47 (51725303540) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and tests (2 passed, 0 failed, 0 skipped). TRX summary passed.
 - Manual Windows selection, Settings, keyboard, and resize acceptance remains outstanding; P1-08 remains unchecked.
 
@@ -93,7 +93,7 @@
 2. Complete P1-08 manual Dashboard, Projects, Settings, keyboard, and resize smoke tests. Its Windows CI is already green.
 3. Run `scripts/Verify-DevelopmentEnvironment.ps1` locally before relying on this PC for builds.
 4. Validate a local Windows 11 Release build, MSIX installation, and interactive app launch.
-4. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
+5. The exact minimum supported Windows 11 build remains a pre-release compatibility decision.
 6. CI dependency caching remains disabled until package lock files exist.
 7. MSIX signing, certificate ownership, update distribution, and release installer validation remain open for P11-14.
 
