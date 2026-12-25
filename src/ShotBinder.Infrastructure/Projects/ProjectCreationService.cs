@@ -75,10 +75,9 @@ public sealed class ProjectCreationService
                 bufferSize: 4096,
                 FileOptions.Asynchronous))
             {
+                databaseCreated = true;
                 await databaseFile.FlushAsync(cancellationToken).ConfigureAwait(false);
             }
-
-            databaseCreated = true;
             await InitializeDatabaseAsync(databasePath, project, cancellationToken).ConfigureAwait(false);
 
             return project;
@@ -96,10 +95,10 @@ public sealed class ProjectCreationService
             if (descriptorCreated)
             {
                 TryDeleteFile(descriptorPath);
+                TryDeleteEmptyDirectory(stagingDirectoryPath);
+                TryDeleteEmptyDirectory(metadataDirectoryPath);
             }
 
-            TryDeleteEmptyDirectory(stagingDirectoryPath);
-            TryDeleteEmptyDirectory(metadataDirectoryPath);
             throw;
         }
     }
