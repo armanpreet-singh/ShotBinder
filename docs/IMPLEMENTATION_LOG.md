@@ -277,7 +277,7 @@ This log records completed implementation chunks and verification evidence. It i
 - Windows Actions run [51724039263](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724039263) for corrected head `85993670ee1725bae769c71c7a90cd3dfffa78b5` passed all steps: toolchain, packaged WinUI probe, restore, formatting, Release build, test execution, and TRX summary.
 - Release build: **0 warnings, 0 errors**.
 - Tests: **2 passed, 0 failed, 0 skipped**.
-- The post-merge integration workflow [51724834276](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724834276) is running for merge commit `faa486c18931bdd5279a667c8c09c27bb45ecb4d`; final result has not yet been checked.
+- The post-merge integration workflow [51724834276](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724834276) passed for merge commit `faa486c18931bdd5279a667c8c09c27bb45ecb4d`, including Release build (0 warnings, 0 errors) and tests (2 passed, 0 failed, 0 skipped).
 - Interactive Windows launch, initial client size, minimum outer bounds, resize, close, and relaunch are not yet validated. CI does not install or interactively launch the MSIX.
 
 **Next:** P1-08 — Add primary navigation. P1-07's code-level dependency is merged and passed CI; keep its manual window acceptance item open until it is exercised on the Windows 11 product-test machine.
@@ -285,7 +285,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-08: add primary navigation
 
-**Task status:** In progress on `feature/p1-08-primary-navigation`, based on merged P1-07 integration commit `faa486c18931bdd5279a667c8c09c27bb45ecb4d`.
+**Task status:** Implemented on `feature/p1-08-primary-navigation`; draft PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) is open. Automated Windows verification passed. Manual navigation acceptance remains outstanding.
 
 **Scope:**
 - Add the WinUI `NavigationView` as the persistent primary application navigation.
@@ -299,10 +299,15 @@ This log records completed implementation chunks and verification evidence. It i
 - Added Dashboard and Projects navigation items with standard WinUI symbols and the built-in Settings item.
 - Added `NavigationPlaceholderPage` and a small `NavigationDestination` record to display route-specific headings and descriptions.
 - Navigation selection changes clear the content Frame back stack because this shell does not expose page-level back navigation.
+- Added manual smoke tests for default selection, destination changes, Settings selection, keyboard use, and resize behavior.
 
-**Verification status:**
-- Fresh Windows CI for the P1-08 task branch is pending.
-- The CI test project currently validates Core architecture only; no WinUI UI automation project exists yet. Manual destination/keyboard/resize checks are documented in `docs/TESTING.md`.
-- Local Windows build, package installation, and interactive app launch are not performed in this environment.
+**Verification:**
+- Draft PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) targets `feature/v1-development`; implementation commit: `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`.
+- Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) completed successfully for the current task head.
+- Toolchain verification, PowerShell validation, packaged WinUI probe, solution discovery, restore, formatting, Release build, test execution, and TRX summary all passed.
+- Release build: **0 warnings, 0 errors**.
+- Tests: **2 passed, 0 failed, 0 skipped**.
+- No WinUI UI-automation test project exists yet; the two automated tests remain Core architecture tests only.
+- Local Windows build, MSIX installation, and interactive app launch are not performed in this environment.
 
-**Next:** Validate the new NavigationView/XAML code with the Windows Release build and existing tests, then perform the documented Dashboard, Projects, Settings, keyboard, and resize smoke tests on Windows 11. P1-08 remains unchecked until the acceptance checks pass.
+**Next:** Complete the Windows 11 smoke test for Dashboard, Projects, Settings, keyboard selection, and resizing. P1-08 remains unchecked until those manual acceptance checks pass.
