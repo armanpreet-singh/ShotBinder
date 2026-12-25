@@ -55,6 +55,47 @@ public sealed class ProjectDescriptorStore
     }
 
     /// <summary>
+    /// Atomically updates an existing descriptor after verifying that it still matches
+    /// the expected project metadata.
+    /// </summary>
+    /// <param name="expectedProject">The project metadata currently stored in the descriptor.</param>
+    /// <param name="updatedProject">The updated project metadata to persist.</param>
+    /// <param name="cancellationToken">Token used to cancel the write before its atomic replacement.</param>
+    public async Task UpdateAsync(
+        Project expectedProject,
+        Project updatedProject,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(expectedProject);
+        ArgumentNullException.ThrowIfNull(updatedProject);
+        EnsureSameProjectIdentity(expectedProject, updatedProject);
+
+        var currentProject = await LoadAsync(expectedProject.RootPath, cancellationToken)
+            .ConfigureAwait(false);
+        EnsureSameProject(currentProject, expectedProject);
+
+        var descriptor = new ProjectDescriptorDocument
+        {
+            Id = updatedProject.Id,
+            Name = updatedProject.Name,
+            CreatedUtc = updatedProject.CreatedUtc,
+            SchemaVersion = updatedProject.SchemaVersion,
+        };
+        var fullRootPath = Path.GetFullPath(updatedProject.RootPath);
+        var writer = new AtomicFileWriter(fullRootPath);
+
+        await writer.WriteAsync(
+            DescriptorFileName,
+            (stream, token) => JsonSerializer.SerializeAsync(
+                stream,
+                descriptor,
+                SerializerOptions,
+                token),
+            cancellationToken,
+            overwriteExisting: true).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Loads a project descriptor from the specified project root.
     /// </summary>
     /// <param name="projectRootPath">Directory containing the root project.json file.</param>
@@ -109,6 +150,38 @@ public sealed class ProjectDescriptorStore
             throw new InvalidDataException(
                 "The project descriptor contains invalid project metadata.",
                 exception);
+        }
+    }
+
+    private static void EnsureSameProjectIdentity(Project expectedProject, Project updatedProject)
+    {
+        if (expectedProject.Id != updatedProject.Id
+            || expectedProject.CreatedUtc != updatedProject.CreatedUtc
+            || expectedProject.SchemaVersion != updatedProject.SchemaVersion
+            || !string.Equals(
+                Path.GetFullPath(expectedProject.RootPath),
+                Path.GetFullPath(updatedProject.RootPath),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                "A project rename cannot change the project ID, creation timestamp, root path, or schema version.",
+                nameof(updatedProject));
+        }
+    }
+
+    private static void EnsureSameProject(Project expectedProject, Project actualProject)
+    {
+        if (expectedProject.Id != actualProject.Id
+            || !string.Equals(expectedProject.Name, actualProject.Name, StringComparison.Ordinal)
+            || expectedProject.CreatedUtc != actualProject.CreatedUtc
+            || expectedProject.SchemaVersion != actualProject.SchemaVersion
+            || !string.Equals(
+                Path.GetFullPath(expectedProject.RootPath),
+                Path.GetFullPath(actualProject.RootPath),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException(
+                "The project descriptor changed before its metadata update could be committed.");
         }
     }
 

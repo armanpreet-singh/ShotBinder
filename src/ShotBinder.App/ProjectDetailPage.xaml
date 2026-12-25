@@ -21,19 +21,27 @@
                             HorizontalAlignment="Left"
                             Click="BackButton_Click"
                             Content="Back to projects" />
-                        <StackPanel Spacing="8">
-                            <TextBlock
-                                x:Name="ProjectNameTextBlock"
-                                FontSize="32"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                Text="Project" />
-                            <TextBlock
-                                x:Name="ProjectRootPathTextBlock"
-                                FontSize="14"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                            <StackPanel Spacing="8">
+                                <TextBlock
+                                    x:Name="ProjectNameTextBlock"
+                                    FontSize="32"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                    Text="Project" />
+                                <TextBlock
+                                    x:Name="ProjectRootPathTextBlock"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button
+                                x:Name="RenameProjectButton"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Click="RenameProjectButton_Click"
+                                Content="Rename project" />
+                        </Grid>
                     </StackPanel>
 
                     <Grid

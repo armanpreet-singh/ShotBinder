@@ -6,66 +6,69 @@
 **Solution:** `ShotBinder.sln`  
 **Main project:** `ShotBinder.App`  
 **Namespace:** `ShotBinder.*`  
-**Executable:** `ShotBinder.exe` (App assembly name and MSIX manifest explicitly match)  
+**Executable:** `ShotBinder.exe` (App assembly name and MSIX manifest match)  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p3-04-open-project`
+**Current task branch:** `feature/p3-05-rename-project`
 
 ## Recovery snapshot
 
-- **Last completed task ID meeting the documented acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-04 implementation and CI work is in place, but the manual Windows acceptance for P3-01 through P3-04 remains outstanding, so those tasks remain unchecked in the roadmap.
-- **Latest merged implementation task:** P3-03 initial project list (PR #29); PR #30 subsequently merged the P3-03 verification/documentation sync at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3`. The required session/capture count correction and P3-04 opening are in PR #31.
+- **Last completed task ID meeting the documented acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-04 implementations are merged and automated Windows CI is green, but their interactive manual Windows acceptance remains outstanding. P3-05 has an implementation draft PR and green PR-head CI, but its manual acceptance remains outstanding.
 - **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
-- **Next incomplete, dependency-ready task ID:** P3-03 manual list/count acceptance is the earliest outstanding acceptance gate; then complete P3-04 manual project-open acceptance. The next implementation task after those gates is P3-05 — Rename a project.
-- **Development / integration branch:** `feature/v1-development`. Current working branch: `feature/p3-04-open-project`.
-- **Latest integration commit:** `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` — merge of PR #30, “P3-03: sync Windows verification records”. PR #29 remains the P3-03 implementation merge at `6b812feb7ce33d043b004d61902223be000aaa6d`.
-- **Latest branch commit:** `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793` — merge commit bringing PR #30's integration changes into the P3-04 branch and resolving PR #31 conflicts.
-- **Latest code/config commit:** `6e9c33772f8b1b7fe15179d819dae5d1405628df` — “build(app): name packaged executable ShotBinder”. P3-03 count-query correction is `253360e93261feba554f0a160761e9ca27b549ff`; P3-04 service/UI implementation is `962a08d6537a01c1c2fb69b6fe82143cfdc481f7`.
-- **PR #31:** [PR](https://github.com/armanpreet-singh/ShotBinder/pull/31), base `feature/v1-development`, head `feature/p3-04-open-project`; open, not merged, and now mergeable. The branch incorporates PR #30's merge commit `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` via merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`; compare status is ahead 8 / behind 0. It carries the P3-03 count correction, P3-04 project opening, and executable-name alignment.
-- **Latest relevant Windows CI:** [run #122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) passed against PR head `4b8a9e3e62115a0542307ea0e9ba9393b375d593`. Packaged WinUI probe, restore, formatting, Release build, and test summary passed. Release build reported 0 warnings and 0 errors. Tests: 91 Core + 94 Infrastructure = 185 passed, 0 failed, 0 skipped.
-- **Latest conflict-resolution CI:** Run [#125](${run}) is in progress against merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`. Previous run #123 passed against the pre-merge head `9047623acc8ac60f6670325a56ff86dbf65e4285`; implementation run #122 passed against code/config commit `4b8a9e3e62115a0542307ea0e9ba9393b375d593`.
-- **Superseded CI:** Runs #118, #120, and #121 were cancelled after later commits superseded their heads. Do not count them as failures or as validation of the final head.
-- **GitHub Actions status:** Implementation/code workflow #122 is successful; conflict-resolution workflow #125 is in progress. The workflows verify build and automated tests, not interactive app launch or manual WinUI navigation.
-- **Roadmap progress:** 27 / 133 tasks remain checked. P3-01, P3-02, P3-03, and P3-04 remain unchecked until their manual acceptance gates are recorded.
-- **In progress:** PR #31 is ready for review and mergeable after resolving PR #30 conflicts. P3-03 count totals and P3-04 read-only project opening are implemented; CI #122 passed and #125 is validating the conflict-resolved merge commit.
-- **Outstanding / blocked:** Manual Dashboard acceptance (P3-01); Create Project dialog/folder-picker acceptance (P3-02); Projects list/count/refresh/persistence/stale-root acceptance (P3-03); project-open/session display/back-navigation and no-database-mutation acceptance (P3-04). P1-07 through P1-10 manual Windows acceptance also remains outstanding.
-- **Outstanding product issues:** Project crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03. The Projects list does not scan drives or inspect screenshot pixels.
-- **Latest build/test status:** Green on Windows run #122 as detailed above. Manual UI status remains not yet performed.
+- **Current task:** P3-05 — Rename a project.
+- **Next feature after P3-05 acceptance:** P3-06 — Add project deletion confirmation. The earlier P3-01 through P3-04 manual acceptance gates remain outstanding and must be scheduled as well.
+- **Integration branch head:** `2cdeb03529375253b634f99bf1ed9b8be284672d` — merge commit for PR #31, “P3-03 follow-up and P3-04: project counts and opening”.
+- **PR #31:** [Merged](https://github.com/armanpreet-singh/ShotBinder/pull/31) at `2cdeb03529375253b634f99bf1ed9b8be284672d`. It carries the P3-03 session/capture count correction, P3-04 read-only project opening, detail page, and executable-name alignment. PR-head run #126 passed; post-merge Windows run [#127](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792369026) passed the packaged WinUI deployment probe, restore, formatting, Release build, and test suite.
+- **Conflict resolution:** PR #30 had merged at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3`. PR #31's head incorporated that commit through merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`; PR #31 then merged cleanly into the integration branch.
+- **Current task PR:** [PR #32](https://github.com/armanpreet-singh/ShotBinder/pull/32), title “P3-05: rename a project”, base `feature/v1-development`, head `feature/p3-05-rename-project`. It is open, draft, and not merged.
+- **P3-05 implementation commit:** `7fdac86f14ded555f76606122cf231fe03735f10` — `feat(projects): add project rename workflow`.
+- **P3-05 Windows CI:** PR-head run [#128](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792799599) passed packaged WinUI probe, dependency restore, formatting verification, Release build (0 warnings, 0 errors), and 194 tests (91 Core + 103 Infrastructure, 0 failed, 0 skipped). This verifies build and automated tests, not interactive app launch.
+- **Roadmap progress:** 27 / 133 task IDs checked. P3-01 through P3-05 remain unchecked until their corresponding manual acceptance gates are recorded.
+- **Manual acceptance backlog:** P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 open/detail/session order/empty/back-navigation/error cases and no project-database mutation; P3-05 rename dialog/keyboard/cancel/save/Projects-list refresh/restart persistence/error handling. Earlier P1-07 through P1-10 manual Windows checks also remain open.
+- **Outstanding product issues:** Startup crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03. Projects list does not scan drives or inspect screenshot pixels.
 
 ## Recent implementation details
 
-### P3-03 — Show the project list
+### P3-03 — Show the project list and summary counts
 
-- Initial implementation merged as PR #29 at `6b812feb7ce33d043b004d61902223be000aaa6d`.
-- Added the device-local `RecentProjectStore` catalog at `%LOCALAPPDATA%/ShotBinder/recent-projects.json`, validated against each root `project.json`; no user-drive scanning.
-- Review found the merged first pass omitted required session/capture totals. PR #31 adds read-only aggregate SQL counts and displays both values without opening original image files.
-- If a project database is unavailable or invalid, the descriptor-backed project remains visible with an unavailable-count label and can be selected to show the actual opening error.
-- The count correction passed Windows run #122 as part of the seven-test Infrastructure change set. Manual list/count/refresh/persistence/stale-root acceptance remains open.
+- Initial Projects list implementation merged in PR #29 at `6b812feb7ce33d043b004d61902223be000aaa6d`.
+- PR #31 merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` and adds read-only aggregate SQL counts for Sessions and Captures.
+- The device-local `RecentProjectStore` lives at `%LOCALAPPDATA%/ShotBinder/recent-projects.json` and stores known project IDs/root paths. It does not scan drives. Root `project.json` remains the source of truth.
+- Count queries read metadata only, not screenshots/thumbnails. A descriptor-backed project remains visible/selectable when its database counts cannot be read.
+- Manual list/count/refresh/persistence/stale-root acceptance remains outstanding.
 
 ### P3-04 — Open a project
 
-- Working branch: `feature/p3-04-open-project`; draft PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31).
-- Service/UI implementation commit: `962a08d6537a01c1c2fb69b6fe82143cfdc481f7`.
-- Count correction commit: `253360e93261feba554f0a160761e9ca27b549ff`.
-- Executable-name alignment commit: `6e9c33772f8b1b7fe15179d819dae5d1405628df`.
-- `ProjectOpeningService` verifies selected project identity against root `project.json` and the database Projects row, checks SQLite DDL `user_version`, opens the DB read-only, and loads sessions in repository order.
-- Opening never initializes or migrates an existing database. It does not write project data; only the external device-local recent-project catalog may be refreshed after successful open.
-- Project detail UI shows project name/root, session name/state/start time, and loading/empty/error/back-navigation states.
-- Projects list shows session/capture totals from read-only metadata queries; screenshot files are not opened to calculate counts.
-- Seven Infrastructure tests cover aggregate counts, ordered session loading, stale descriptor, DB metadata mismatch, missing DB, unsupported version, and unversioned DB.
-- Windows run #122 passed packaged probe, restore, formatting, Release build (0 warnings/errors), and 185 automated tests. Manual interactive Windows acceptance remains outstanding.
+- Implemented and merged in PR #31 at `2cdeb03529375253b634f99bf1ed9b8be284672d`.
+- `ProjectOpeningService` validates selected identity against root `project.json` and the database Projects row, checks exact supported SQLite `PRAGMA user_version`, opens the database read-only, and loads sessions in deterministic repository order.
+- Opening never initializes or migrates an existing database. Only the separate device-local recent-project catalog may be refreshed after successful opening.
+- Project detail UI shows project identity/root, session name/state/start time, loading/empty/error states, and Back to Projects.
+- Manual Windows acceptance for selection, ordered sessions, empty state, back navigation, missing/corrupt/unsupported metadata, and no database mutation remains outstanding.
+
+### P3-05 — Rename a project
+
+- Working branch: `feature/p3-05-rename-project`; draft PR [#32](https://github.com/armanpreet-singh/ShotBinder/pull/32).
+- Implementation commit: `7fdac86f14ded555f76606122cf231fe03735f10`.
+- Added a Rename project dialog to `ProjectDetailPage` and `ProjectRenameService` to Infrastructure.
+- Rename validates the selected Project against root `project.json` and the existing supported SQLite database/Projects row before mutation.
+- It updates the Projects row within a SQLite transaction and atomically replaces the root descriptor. Handled failures roll back the database transaction and attempt descriptor compensation when necessary. This is not a crash-proof cross-resource transaction.
+- Only the display name changes. Project ID, CreatedUtc, RootPath, SchemaVersion, sessions, captures, folder name, and original screenshot files are preserved. Nonblank names are persisted exactly.
+- Nine Infrastructure tests cover successful rename/reopen, identity preservation, exact name preservation, blank input, stale selection, database mismatch, missing database, unsupported schema, same-name no-op, and database rollback when atomic descriptor replacement cannot start.
+- Windows run #128 passed 194 tests (91 Core + 103 Infrastructure), with 0 failed and 0 skipped; Release build had 0 warnings and 0 errors. Manual WinUI rename acceptance remains outstanding.
 
 ## Important implementation decisions for resuming
 
-1. Read this checkpoint first on every continuation, then verify GitHub branch heads, PRs, task tracker/roadmap, source files, commit history, and Actions.
-2. Official names are `ShotBinder`, repository `shotbinder`, solution `ShotBinder.sln`, main project `ShotBinder.App`, namespaces `ShotBinder.*`, executable `ShotBinder.exe`, and development branch `feature/v1-development`. Do not bulk-replace historical records where preserving their original wording is appropriate.
-3. P3-03 count totals are SQL metadata aggregates over Sessions and Captures. Do not enumerate, decode, or open original screenshot files for project summaries. If a project DB cannot be read, keep the descriptor-backed row visible and selectable.
-4. P3-04 opens existing project databases in SQLite read-only mode. Validate selected identity against root descriptor, exact supported SQLite schema version, and stored Projects row before loading sessions. Never call `ProjectDatabaseInitializer.InitializeAsync` during opening and never migrate or write to the project database as part of P3-04.
-5. The WinUI project remains `ShotBinder.App` / namespace `ShotBinder.App`, but `<AssemblyName>ShotBinder</AssemblyName>` and manifest `Executable="ShotBinder.exe"` define the output executable. Preserve package identity and entry point.
-6. SQLite DDL versioning is native `PRAGMA user_version`, separate from `project.json` / Projects metadata `SchemaVersion`. Current supported database version is 1.
-7. `ProjectRepository` and `SessionRepository` use caller-owned open SQLite connections. `SessionRepository.ListByProjectIdAsync` returns deterministic order. `ProjectOpeningService` owns/disposes its read-only connection after query results are materialized.
-8. `RecentProjectStore` is device-local history outside project roots. It uses atomic temp-file replacement; no directory/drive discovery is permitted.
-9. Preserve original screenshots and project files. New work remains local-first, bounded, cancellable, and avoids background polling.
-10. Keep `ROADMAP.md`, `CHANGELOG.md`, `docs/IMPLEMENTATION_LOG.md`, architecture/testing docs, and this checkpoint synchronized after each implementation chunk.
+1. Read this checkpoint first on every continuation, then verify GitHub branch heads, PRs, roadmap, source, commits, and Actions.
+2. Official names are `ShotBinder`, repository `shotbinder`, solution `ShotBinder.sln`, main project `ShotBinder.App`, namespaces `ShotBinder.*`, executable `ShotBinder.exe`, and integration branch `feature/v1-development`. Do not bulk-replace historical records.
+3. P3-03 count totals are SQL metadata aggregates over Sessions and Captures. Never enumerate, decode, or open original screenshot files for summary counts. Keep descriptor-backed rows visible when count data cannot be read.
+4. P3-04 project opening uses SQLite read-only mode. Validate selected identity against root descriptor, exact supported schema version, and stored Projects row. Never initialize, migrate, or write to the project database during opening.
+5. P3-05 rename must preserve Project ID, CreatedUtc, RootPath, SchemaVersion, sessions, captures, and original screenshot files. Do not rename or move the root directory. Validate descriptor and database metadata before changes; do not create a missing database or migrate an unsupported schema.
+6. P3-05 writes the Projects row in a SQLite transaction and replaces `project.json` atomically. Roll back on handled failures and attempt to restore the descriptor if it was replaced before a later commit failure. Do not claim crash-proof atomicity across SQLite and the filesystem.
+7. The WinUI project remains `ShotBinder.App` / namespace `ShotBinder.App`, but `<AssemblyName>ShotBinder</AssemblyName>` and manifest `Executable="ShotBinder.exe"` define the output executable. Preserve package identity and entry point.
+8. SQLite DDL versioning is native `PRAGMA user_version`, separate from project metadata `SchemaVersion`. Current supported database version is 1.
+9. `ProjectRepository` and `SessionRepository` use caller-owned open SQLite connections. The transaction passed to `ProjectRepository.UpdateAsync` must belong to that repository's connection.
+10. `RecentProjectStore` is device-local history outside project roots. It uses atomic temp-file replacement; no directory/drive discovery is permitted.
+11. Preserve project files and original screenshots. New work remains local-first, bounded, cancellable, and avoids background polling.
+12. Keep `ROADMAP.md`, `CHANGELOG.md`, `docs/IMPLEMENTATION_LOG.md`, architecture/testing docs, and this checkpoint synchronized after each implementation chunk.
 
 ## Relevant references
 
