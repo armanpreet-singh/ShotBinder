@@ -18,7 +18,7 @@ public sealed class ClipboardListenerHost : IDisposable
     private const uint ClipboardUpdateMessage = 0x031D;
     private static readonly nint MessageOnlyWindowParent = (nint)(-3);
     private static readonly ConcurrentDictionary<nint, ClipboardListenerHost> ActiveHosts = new();
-    private static readonly WindowProcedure WindowProcedureCallback = WindowProcedure;
+    private static readonly WindowProcedureDelegate WindowProcedureCallback = DispatchWindowMessage;
 
     private readonly int _owningThreadId;
     private readonly nint _moduleHandle;
@@ -134,7 +134,7 @@ public sealed class ClipboardListenerHost : IDisposable
         _disposed = true;
     }
 
-    private static nint WindowProcedure(
+    private static nint DispatchWindowMessage(
         nint windowHandle,
         uint message,
         nint wParam,
@@ -222,7 +222,7 @@ public sealed class ClipboardListenerHost : IDisposable
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate nint WindowProcedure(nint windowHandle, uint message, nint wParam, nint lParam);
+    private delegate nint WindowProcedureDelegate(nint windowHandle, uint message, nint wParam, nint lParam);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WindowClassEx
