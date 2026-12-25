@@ -508,9 +508,22 @@ This log records completed implementation chunks and verification evidence. It i
 **CI remediation and verification:**
 - PR-head run [#75](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51754332367) stopped at format verification on 12 xUnit1051 diagnostics because cancellation tokens were omitted. The Release build and test steps were skipped, not failed. Corrected the test calls in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`.
 - PR-head run [#76](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51755287338) completed as part of PR validation; the PR was subsequently merged.
-- Post-merge Windows Actions run [#79](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51756332434) completed successfully. Toolchain verification, packaged WinUI probe, restore, formatting, Release build, and test job all reported success. Build/test numeric totals were not extracted in this checkpoint update; do not infer them from earlier runs.
+- Post-merge Windows Actions run [#79](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51756332434) completed successfully. Toolchain verification, packaged WinUI probe, restore, formatting, Release build, and test job all reported success. The job log confirms a zero-warning/zero-error Release build and 102 passing tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
 - No local Windows build/test or interactive acceptance is claimed.
 
 **Files:** `src/ShotBinder.Infrastructure/Projects/ProjectDescriptorStore.cs`, `tests/ShotBinder.Infrastructure.Tests/ProjectDescriptorStoreTests.cs`, `docs/PROJECT_DESCRIPTOR.md`, and synchronized project docs.
 
 **Next:** P2-07 — add `Microsoft.Data.Sqlite` to Infrastructure. Keep schema creation (P2-08), schema versioning (P2-09), and repositories (P2-10 through P2-12) in their existing task boundaries.
+
+## 2026-12-25 — P2-07: add SQLite provider dependency
+
+**Task status:** In progress on `feature/p2-07-sqlite-dependency`, branched from the verified integration branch after P2-06 merged.
+
+**Implementation:**
+- Added `Microsoft.Data.Sqlite` version `10.0.16` to `src/ShotBinder.Infrastructure/ShotBinder.Infrastructure.csproj`.
+- Selected the .NET 10 package line to match the pinned .NET 10 product baseline and existing `Microsoft.Extensions.Logging.Abstractions` 10.0.16 dependency. NuGet also lists an 11.x major release; this task intentionally does not move the application stack to a new major package line.
+- Kept SQLite out of `ShotBinder.Core`. No EF Core, database schema, migrations, connection factory, repository, or SQLite code is added in P2-07. P2-08 through P2-12 own those responsibilities.
+
+**Verification:** Pending Windows PR CI. The preceding P2-06 post-merge baseline run #79 passed the Release build with 0 warnings and 0 errors and 102 tests (91 Core + 11 Infrastructure, 0 failed, 0 skipped).
+
+**Next:** Verify restore, formatting, Release build, and all tests in Windows CI before marking P2-07 complete.
