@@ -18,15 +18,53 @@ public static class ProjectDatabaseSchemaVersionManager
     /// </summary>
     public const int CurrentVersion = 1;
 
-    private static readonly string[] InitialSchemaTables =
-    [
-        "Projects",
-        "Sessions",
-        "Captures",
-        "DerivedAssets",
-        "Comparisons",
-        "ExportRecords",
-    ];
+    private static readonly IReadOnlyDictionary<string, string[]> InitialSchemaColumns =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["Projects"] = ["Id", "Name", "CreatedUtc", "SchemaVersion"],
+            ["Sessions"] = ["Id", "ProjectId", "Name", "State", "StartedUtc", "EndedUtc", "SortOrder"],
+            ["Captures"] =
+            [
+                "Id",
+                "SessionId",
+                "Sequence",
+                "CapturedUtc",
+                "CaptureMethod",
+                "RelativePath",
+                "ThumbnailPath",
+                "Width",
+                "Height",
+                "ByteSize",
+                "MimeType",
+                "Hash",
+                "SourceAppName",
+            ],
+            ["DerivedAssets"] =
+            [
+                "Id",
+                "CaptureId",
+                "Kind",
+                "Format",
+                "RelativePath",
+                "Width",
+                "Height",
+                "ByteSize",
+                "CreatedUtc",
+                "SettingsJson",
+            ],
+            ["Comparisons"] =
+            [
+                "Id",
+                "Name",
+                "CaptureAId",
+                "CaptureBId",
+                "Mode",
+                "Opacity",
+                "RelativeOutputPath",
+                "CreatedUtc",
+            ],
+            ["ExportRecords"] = ["Id", "Type", "RelativePath", "Status", "SettingsJson", "CreatedUtc"],
+        };
 
     /// <summary>
     /// Reads the SQLite DDL schema version recorded in <c>PRAGMA user_version</c>.
@@ -141,22 +179,26 @@ public static class ProjectDatabaseSchemaVersionManager
         SqliteTransaction transaction,
         CancellationToken cancellationToken)
     {
-        foreach (var tableName in InitialSchemaTables)
+        foreach (var table in InitialSchemaColumns)
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText =
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = $tableName;";
-            command.Parameters.AddWithValue("$tableName", tableName);
+            command.CommandText = $"PRAGMA table_info(\"{table.Key}\");";
 
-            var result = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-            var tableCount = Convert.ToInt32(result, CultureInfo.InvariantCulture);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            var actualColumns = new List<string>();
 
-            if (tableCount != 1)
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                actualColumns.Add(reader.GetString(1));
+            }
+
+            if (!actualColumns.SequenceEqual(table.Value, StringComparer.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(
-                    $"The initial project database schema is incomplete. The required '{tableName}' table is missing. " +
-                    "Run ProjectDatabaseInitializer.InitializeAsync before recording the schema version.");
+                    $"The initial project database schema is incomplete or incompatible. " +
+                    $"The '{table.Key}' table does not match the expected P2-08 column layout. " +
+                    "Run ProjectDatabaseInitializer.InitializeAsync on a new project database before recording the schema version.");
             }
         }
     }
