@@ -423,3 +423,17 @@ Run on the documented Windows 11 x64 product-test environment using disposable p
 7. Using disposable project copies, verify stale session snapshot, missing session, another project's session, stale project descriptor, mismatched Projects row, missing database, and unsupported schema show readable errors without partially changing the Sessions row.
 
 Record the Windows build, app commit, project fixture, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Automated CI does not replace this interactive acceptance check. Do not mark P3-09 complete until the PR-head and post-merge Windows CI results and manual Windows acceptance are recorded.
+
+
+## Capture status and counter placeholders manual Windows test (P3-10)
+
+Run on the documented Windows 11 x64 product-test environment using a disposable project:
+
+1. Open a project containing sessions in Ready, Capturing, Paused, and Completed states.
+2. Confirm every session row shows **Capture status: Pending integration** and **Capture count: Not tracked yet**, together with the explanation that live values will appear when screenshot capture is implemented.
+3. Confirm the placeholder does not display a numeric zero or imply that a clipboard listener is active or that a capture count has been queried.
+4. Start, pause, resume, and complete sessions. Confirm the capture placeholders remain visible and do not change based on the lifecycle state.
+5. Close and relaunch ShotBinder, reopen the project, and confirm the placeholders still render for each session.
+6. Confirm the no-sessions empty state is unchanged. Check light/dark themes, keyboard operation of the existing session buttons, and layout at the 800 x 600 minimum window size.
+
+P3-10 is presentation-only. The packaged WinUI CI build validates XAML compilation; it does not prove the visual result or keyboard/resize behavior. Record the Windows build, app commit, disposable fixture, and each manual result in the implementation log and resume checkpoint. Keep P3-10 unchecked until this acceptance is recorded. Live capture status and real counters remain outside this task.
