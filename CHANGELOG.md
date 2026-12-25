@@ -4,6 +4,9 @@ All notable changes to ShotBinder are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Resolved PR #31's conflicts after PR #30 merged into `feature/v1-development`. Updated `feature/p3-04-open-project` with a two-parent merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`, preserving PR #30 verification records alongside P3-03 count updates and P3-04 implementation. PR #31 is now mergeable; Windows run [#125](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51791498545) is pending.
+
 ### Added
 - Merged PR [#30](https://github.com/armanpreet-singh/ShotBinder/pull/30) at `02407c0527f7f5deec3a8c98baa5d398f0ed12b3` to sync the P3-03 Windows verification evidence and clarify that the Projects page lists projects created through ShotBinder rather than adding a generic import workflow.
 - Started P3-04, **Open a project**, on `feature/p3-04-open-project`. Added read-only project opening with descriptor and SQLite Project-row identity validation, exact supported SQLite schema-version checking, session loading, and a project detail page. Project-list selection now navigates to the detail page and successful opens refresh the device-local recent-project catalog. Seven Infrastructure tests cover ordered session loading, aggregate session/capture counts, stale descriptor identity, database metadata mismatch, missing database, and unsupported/unversioned schemas. Windows run [#122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) passed the packaged WinUI probe, restore, formatting, Release builds (0 warnings, 0 errors), and 185 tests (91 Core + 94 Infrastructure, 0 failed, 0 skipped); interactive Windows acceptance remains pending. The WinUI App project explicitly sets `AssemblyName` to `ShotBinder`, and the MSIX manifest now points to `ShotBinder.exe` so the emitted executable matches the official product rename.

@@ -716,7 +716,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-04: open a project
 
-**Status:** Implementation committed on `feature/p3-04-open-project`; latest code/config commit is `6e9c33772f8b1b7fe15179d819dae5d1405628df`. Draft PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) is open. Windows CI run [#122](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51790235099) passed; manual WinUI acceptance remains outstanding.
+**Status:** Implementation committed on `feature/p3-04-open-project`; latest code/config commit is `6e9c33772f8b1b7fe15179d819dae5d1405628df`. PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) is open and mergeable. After PR #30 merged, branch conflicts were resolved by merge commit `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`, preserving both sides' documentation and code changes. Windows run #122 passed; follow-up run [#125](${run}) is pending on the conflict-resolved head. Manual WinUI acceptance remains outstanding.
 
 - Added `ProjectOpeningService` to Infrastructure. It reloads the selected root's `project.json`, verifies that the descriptor still matches the selected project identity, confirms `.shotbinder/project.db` exists, opens the SQLite connection in read-only mode, checks the exact supported SQLite `user_version`, validates the Projects row against the descriptor, and loads sessions through `SessionRepository`.
 - Opening does not initialize tables, run migrations, or write to the project database. A missing database, stale descriptor identity, missing Project row, mismatched stored metadata, or unsupported/unversioned database schema is rejected with a recoverable error.
@@ -735,4 +735,4 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Manual Windows acceptance required:** Open a project from the Projects list; verify the correct name/root and sessions; verify empty-session state; return to Projects through Back and primary navigation; verify unavailable folder/database, corrupt database, and unsupported schema errors are readable; confirm the project database is not modified or migrated by opening.
 
-**Next:** Complete the documented manual Windows acceptance for P3-03 and P3-04 before marking either task complete. After those acceptance gates, continue with P3-05 — Rename a project.
+**Next:** Confirm follow-up Windows run #125 passes, then complete the documented manual Windows acceptance for P3-03 and P3-04 before marking either task complete. After those acceptance gates, continue with P3-05 — Rename a project.
