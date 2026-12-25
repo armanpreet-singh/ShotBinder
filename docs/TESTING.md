@@ -239,7 +239,7 @@ The catalog lives under the current user's Local Application Data directory in p
 
 Run on the documented Windows 11 x64 product-test environment using the packaged app:
 
-1. Create two projects from Dashboard in separate disposable folders. Confirm both appear in the Projects destination, newest registration first, with the correct display names, creation times, and root paths.
+1. Create two projects from Dashboard in separate disposable folders, then create sessions and capture metadata in at least one project. Confirm both projects appear newest registration first with correct display names, creation times, root paths, session totals, and capture totals. Confirm a project with zero sessions/captures shows zero values.
 2. Navigate away and back, then close and relaunch ShotBinder. Confirm the same projects remain in the list.
 3. Use **Refresh** after moving one project folder. Confirm the unavailable project is omitted while the other valid project remains visible.
 4. Restore the moved project folder and refresh. Confirm the original project appears again with its original identity.
@@ -249,6 +249,10 @@ Run on the documented Windows 11 x64 product-test environment using the packaged
 
 Record the Windows build, app commit, test catalog location, each result, and any observed issue in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Use disposable project folders and restore or delete them after validation.
 
+
+## Project summary count test (P3-03 follow-up)
+
+A new Infrastructure test verifies that the read-only project summary query reports the correct number of sessions and captures across multiple sessions. It inserts only metadata rows; count calculation does not require original image files or thumbnail files to exist. Projects-page code keeps descriptor-backed entries visible when counts cannot be read and displays an explicit unavailable-count label.
 
 ## Project opening service tests (P3-04)
 
