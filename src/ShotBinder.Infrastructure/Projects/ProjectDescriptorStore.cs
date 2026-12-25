@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ShotBinder.Core.Projects;
+using ShotBinder.Infrastructure.Storage;
 
 namespace ShotBinder.Infrastructure.Projects;
 
@@ -13,8 +14,6 @@ public sealed class ProjectDescriptorStore
     /// </summary>
     public const string DescriptorFileName = "project.json";
 
-    private const int BufferSize = 4096;
-
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -26,19 +25,16 @@ public sealed class ProjectDescriptorStore
     /// </summary>
     /// <param name="project">Project metadata to persist.</param>
     /// <param name="cancellationToken">Cancellation token for the write operation.</param>
-    /// <returns>A task that completes when the descriptor has been written.</returns>
+    /// <returns>A task that completes when the descriptor has been atomically committed.</returns>
     /// <remarks>
-    /// The project root directory is created when it does not exist. The write is not atomic;
-    /// P2-13 introduces the shared atomic file writer.
+    /// The project root directory is created when it does not exist. The temporary descriptor is
+    /// written below .shotbinder/staging and renamed into the project root after it is flushed.
     /// </remarks>
     public async Task CreateAsync(Project project, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(project);
 
         var fullRootPath = Path.GetFullPath(project.RootPath);
-        Directory.CreateDirectory(fullRootPath);
-
-        var descriptorPath = Path.Combine(fullRootPath, DescriptorFileName);
         var descriptor = new ProjectDescriptorDocument
         {
             Id = project.Id,
@@ -46,50 +42,16 @@ public sealed class ProjectDescriptorStore
             CreatedUtc = project.CreatedUtc,
             SchemaVersion = project.SchemaVersion,
         };
+        var writer = new AtomicFileWriter(fullRootPath);
 
-        var descriptorCreated = false;
-
-        try
-        {
-            await using var stream = new FileStream(
-                descriptorPath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                BufferSize,
-                FileOptions.Asynchronous);
-
-            descriptorCreated = true;
-
-            await JsonSerializer.SerializeAsync(
-                    stream,
-                    descriptor,
-                    SerializerOptions,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            if (descriptorCreated)
-            {
-                try
-                {
-                    File.Delete(descriptorPath);
-                }
-                catch (IOException)
-                {
-                    // Preserve the original write failure.
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // Preserve the original write failure.
-                }
-            }
-
-            throw;
-        }
+        await writer.WriteAsync(
+            DescriptorFileName,
+            (stream, token) => JsonSerializer.SerializeAsync(
+                stream,
+                descriptor,
+                SerializerOptions,
+                token),
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -112,7 +74,7 @@ public sealed class ProjectDescriptorStore
             FileMode.Open,
             FileAccess.Read,
             FileShare.Read,
-            BufferSize,
+            4096,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
 
         ProjectDescriptorDocument descriptor;
