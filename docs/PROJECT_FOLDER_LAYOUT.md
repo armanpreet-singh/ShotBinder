@@ -89,3 +89,8 @@ These patterns define the paths that storage adapters generate. Existing Core mo
 ## Implementation status
 
 P2-04 defines the convention only. P2-05 provides a safe filename-component helper for display-derived filenames, but internal storage paths continue to use GUID components. P2-06 implements root `project.json` creation and loading; P2-13 now writes the descriptor through `AtomicFileWriter` and therefore creates `.shotbinder/staging/` for the temporary file. P2-07 through P2-14 implement database and storage behavior. P3-02 adds `ProjectCreationService`, which creates the descriptor and initial SQLite database at the selected project root without creating the final asset directories.
+
+
+## Device-local recent-project catalog (P3-03)
+
+The recent-project catalog is stored outside all project roots at `%LOCALAPPDATA%/ShotBinder/recent-projects.json`. It records project IDs and root paths only; the root `project.json` descriptor remains authoritative. Catalog entries are revalidated on listing, and a folder reused by another project is not mistaken for the originally registered project. The catalog does not scan arbitrary disk locations and is not part of project exports or backups.

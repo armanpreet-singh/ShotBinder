@@ -1,0 +1,92 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using Microsoft.Extensions.Logging;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using ShotBinder.Infrastructure.Projects;
+
+namespace ShotBinder.App;
+
+/// <summary>
+/// Displays the projects remembered by ShotBinder on the current device.
+/// </summary>
+public sealed partial class ProjectsPage : Page
+{
+    private readonly ILogger<ProjectsPage> _logger;
+    private readonly RecentProjectStore _recentProjectStore;
+    private readonly ObservableCollection<ProjectListItem> _projects = [];
+
+    public ProjectsPage()
+    {
+        InitializeComponent();
+
+        var app = (App)Application.Current;
+        _logger = app.CreateLogger<ProjectsPage>();
+        _recentProjectStore = app.RecentProjects;
+        ProjectsListView.ItemsSource = _projects;
+        Loaded += ProjectsPage_Loaded;
+    }
+
+    private async void ProjectsPage_Loaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= ProjectsPage_Loaded;
+        await LoadProjectsAsync();
+    }
+
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e)
+    {
+        await LoadProjectsAsync();
+    }
+
+    private async Task LoadProjectsAsync()
+    {
+        LoadingPanel.Visibility = Visibility.Visible;
+        EmptyStatePanel.Visibility = Visibility.Collapsed;
+        ProjectsListView.Visibility = Visibility.Collapsed;
+        StatusTextBlock.Visibility = Visibility.Collapsed;
+
+        try
+        {
+            var projects = await _recentProjectStore.ListAsync();
+            _projects.Clear();
+
+            foreach (var project in projects)
+            {
+                var createdLabel = project.CreatedUtc.ToLocalTime().ToString(
+                    "g",
+                    CultureInfo.CurrentCulture);
+                _projects.Add(new ProjectListItem(
+                    project.Name,
+                    project.RootPath,
+                    $"Created {createdLabel}"));
+            }
+
+            if (_projects.Count == 0)
+            {
+                EmptyStatePanel.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ProjectsListView.Visibility = Visibility.Visible;
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "The project catalog could not be loaded ({ExceptionType}).",
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not load the project list. Check the local project catalog and try again.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            LoadingPanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private sealed record ProjectListItem(
+        string Name,
+        string RootPath,
+        string CreatedLabel);
+}

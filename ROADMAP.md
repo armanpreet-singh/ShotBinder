@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p3-02-create-project-dialog`  
+**Current task branch:** `feature/p3-03-project-list`  
 **Completed:** 27 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
@@ -51,8 +51,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 ## Phase 3 — Implement projects and sessions in the UI
 
 - [ ] **P3-01** — Build the Dashboard empty state — PR [#27](https://github.com/armanpreet-singh/ShotBinder/pull/27) merged at `6423f7c90ad1d0473a4688fdc2d18309fd5e2a60`. Final-head run [#110](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784257344) and post-merge run [#111](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51784689734) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 167 tests (91 Core + 76 Infrastructure, 0 failed, 0 skipped). Keep unchecked until the manual Dashboard layout/theme/keyboard smoke test is recorded.
-- [ ] **P3-02** — Add Create Project dialog — Active on `feature/p3-02-create-project-dialog`; adds the Dashboard entry point, folder-picker dialog, project descriptor/database initialization, and Infrastructure creation tests. Windows CI pending.
-- [ ] **P3-03** — Show the project list
+- [ ] **P3-02** — Add Create Project dialog — PR [#28](https://github.com/armanpreet-singh/ShotBinder/pull/28) merged at `3479f340df6129b61ca000ed2e303f42d0bf1ad7`. Final-head run [#113](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51785949160) and post-merge run [#114](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51786286953) passed the packaged WinUI probe, restore, formatting, Release build, and 172 tests (91 Core + 81 Infrastructure, 0 failed, 0 skipped). Keep unchecked until manual dialog, folder-picker, validation, and no-overwrite acceptance is recorded.
+- [ ] **P3-03** — Show the project list — Active on `feature/p3-03-project-list`; adds a persistent device-local catalog of known project roots, validates entries against `project.json`, and displays available projects in the Projects destination. Windows CI pending.
 - [ ] **P3-04** — Open a project
 - [ ] **P3-05** — Rename a project
 - [ ] **P3-06** — Add project deletion confirmation
