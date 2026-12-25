@@ -263,6 +263,7 @@ public sealed class ProjectStorageIntegrationTests
         {
             DataSource = databasePath,
             ForeignKeys = true,
+            Pooling = false,
         }.ToString();
         var connection = new SqliteConnection(connectionString);
 
