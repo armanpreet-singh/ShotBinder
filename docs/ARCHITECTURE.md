@@ -213,3 +213,12 @@ The project detail page reserves a compact capture summary area on each session 
 
 These values are intentionally static presentation placeholders. They are not derived from the session lifecycle state, do not claim that a clipboard listener is connected, and do not represent a measured zero count. P3-10 adds no Core model, Infrastructure service, repository query, asset file, or SQLite schema change. Clipboard intake and capture persistence remain Phase 4 responsibilities.
 
+
+
+## Clipboard listener host (P4-01)
+
+`ShotBinder.Infrastructure.Capture.ClipboardListenerHost` owns a per-instance, invisible Win32 message-only window created with `HWND_MESSAGE`. It is created on the caller's UI/message-pump thread and must be disposed on that same thread. The host registers a unique window class, roots its native window-procedure callback while the HWND exists, and destroys the HWND and unregisters the class during disposal.
+
+The window procedure translates `WM_CLIPBOARDUPDATE` into the managed `ClipboardUpdated` event. Subscribers run on the window's owning thread; exceptions from one subscriber are isolated so they do not escape across the unmanaged window-procedure boundary or prevent later subscribers from running.
+
+P4-01 creates the window host only. It does not call `AddClipboardFormatListener`, so no system clipboard notifications are subscribed yet, and it does not open or read clipboard data. P4-02 adds registration; P4-03 owns clean unregistration. Application lifecycle composition and session-state gating remain later tasks.
