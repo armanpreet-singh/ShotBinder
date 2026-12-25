@@ -29,6 +29,18 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore --log
 
 A successful test command is not enough by itself: confirm that TRX output exists and reports discovered tests. An empty or absent TRX file is not unit-test coverage.
 
+## Main window manual smoke test (P1-07)
+
+Run this check on the documented Windows 11 x64 product-test environment after installing/building the packaged app:
+
+1. Launch ShotBinder and confirm that the application window opens with the title "ShotBinder".
+2. Confirm the restored client area starts at 1200 × 800 logical pixels.
+3. Resize the window wider and taller, then smaller. Confirm it remains resizable and cannot be reduced below the configured 800 × 600 logical-pixel client area.
+4. Close the window normally and confirm the application exits without an unhandled exception.
+5. Relaunch once to confirm the startup path remains healthy.
+
+Record the Windows build, app build/commit, each result, and any observed issue in the implementation log and resume checkpoint. A successful CI compile does not satisfy this interactive acceptance test. The size values use WinUI Window sizing properties and are logical pixels, not physical screen pixels.
+
 ## CI boundaries
 
 GitHub Actions uses a Windows runner. Automated build and test checks run when ShotBinder.sln and test projects are present. Tests requiring an interactive Windows desktop must be identified explicitly and must not be reported as passing when they were skipped.
