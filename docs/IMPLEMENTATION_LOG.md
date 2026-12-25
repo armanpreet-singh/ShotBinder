@@ -857,3 +857,23 @@ This log records completed implementation chunks and verification evidence. It i
 **Acceptance coverage:** Core tests cover every current/next state pair, all six allowed edges, Ready completion without capture, pause/resume, completion from Capturing and Paused, terminal Completed behavior, rejection of invalid edges/self-transitions/undefined states, required completion timestamp, UTC and chronological timestamp validation, timestamp misuse on non-completion transitions, invalid active-session end timestamp, immutable identity/order preservation, and unchanged original session instances.
 
 **Next:** P3-09 — Add session controls. Do not mark P3-08 complete until Windows CI passes and the transition API is ready for P3-09 integration.
+
+
+## 2026-12-25 — P3-10: add capture status and counter placeholders
+
+**Branch:** `feature/p3-10-capture-placeholders`  
+**PR:** [#37](https://github.com/armanpreet-singh/ShotBinder/pull/37), targeting `feature/v1-development`.  
+**Status:** Implemented; Windows PR CI and manual Windows acceptance are pending.
+
+- Added a compact capture summary area to every session row on the project detail page.
+- The capture-status value is explicitly `Pending integration`; the capture-count value is `Not tracked yet`. Supporting text explains that live values will appear when screenshot capture is implemented.
+- The UI does not display a fabricated zero, claim that clipboard capture is connected, or infer capture availability from Ready/Capturing/Paused/Completed lifecycle state.
+- No Core or Infrastructure code, SQLite schema, repository query, clipboard listener, capture file, or capture asset directory was added. Live capture remains in Phase 4.
+
+**Files modified:** `src/ShotBinder.App/ProjectDetailPage.xaml`; `ROADMAP.md`; `CHANGELOG.md`; `docs/ARCHITECTURE.md`; `docs/TESTING.md`; `docs/IMPLEMENTATION_LOG.md`; `docs/RESUME_CHECKPOINT.md`.
+
+**Automated verification:** Pending the Windows PR workflow on the final PR head. Required gates are toolchain verification, packaged WinUI probe, restore, formatting, Release build, and the complete Core/Infrastructure test suites.
+
+**Manual Windows acceptance:** Pending. Verify all session states, placeholder wording, unchanged placeholders through lifecycle transitions and relaunch, unchanged empty state, theme resources, keyboard use, and minimum-window layout. See the P3-10 section in `docs/TESTING.md`.
+
+**Next:** P4-01 — Create the clipboard listener host, after P3-10 CI and UI acceptance are recorded.
