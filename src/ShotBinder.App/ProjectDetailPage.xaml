@@ -35,12 +35,20 @@
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
-                            <Button
-                                x:Name="RenameProjectButton"
+                            <StackPanel
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Click="RenameProjectButton_Click"
-                                Content="Rename project" />
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <Button
+                                    x:Name="RenameProjectButton"
+                                    Click="RenameProjectButton_Click"
+                                    Content="Rename project" />
+                                <Button
+                                    x:Name="DeleteProjectButton"
+                                    Click="DeleteProjectButton_Click"
+                                    Content="Delete project" />
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
 

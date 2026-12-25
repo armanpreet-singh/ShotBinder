@@ -199,6 +199,40 @@ public sealed class RecentProjectStoreTests
         }
     }
 
+    [Fact]
+    public async Task RemovesOnlyTheExactProjectFromTheRecentCatalog()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = CreateTemporaryDirectory();
+
+        try
+        {
+            var catalogPath = Path.Combine(temporaryDirectory, "recent-projects.json");
+            var firstProject = await CreateProjectDescriptorAsync(
+                Path.Combine(temporaryDirectory, "First"),
+                "First project",
+                cancellationToken);
+            var secondProject = await CreateProjectDescriptorAsync(
+                Path.Combine(temporaryDirectory, "Second"),
+                "Second project",
+                cancellationToken);
+            var store = new RecentProjectStore(catalogPath);
+            await store.RegisterAsync(firstProject, cancellationToken);
+            await store.RegisterAsync(secondProject, cancellationToken);
+
+            Assert.True(await store.RemoveAsync(firstProject, cancellationToken));
+
+            var remaining = await store.ListAsync(cancellationToken);
+            var remainingProject = Assert.Single(remaining);
+            Assert.Equal(secondProject.Id, remainingProject.Id);
+            Assert.False(await store.RemoveAsync(firstProject, cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
     private static async Task<Project> CreateProjectDescriptorAsync(
         string projectRootPath,
         string name,
