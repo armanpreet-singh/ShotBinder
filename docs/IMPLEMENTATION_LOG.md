@@ -257,24 +257,57 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-07: add the main window
 
-**Task status:** Implementation correction applied on `feature/p1-07-main-window`; Windows CI and manual desktop acceptance are pending. Draft PR [#9](https://github.com/armanpreet-singh/ShotBinder/pull/9) remains open.
+**Task status:** Implementation merged. Automated verification is complete; interactive Windows desktop acceptance remains outstanding.
 
-**Original implementation and failure:**
-- The first attempt added `Width`, `Height`, `MinWidth`, and `MinHeight` to the WinUI `Window` XAML element in commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e`.
-- Windows Actions run [51722410925](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51722410925) (#43) reproduced four XAML compiler WMC0011 errors for those attributes. Toolchain checks, PowerShell validation, packaged WinUI probe, restore, and formatting passed. The Release build failed before tests, so the test step was skipped and no test assertions ran.
-- The properties shown in current Microsoft Learn window-sizing documentation are explicitly identified as experimental APIs introduced in Windows App SDK 2.3 Experimental A. They are not suitable for this repository's pinned stable Windows App SDK 2.7.2 baseline.
+**Implementation:**
+- Preserved the ShotBinder title, Mica backdrop, custom title bar, and root content frame.
+- Removed unsupported `Window.Width`, `Height`, `MinWidth`, and `MinHeight` XAML attributes.
+- Set the initial 1200 × 800 effective-pixel client area through `Window.AppWindow.ResizeClient`.
+- Enforced 800 × 600 effective-pixel minimum outer window bounds through stable `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight` properties.
+- Converted effective pixels to physical pixels with `XamlRoot.RasterizationScale`. Deferred setup to `RootFrame.Loaded` so `XamlRoot` is attached; reapply minimums when the scale changes.
+- No package dependency or native interop was added.
 
-**Correction applied:**
-- Removed all four unsupported sizing attributes from `MainWindow.xaml`.
-- Set the initial 1200 × 800 effective-pixel client area through `Window.AppWindow.ResizeClient`, converting to physical pixels using `RootFrame.XamlRoot.RasterizationScale`.
-- Enforced 800 × 600 effective-pixel minimum outer window bounds through the stable `OverlappedPresenter.PreferredMinimumWidth` and `PreferredMinimumHeight` properties, converting to physical pixels.
-- Deferred DPI-dependent setup to `RootFrame.Loaded`, where the Frame is attached and `XamlRoot` is available; subscribed to `XamlRoot.Changed` and re-applied the presenter minimums whenever `RasterizationScale` changes.
-- Preserved the ShotBinder title, Mica backdrop, custom title-bar integration, and root Frame. No package dependency or native interop was added.
+**Failure and correction history:**
+- Initial commit `44e9d076e66832ae60d9e4c64a81e3381e348b5e` incorrectly placed `Width`, `Height`, `MinWidth`, and `MinHeight` on the Window XAML element. Windows Actions run #43 failed Release build with four WMC0011 errors, so tests were skipped.
+- Correction commit `c0f97480c6a4cded8867306900e35888064e73de` replaced the experimental Window sizing attributes with stable AppWindow/OverlappedPresenter APIs.
+- Lifecycle correction commit `85993670ee1725bae769c71c7a90cd3dfffa78b5` deferred DPI setup to `RootFrame.Loaded`.
+- PR [#9](https://github.com/armanpreet-singh/ShotBinder/pull/9) merged into `feature/v1-development` at `faa486c18931bdd5279a667c8c09c27bb45ecb4d`.
 
-**Verification status:**
-- Run #43 is pre-correction evidence only; it does not validate the new code.
-- A fresh Windows Actions run for the corrected source is pending. Do not report the build or tests as passing until that run completes and includes actual TRX results.
-- Local build and interactive Windows launch, resize/minimum-boundary, and normal-close acceptance are not performed in this environment.
+**Verification:**
+- Windows Actions run [51724039263](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724039263) for corrected head `85993670ee1725bae769c71c7a90cd3dfffa78b5` passed all steps: toolchain, packaged WinUI probe, restore, formatting, Release build, test execution, and TRX summary.
+- Release build: **0 warnings, 0 errors**.
+- Tests: **2 passed, 0 failed, 0 skipped**.
+- The post-merge integration workflow [51724834276](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51724834276) passed for merge commit `faa486c18931bdd5279a667c8c09c27bb45ecb4d`, including Release build (0 warnings, 0 errors) and tests (2 passed, 0 failed, 0 skipped).
+- Interactive Windows launch, initial client size, minimum outer bounds, resize, close, and relaunch are not yet validated. CI does not install or interactively launch the MSIX.
 
-**Next:** Verify the corrected branch with Windows CI, review test discovery and TRX counts, then complete the Windows 11 desktop smoke test. P1-07 remains unchecked and P1-08 remains blocked until those acceptance steps pass.
+**Next:** P1-08 — Add primary navigation. P1-07's code-level dependency is merged and passed CI; keep its manual window acceptance item open until it is exercised on the Windows 11 product-test machine.
 
+
+## 2026-12-25 — P1-08: add primary navigation
+
+**Task status:** Implemented on `feature/p1-08-primary-navigation`; draft PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) is open. Automated Windows verification passed. Manual navigation acceptance remains outstanding.
+
+**Scope:**
+- Add the WinUI `NavigationView` as the persistent primary application navigation.
+- Provide Dashboard and Projects in the left menu and use NavigationView's built-in Settings destination.
+- Route selection to a content Frame and show a minimal section landing page so each destination is visibly distinct.
+- Keep destination landing copy explicit that Projects and Settings workflows arrive in later tasks. Do not imply the product features themselves are implemented by this navigation task.
+- Keep the shell in the App project; do not introduce dependencies into Core or Infrastructure.
+
+**Changed on this task branch:**
+- Replaced the empty `MainPage` Grid with a left-pane `NavigationView` and content Frame.
+- Added Dashboard and Projects navigation items with standard WinUI symbols and the built-in Settings item.
+- Added `NavigationPlaceholderPage` and a small `NavigationDestination` record to display route-specific headings and descriptions.
+- Navigation selection changes clear the content Frame back stack because this shell does not expose page-level back navigation.
+- Added manual smoke tests for default selection, destination changes, Settings selection, keyboard use, and resize behavior.
+
+**Verification:**
+- Draft PR [#10](https://github.com/armanpreet-singh/ShotBinder/pull/10) targets `feature/v1-development`; implementation commit: `f8a105ceffe2af5865c5d375e1b2803e2875dd6d`.
+- Windows Actions run [51725303540](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51725303540) completed successfully for the current task head.
+- Toolchain verification, PowerShell validation, packaged WinUI probe, solution discovery, restore, formatting, Release build, test execution, and TRX summary all passed.
+- Release build: **0 warnings, 0 errors**.
+- Tests: **2 passed, 0 failed, 0 skipped**.
+- No WinUI UI-automation test project exists yet; the two automated tests remain Core architecture tests only.
+- Local Windows build, MSIX installation, and interactive app launch are not performed in this environment.
+
+**Next:** Complete the Windows 11 smoke test for Dashboard, Projects, Settings, keyboard selection, and resizing. P1-08 remains unchecked until those manual acceptance checks pass.
