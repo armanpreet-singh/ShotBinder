@@ -9,9 +9,11 @@ V1 uses Windows Snipping Tool plus event-driven clipboard image intake:
 3. Windows posts WM_CLIPBOARDUPDATE when clipboard contents change.
 4. ShotBinder verifies that a session is still Capturing and that a supported image format exists.
 5. Image bytes are copied promptly; clipboard access is released before decoding, hashing, or disk I/O.
-6. The image is normalized to PNG, staged, verified, moved to Originals, and committed with metadata.
+6. The image is normalized to PNG, staged below `.shotbinder/staging/captures/`, verified, moved to `Originals/<session-id-N>/<capture-id-N>.png`, and committed with metadata. Store the corresponding thumbnail at `Thumbnails/<session-id-N>/<capture-id-N>.<format>` when it is generated.
 
 The listener is removed on pause, finish, and application shutdown. Text and non-image clipboard updates are ignored. The UI must show a visible capture-armed state and provide pause, undo, and manual import.
+
+Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). Temporary files remain under the project-local `.shotbinder/staging/` directory so finalization can use same-volume moves; do not expose staging files to the gallery or exports.
 
 ## Explicit exclusions and safeguards
 

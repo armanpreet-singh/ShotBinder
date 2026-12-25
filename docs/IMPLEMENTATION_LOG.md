@@ -440,3 +440,32 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:** Windows PR CI is pending. No local build or test run is claimed.
 
 **Next:** Inspect formatting, Release build, Core/Infrastructure test totals, and TRX output from the P2-03 Windows workflow. Correct any failures before requesting merge.
+
+
+## 2026-12-25 — P2-03: add the CaptureItem model
+
+**Task status:** Merged in PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`.
+
+**Verification:**
+- PR-head Windows Actions run [#68](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51738249479) passed all steps, including formatting and Release build with **0 warnings, 0 errors**.
+- TRX results: `ShotBinder.Core.Tests` **58 passed** and `ShotBinder.Infrastructure.Tests` **6 passed**; **64 passed, 0 failed, 0 skipped** total.
+- Post-merge integration run [#69](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51748498396) was still running when this checkpoint was prepared.
+- No local build or test run is claimed. P2-03 is Core-only and requires no manual UI acceptance.
+
+## 2026-12-25 — P2-04: define the project folder layout
+
+**Task status:** Documentation specification prepared on `feature/p2-04-project-folder-layout`, based on P2-03 merge commit `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. PR creation and Windows CI are pending.
+
+**Layout decision:**
+- Treat `Project.RootPath` as the selected project root; do not automatically nest another folder named after the project display name.
+- Put `project.json` at the root and SQLite metadata at `.shotbinder/project.db`.
+- Use `.shotbinder/staging/{captures,derived,comparisons,exports}` for temporary writes on the same volume as final assets.
+- Store immutable normalized PNG captures at `Originals/<session-id-N>/<capture-id-N>.png`; thumbnails at `Thumbnails/<session-id-N>/<capture-id-N>.<format>`.
+- Store processed assets at `Derived/<capture-id-N>/<derived-asset-id-N>.<format>`, comparison outputs in `Comparisons/`, deliverables in `Exports/`, and reserve `Trash/` for P5-10.
+- Use stable GUID components instead of user display names for internal path segments. Store project-relative paths with forward slashes. Infrastructure must enforce root containment when resolving paths.
+- Keep session metadata in SQLite rather than introducing a `Sessions/` folder. Keep application logs under Local Application Data, outside the project.
+- Exclude `.shotbinder` and staging from ordinary handoff content; P10 tasks define exact archive membership.
+
+**Verification:** This is a documentation-only task. It does not create directories, descriptor files, databases, or filesystem code. Windows CI is pending. No local build/test is claimed.
+
+**Next:** Inspect PR CI workflow, Release build, TRX and formatting. Review the new folder-layout specification for consistency with the project schema, capture flow, and future storage tasks before requesting merge.

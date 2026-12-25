@@ -107,6 +107,10 @@ The repository contains project documentation, CI configuration, development ver
 
 
 
+## Project folder layout
+
+The canonical local project directory structure and relative-path rules are documented in [PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). P2-04 defines the layout only; directory creation, descriptors, and database operations are implemented by later storage tasks.
+
 ## Solution commands (P1-04 and P1-05)
 
 ~~~powershell

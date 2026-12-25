@@ -66,6 +66,10 @@ P2-03 adds `CaptureItemTests` to the platform-neutral Core test project. The tes
 
 The hash is treated as a nonblank opaque value until P6-02 defines the fingerprint algorithm and encoding. Capture method vocabulary is likewise not fixed by this model task. These tests do not access the filesystem, decode images, calculate fingerprints, or enforce uniqueness across multiple captures; those behaviors remain assigned to later storage and capture tasks.
 
+## Project folder layout verification (P2-04)
+
+P2-04 defines the canonical directory structure in [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). It is a documentation-only convention task: no directory creation, descriptor writes, SQLite operations, or filesystem behavior are claimed. Later storage tests must verify generated paths match the layout, paths remain contained under the selected project root, staging files are not exposed as committed assets, and missing thumbnails can be regenerated without modifying originals.
+
 ## Infrastructure diagnostics logging tests (P1-09)
 
 P1-09 adds `tests/ShotBinder.Infrastructure.Tests`, a Windows-targeted xUnit.net v3 project that references Infrastructure. Its initial tests cover:
