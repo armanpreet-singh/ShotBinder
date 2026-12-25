@@ -389,7 +389,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-02: add the Session model
 
-**Task status:** Implementation is on `feature/p2-02-session-model`, based on P2-01 merge commit `f68965cee7f34ff1c4b53671ca56eda0ca167938`. Draft PR and task CI are pending.
+**Task status:** Implementation is on `feature/p2-02-session-model`, based on P2-01 merge commit `f68965cee7f34ff1c4b53671ca56eda0ca167938`. Draft PR [#14](https://github.com/armanpreet-singh/ShotBinder/pull/14) is open; task-specific Windows CI is pending on the final checkpoint head.
 
 **Model contract:**
 - Added `ShotBinder.Core.Sessions.Session` as an immutable platform-independent Core entity.
