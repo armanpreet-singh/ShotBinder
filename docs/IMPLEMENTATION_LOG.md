@@ -818,14 +818,14 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-09: add session lifecycle controls
 
-**Status:** Implemented on `feature/p3-09-session-controls` and submitted as draft PR [#36](https://github.com/armanpreet-singh/ShotBinder/pull/36). The PR is open and unmerged; Windows CI is pending.
+**Status:** Merged through PR [#36](https://github.com/armanpreet-singh/ShotBinder/pull/36) at `d46d984c7566f251b165202fc2dddec631c50296`.
 
 - Added Start capture, Pause, Resume, and Complete actions to each session row on the project detail page. The primary action follows the persisted state: Ready shows Start capture, Capturing shows Pause, and Paused shows Resume. Completed displays a terminal label and no lifecycle action buttons.
 - Added Infrastructure `SessionLifecycleService`. It validates the selected Project against root `project.json`, the existing SQLite database, supported DDL version, and matching Projects row. It reloads the current session within a transaction, compares the complete displayed snapshot to reject stale UI state, applies Core `SessionStateMachine`, and persists the updated immutable Session in the same transaction.
 - Completion time is generated as UTC by the Infrastructure service only for the Completed transition. Ready sessions may be completed without capture. Non-completion transitions retain a null EndedUtc.
 - Extended `SessionRepository.GetByIdAsync` and `UpdateAsync` with caller-owned transaction overloads while preserving their existing signatures. No schema migration or capture asset directory was introduced.
 - Project and session actions are disabled while a lifecycle transition is in progress. A successful save replaces the row's immutable view model; a failure is logged and displayed as a readable status message.
-- Clipboard listener setup, capture ingestion, and capture counters are outside this task and remain with P3-10/Phase 4 work.
+- Clipboard listener setup and capture ingestion remain Phase 4 work. P3-10 adds only explicit UI placeholders for capture status and count.
 
 **Files added:** `src/ShotBinder.Infrastructure/Projects/SessionLifecycleService.cs`; `tests/ShotBinder.Infrastructure.Tests/SessionLifecycleServiceTests.cs`.
 
@@ -833,14 +833,14 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Automated tests added:** Eleven Infrastructure tests cover the persisted Ready → Capturing → Paused → Capturing → Completed flow, completing a Ready empty session, invalid transition rejection without mutation, stale session snapshot rejection without overwriting the current row, cross-project session rejection, stale project selection, Projects-row/descriptor mismatch, missing database refusal without recreation, unsupported schema refusal without version/session mutation, missing session rejection, and cancellation before database access.
 
-**Automated verification:** Pending on PR #36 final head. Required Windows gates are toolchain validation, packaged WinUI deployment probe, restore, formatting, Release build, and all Core/Infrastructure tests. No local .NET build or test run is claimed.
+**Automated verification:** Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release build warnings/errors. Post-merge integration run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed. No local .NET build or test run is claimed.
 
 **Manual Windows acceptance required:** On the documented Windows 11 x64 product-test environment and a disposable project, verify Start capture changes Ready to Capturing, Pause changes Capturing to Paused, and Resume returns Paused to Capturing. Verify Complete is available from Ready, Capturing, and Paused, sets Completed with a UTC EndedUtc, and leaves no further lifecycle controls. Complete an empty Ready session. Close and relaunch ShotBinder and verify each state and completion timestamp persist without changing session ID, project ID, name, StartedUtc, or SortOrder. Confirm unrelated sessions remain unchanged. Exercise rapid repeated activation, stale selection, unavailable/missing database, descriptor/database mismatch, unsupported schema, and missing-session error paths; confirm a failed transition does not partially update metadata. Record Windows build, app commit, fixture, and each result in this log and the checkpoint.
 
-**Next:** P3-10 — Add capture status and counter placeholders, after P3-09 is merged and validated.
+**Next:** P3-10 — Add capture status and counter placeholders.
 # 2026-12-25 — P3-08: implement the session state machine
 
-**Status:** Implemented on \`feature/p3-08-session-state-machine\` and submitted as draft PR [#35](https://github.com/armanpreet-singh/ShotBinder/pull/35). Windows PR CI is pending.
+**Status:** Merged in PR [#35](https://github.com/armanpreet-singh/ShotBinder/pull/35) at `2e3ed458cdbdeb848f36a019af9140f55b53bdef`.
 
 - Added the platform-independent Core \`SessionStateMachine\`. Its \`CanTransition\` method exposes the allowed transition graph, and \`Transition\` applies a validated transition to the immutable Session model by returning a new Session instance.
 - Allowed edges are Ready → Capturing, Ready → Completed, Capturing → Paused, Capturing → Completed, Paused → Capturing, and Paused → Completed. Completed is terminal. Self-transitions, skipped transitions, undefined target values, and attempts to leave Completed are rejected.
@@ -852,8 +852,28 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files modified:** \`src/ShotBinder.Core/Sessions/Session.cs\` XML documentation; \`src/ShotBinder.Core/Sessions/SessionState.cs\` XML documentation; roadmap, changelog, implementation log, checkpoint, architecture, database schema, and testing guidance.
 
-**Automated verification:** Pending Windows PR CI. Required gates are Windows toolchain validation, packaged WinUI deployment probe, restore, formatting, Release build, and complete Core/Infrastructure test suites.
+**Automated verification:** Final-head Windows run [#51807587628](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807587628) and post-merge run [#51807954880](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807954880) passed 250 tests (127 Core + 123 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
 
 **Acceptance coverage:** Core tests cover every current/next state pair, all six allowed edges, Ready completion without capture, pause/resume, completion from Capturing and Paused, terminal Completed behavior, rejection of invalid edges/self-transitions/undefined states, required completion timestamp, UTC and chronological timestamp validation, timestamp misuse on non-completion transitions, invalid active-session end timestamp, immutable identity/order preservation, and unchanged original session instances.
 
 **Next:** P3-09 — Add session controls. Do not mark P3-08 complete until Windows CI passes and the transition API is ready for P3-09 integration.
+
+
+## 2026-12-25 — P3-10: add capture status and counter placeholders
+
+**Branch:** `feature/p3-10-capture-placeholders`  
+**PR:** [#37](https://github.com/armanpreet-singh/ShotBinder/pull/37), targeting `feature/v1-development`.  
+**Status:** Implemented; PR-head Windows CI passed. Manual Windows acceptance and post-merge CI remain pending.
+
+- Added a compact capture summary area to every session row on the project detail page.
+- The capture-status value is explicitly `Pending integration`; the capture-count value is `Not tracked yet`. Supporting text explains that live values will appear when screenshot capture is implemented.
+- The UI does not display a fabricated zero, claim that clipboard capture is connected, or infer capture availability from Ready/Capturing/Paused/Completed lifecycle state.
+- No Core or Infrastructure code, SQLite schema, repository query, clipboard listener, capture file, or capture asset directory was added. Live capture remains in Phase 4.
+
+**Files modified:** `src/ShotBinder.App/ProjectDetailPage.xaml`; `ROADMAP.md`; `CHANGELOG.md`; `docs/ARCHITECTURE.md`; `docs/TESTING.md`; `docs/IMPLEMENTATION_LOG.md`; `docs/RESUME_CHECKPOINT.md`.
+
+**Automated verification:** PR-head Windows Actions run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) completed successfully on head `932d8477b7d2c56080fdeb534cc41431a429a1f2`. The packaged WinUI deployment probe, restore, formatting, and Release build passed with 0 warnings/errors. Core tests passed 127/127 and Infrastructure tests passed 134/134 (261 passed, 0 failed, 0 skipped). Post-merge integration CI is pending.
+
+**Manual Windows acceptance:** Pending. Verify all session states, placeholder wording, unchanged placeholders through lifecycle transitions and relaunch, unchanged empty state, theme resources, keyboard use, and minimum-window layout. See the P3-10 section in `docs/TESTING.md`.
+
+**Next:** P4-01 — Create the clipboard listener host, after P3-10 CI and UI acceptance are recorded.

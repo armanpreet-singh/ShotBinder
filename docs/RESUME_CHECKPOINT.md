@@ -8,23 +8,24 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p3-09-session-controls`
+**Current task branch:** `feature/p3-10-capture-placeholders`
 
 ## Recovery snapshot
 
-- **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding.
+- **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 3 — Implement projects and sessions in the UI (in progress).
-- **Current task:** P3-09 — Add session controls.
-- **Next feature task:** P3-10 — Add capture status and counter placeholders.
-- **Integration branch head at P3-09 branch creation:** `2e3ed458cdbdeb848f36a019af9140f55b53bdef`, merge commit for P3-08 PR #35.
+- **Current task:** P3-10 — Add capture status and counter placeholders.
+- **Next feature task:** P4-01 — Create the clipboard listener host.
+- **Integration branch head at P3-10 branch creation:** `d46d984c7566f251b165202fc2dddec631c50296`, merge commit for P3-09 PR #36.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
 - **PR #33:** Merged at `3560f4fdfadb57de362181b1a3d8b04c3e2a8565` with P3-06 deletion confirmation. PR-head run #135 and post-merge run #51804473684 passed.
 - **PR #34:** Merged at `b7fbe209e09d38fbbadee8ebc6d852dc5b3cf266` with P3-07 Create Session dialog. Final-head run #51806440989 passed 214 tests (91 Core + 123 Infrastructure, 0 failed, 0 skipped), and post-merge run #51807044274 passed. Manual dialog/persistence acceptance remains outstanding.
 - **PR #35:** Merged P3-08 at `2e3ed458cdbdeb848f36a019af9140f55b53bdef`. Final-head Windows run [#51807587628](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807587628) and post-merge run [#51807954880](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807954880) passed 250 tests (127 Core + 123 Infrastructure, 0 failed, 0 skipped), with 0 Release build warnings/errors.
-- **Current task PR:** [PR #36](https://github.com/armanpreet-singh/ShotBinder/pull/36), title “P3-09: add session lifecycle controls”, base `feature/v1-development`, head branch `feature/p3-09-session-controls`, with implementation commit `8a3473be6cb479f2c19fad27824194d48ab1b7b8` and documentation sync commit `25a3f2e5d63a61472a1a001d0354fac3886ad86d`. It is open, draft, and unmerged. Windows CI is pending.
-- **Roadmap progress:** 28 / 133 task IDs checked. Keep P3-01 through P3-07 unchecked until their manual Windows acceptance is recorded. P3-08 is checked after its final-head and post-merge Windows workflows passed.
-- **Manual acceptance backlog:** P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder-picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error/no-database-mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/actual Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases; P3-09 Start/Pause/Resume/Complete control state, persisted transitions, terminal behavior, restart/reopen, and error-path checks. P1-07 through P1-10 manual Windows checks also remain open. P3-08 is a Core-only task validated through automated transition tests.
+- **PR #36:** Merged P3-09 at `d46d984c7566f251b165202fc2dddec631c50296`. Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors; post-merge run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed.
+- **Current task PR:** [PR #37](https://github.com/armanpreet-singh/ShotBinder/pull/37), title “P3-10: add capture status and counter placeholders”, base `feature/v1-development`, head branch `feature/p3-10-capture-placeholders`, verified head `932d8477b7d2c56080fdeb534cc41431a429a1f2`. PR-head Windows run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Manual Windows acceptance and post-merge CI are pending.
+- **Roadmap progress:** 28 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is checked after its final-head and post-merge Windows workflows passed. P3-10 remains unchecked until the manual UI acceptance and CI evidence are recorded.
+- **Manual acceptance backlog:** P1-07 main-window sizing/resize/close/relaunch; P1-08 navigation destinations/keyboard/resize; P1-09 Windows log-file inspection; P1-10 exception-boundary smoke checks; P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder-picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error/no-database-mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases; P3-09 Start/Pause/Resume/Complete control state, persisted transitions, terminal behavior, restart/reopen, and error paths; P3-10 capture placeholder visibility/wording across all session states, relaunch, empty state, themes, keyboard, and minimum-window layout. P3-08 is a Core-only task validated through automated transition tests.
 - **Outstanding product issues:** Startup crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03.
 
 ## Recent implementation details
@@ -83,12 +84,21 @@
 
 ### P3-09 — Add session controls
 
-- Implemented on `feature/p3-09-session-controls`; draft PR #36 is open and unmerged at head `8a3473be6cb479f2c19fad27824194d48ab1b7b8`. Windows CI is pending.
-- Project detail session rows now expose Start capture for Ready, Pause for Capturing, Resume for Paused, and Complete for Ready/Capturing/Paused. Completed sessions show a terminal label with no further lifecycle controls.
-- `SessionLifecycleService` validates the project descriptor, existing project database, supported DDL version, matching Projects row, and full expected session snapshot. It reloads the session and applies Core `SessionStateMachine` inside one transaction, then persists the updated session using transaction-aware SessionRepository overloads.
-- Completion timestamps are generated in UTC by Infrastructure; no SQLite schema migration, clipboard listener, or capture asset directory is introduced.
-- Added 11 Infrastructure tests for the persisted lifecycle path, empty-session completion, invalid/stale/cross-project transitions, project/database validation, missing/unsupported storage, missing session, and cancellation.
+- Merged in PR #36 at `d46d984c7566f251b165202fc2dddec631c50296` on 2026-12-25.
+- Project detail session rows expose Start capture for Ready, Pause for Capturing, Resume for Paused, and Complete for Ready/Capturing/Paused. Completed sessions show a terminal label with no further lifecycle controls.
+- `SessionLifecycleService` validates the project descriptor, existing project database, supported DDL version, matching Projects row, and complete expected session snapshot. It reloads the session and applies Core `SessionStateMachine` inside one transaction, then persists the updated session through transaction-aware `SessionRepository` overloads.
+- Completion timestamps are generated in UTC by Infrastructure. No SQLite schema migration, clipboard listener, or capture asset directory is introduced.
+- Added 11 Infrastructure tests for persisted lifecycle transitions, empty-session completion, invalid/stale/cross-project transitions, project/database validation, missing/unsupported storage, missing session, and cancellation.
+- Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) and 0 Release build warnings/errors. Post-merge run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed.
 - Manual Windows acceptance for control visibility, state changes, persisted state/end time, terminal behavior, rapid activation, restart/reopen, and error paths remains outstanding.
+
+### P3-10 — Add capture status and counter placeholders
+
+- Implemented in [PR #37](https://github.com/armanpreet-singh/ShotBinder/pull/37) on `feature/p3-10-capture-placeholders`.
+- Each session row now includes `Capture status: Pending integration` and `Capture count: Not tracked yet`, with a note that live values will appear when screenshot capture is implemented.
+- The placeholders are deliberately static. They do not claim the clipboard listener is connected, show an invented zero, or use the session lifecycle state as capture-engine status.
+- No Core/Infrastructure changes, SQLite schema change, capture query, clipboard subscription, or asset writes are included. Live capture remains Phase 4 work.
+- Windows PR CI and manual Windows acceptance are pending. See the P3-10 manual smoke test in `docs/TESTING.md`.
 
 ## Important implementation decisions for resuming
 
@@ -102,7 +112,8 @@
 8. `ProjectDeletionService` must close its read-only SQLite connection before moving the directory. The shell operation is not cancellable once started; honor cancellation beforehand.
 9. After successful deletion, clear the detail page back stack so navigation cannot return to the removed project. Prevent rename/delete overlap.
 10. The packaged WinUI App stays `ShotBinder.App` / namespace `ShotBinder.App`, with assembly `ShotBinder` and manifest executable `ShotBinder.exe`. Preserve package identity and entry point.
-11. Keep roadmap, changelog, implementation log, architecture/testing docs, and this checkpoint synchronized after each implementation chunk.
+11. P3-10 capture placeholders must remain explicitly pending until real capture integration is implemented; never present a fabricated zero or equate session lifecycle state with a connected capture engine.
+12. Keep roadmap, changelog, implementation log, architecture/testing docs, and this checkpoint synchronized after each implementation chunk.
 
 ## Relevant references
 
@@ -114,3 +125,4 @@
 - [Project descriptor](PROJECT_DESCRIPTOR.md)
 - [Project folder layout](PROJECT_FOLDER_LAYOUT.md)
 - [Windows testing guidance](TESTING.md)
+

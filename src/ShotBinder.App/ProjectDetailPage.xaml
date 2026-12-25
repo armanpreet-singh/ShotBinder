@@ -120,6 +120,49 @@
                                                 <TextBlock
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Text="{Binding StartedLabel}" />
+                                                <Border
+                                                    Margin="0,8,0,0"
+                                                    Padding="12,8"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid
+                                                            ColumnDefinitions="Auto,*"
+                                                            RowDefinitions="Auto,Auto"
+                                                            ColumnSpacing="12"
+                                                            RowSpacing="4">
+                                                            <TextBlock
+                                                                FontSize="12"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Capture status" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                FontSize="12"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Pending integration" />
+                                                            <TextBlock
+                                                                Grid.Row="1"
+                                                                FontSize="12"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Capture count" />
+                                                            <TextBlock
+                                                                Grid.Row="1"
+                                                                Grid.Column="1"
+                                                                FontSize="12"
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Not tracked yet" />
+                                                        </Grid>
+                                                        <TextBlock
+                                                            FontSize="11"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="Live capture status and counts will appear when screenshot capture is implemented."
+                                                            TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Border>
                                             </StackPanel>
                                             <StackPanel
                                                 Grid.Column="1"
