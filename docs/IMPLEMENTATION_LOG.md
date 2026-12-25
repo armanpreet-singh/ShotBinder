@@ -315,7 +315,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P1-09: add basic diagnostics logging
 
-**Task status:** Implementation and automated Windows verification are complete. Manual log-file acceptance remains outstanding. Draft PR [#11](https://github.com/armanpreet-singh/ShotBinder/pull/11) remains open on `feature/p1-09-diagnostics-logging`, created from P1-08 merge commit `a6d53ca291da4f501c0c2a717488647ce50958a1`.
+**Task status:** Implementation is merged in PR [#11](https://github.com/armanpreet-singh/ShotBinder/pull/11) at `c70fbb668e6ea27e8565f0410823e4f3f6890e34`. Manual Windows log-file acceptance remains outstanding. The PR source run #52 passed; documentation run #54 and post-merge integration run [#55](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51728738857) also passed.
 
 **Scope and architecture:**
 - Use `Microsoft.Extensions.Logging` from the App composition root and keep the file-system provider in Infrastructure.
@@ -339,3 +339,24 @@ This log records completed implementation chunks and verification evidence. It i
 - Interactive MSIX installation/launch and inspection of the resulting local log file remain manual acceptance items.
 
 **Next:** Perform a Windows 11 manual launch/navigation/log-file check, verifying expected lifecycle/navigation events and absence of clipboard/screenshot or project content. P1-09 remains unchecked until manual acceptance passes.
+
+
+## 2026-12-25 — P1-10: add a global exception boundary
+
+**Task status:** Implementation is on `feature/p1-10-global-exception-boundary`; PR CI and manual Windows exception smoke checks are pending. The branch is based on P1-09 merge commit `c70fbb668e6ea27e8565f0410823e4f3f6890e34`.
+
+**Changed on this task branch:**
+- Register the WinUI/XAML `Application.UnhandledException`, `AppDomain.CurrentDomain.UnhandledException`, and `TaskScheduler.UnobservedTaskException` callbacks before application XAML initialization.
+- Route those callbacks to the existing local logger. Fatal/unhandled UI and AppDomain exceptions use Critical; unobserved task exceptions use Error.
+- Preserve default failure behavior: do not mark WinUI exceptions handled and do not call `SetObserved` for unobserved tasks.
+- Add `ExceptionDiagnosticFormatter`, which logs exception type names and stack metadata but omits exception messages and `Exception.Data` values to avoid persisting user-provided content.
+- Keep the global callback best-effort. If the logger is unavailable or fails, emit a minimal Debug fallback and do not throw while handling another exception.
+- Add formatter tests for nested and aggregate exception types and for omission of messages/Data values.
+- Move logger-factory disposal to process exit so the normal window-close event and last-chance process diagnostics still use the provider.
+
+**Verification:**
+- Automated tests and Windows Release build are pending the P1-10 branch CI run.
+- No local Windows build, MSIX installation, or interactive exception smoke test is claimed.
+- The manual smoke-test procedure is recorded in `docs/TESTING.md`; fault injection must remain temporary and local to a disposable test build.
+
+**Next:** Run the P1-10 Windows CI workflow, inspect build/test/TRX output, then complete the disposable Windows exception smoke checks. Keep P1-10 unchecked until those acceptance checks pass.
