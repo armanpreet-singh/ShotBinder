@@ -31,7 +31,7 @@ The initial schema creates the six metadata tables from the planned entity list:
 | Table | Columns and constraints |
 |---|---|
 | `Projects` | `Id` (TEXT primary key), `Name`, `CreatedUtc`, and positive `SchemaVersion`. |
-| `Sessions` | `Id`, `ProjectId` (foreign key to Projects), `Name`, `State`, `StartedUtc`, optional `EndedUtc`, and non-negative `SortOrder`. State is limited to the persisted `Ready`, `Capturing`, `Paused`, and `Completed` values. |
+| `Sessions` | `Id`, `ProjectId` (foreign key to Projects), `Name`, `State`, `StartedUtc`, optional `EndedUtc`, and non-negative `SortOrder`. State is limited to the persisted `Ready`, `Capturing`, `Paused`, and `Completed` values; Core `SessionStateMachine` enforces the lifecycle transition graph. |
 | `Captures` | `Id`, `SessionId` (foreign key to Sessions), positive `Sequence`, `CapturedUtc`, `CaptureMethod`, `RelativePath`, `ThumbnailPath`, positive `Width`, `Height`, and `ByteSize`, `MimeType`, `Hash`, and optional `SourceAppName`. `(SessionId, Sequence)` is unique. |
 | `DerivedAssets` | `Id`, `CaptureId` (foreign key to Captures), `Kind`, `Format`, `RelativePath`, positive `Width`, `Height`, and `ByteSize`, `CreatedUtc`, and `SettingsJson`. |
 | `Comparisons` | `Id`, `Name`, `CaptureAId` and `CaptureBId` (foreign keys to Captures), `Mode`, `Opacity`, optional `RelativeOutputPath`, and `CreatedUtc`. |
@@ -88,7 +88,7 @@ The Core `Session` entity represents the planned Session fields above:
 - `EndedUtc`: optional `DateTimeOffset` with a zero UTC offset; when supplied it cannot precede `StartedUtc`.
 - `SortOrder`: non-negative integer within the owning project.
 
-The entity is immutable after construction. The enum defines persisted state values only; transition rules and state-dependent lifecycle behavior are reserved for P3-08. The model does not access the Project instance, create folders, persist data, or implement transitions.
+The entity is immutable after construction. The enum defines the persisted state values; Core `SessionStateMachine` (P3-08) defines allowed transitions and the EndedUtc completion rule. The model does not access the Project instance, create folders, or persist data.
 
 ## Capture item model (P2-03)
 

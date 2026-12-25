@@ -374,3 +374,22 @@ Run on the documented Windows 11 x64 product-test environment using disposable p
 8. Using disposable project copies, verify stale descriptor, mismatched Projects row, missing database, unsupported schema, and database-write failure produce a readable error without a partially inserted session.
 
 Record Windows build, app commit, project fixture, and each result in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md. Do not mark P3-07 complete until Windows CI and interactive acceptance are recorded.
+
+
+## Session state machine tests (P3-08)
+
+Core tests for \`SessionStateMachine\` verify:
+
+- The full 4 × 4 current/next state matrix, including rejection of self-transitions, skipped transitions, and undefined enum values.
+- Ready → Capturing, Capturing → Paused, Paused → Capturing, and completion from Ready, Capturing, or Paused.
+- Completed is terminal and cannot transition to any other state.
+- A successful transition returns a distinct immutable Session, preserves ID, Project ID, display name, StartedUtc, and SortOrder, and leaves the original instance unchanged.
+- Completion requires an explicit timestamp with a zero UTC offset that does not precede StartedUtc.
+- Non-completion transitions reject completion timestamps and preserve a null EndedUtc.
+- An active session that already contains EndedUtc is rejected as inconsistent.
+
+The state machine is platform-independent Core logic. These tests do not exercise WinUI session controls or persistence. P3-09 covers interactive controls and saving the returned Session through the existing SessionRepository.
+
+## Session state machine manual test boundary
+
+P3-08 is validated by deterministic Core tests and the Windows CI build/test workflow. Do not add interactive pause/resume/completion controls to this task. Test those user flows as part of the P3-09 manual Windows acceptance after the controls are implemented.
