@@ -32,27 +32,12 @@ public sealed class SessionRepository
     /// </summary>
     /// <param name="session">Session metadata to persist.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
-    public Task CreateAsync(Session session, CancellationToken cancellationToken = default)
-    {
-        return CreateAsync(session, transaction: null, cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Inserts a session without replacing an existing row, optionally inside a caller-owned transaction.
-    /// </summary>
-    /// <param name="session">Session metadata to persist.</param>
-    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
-    /// <param name="cancellationToken">Token used to cancel the operation.</param>
-    public async Task CreateAsync(
-        Session session,
-        SqliteTransaction? transaction,
-        CancellationToken cancellationToken = default)
+    public async Task CreateAsync(Session session, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(session);
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO Sessions (
                 Id,

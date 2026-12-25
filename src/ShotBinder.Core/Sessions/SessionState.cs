@@ -2,7 +2,7 @@ namespace ShotBinder.Core.Sessions;
 
 /// <summary>
 /// Describes the lifecycle state recorded for a capture session.
-/// Transition rules are defined by the session state machine task.
+/// Allowed transitions are enforced by SessionStateMachine.
 /// </summary>
 public enum SessionState
 {

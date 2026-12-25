@@ -102,7 +102,7 @@ public sealed class Session
     public string Name { get; }
 
     /// <summary>
-    /// Gets the recorded lifecycle state. State transition behavior is implemented separately.
+    /// Gets the recorded lifecycle state. Use SessionStateMachine to create lifecycle transitions.
     /// </summary>
     public SessionState State { get; }
 
