@@ -39,10 +39,10 @@ Property names are camel-case. JSON is indented for human inspection. Unknown pr
 
 Creation uses create-new semantics. An existing descriptor is never silently overwritten. Malformed JSON, missing required fields, and metadata rejected by the Core Project constructor are surfaced as `InvalidDataException`. Ordinary filesystem access errors, such as a missing file or denied access, retain their filesystem exception types.
 
-This task creates the root directory and descriptor only. It does not create `.shotbinder/`, staging, Originals, Thumbnails, or other project subdirectories, and it does not create the SQLite database.
+Project descriptor creation creates the project root and uses `AtomicFileWriter`, which creates `.shotbinder/staging/` for its temporary write. It does not create the SQLite database, Originals, Thumbnails, or other final asset directories.
 
 ## Atomicity and future evolution
 
-The initial descriptor write is a direct file write. If serialization or flushing fails after the file is created, the store attempts to remove the incomplete descriptor while preserving the original exception. This is not an atomic replacement operation. P2-13 introduces the reusable atomic file writer; do not treat this task as satisfying that requirement.
+`ProjectDescriptorStore.CreateAsync` now delegates to the P2-13 `AtomicFileWriter`. The JSON is serialized into a unique temporary file below `.shotbinder/staging/`, flushed to disk, and committed to the root descriptor path with a same-volume rename. The default create-new behavior is retained: an existing `project.json` is not overwritten. If serialization, flushing, or the commit fails, the destination remains unchanged and the temporary file is cleaned up where possible.
 
 The positive `schemaVersion` is stored now, while schema migration and unknown-version handling remain P2-09. The descriptor is a small metadata file; screenshot/image bytes and database content do not belong in it.

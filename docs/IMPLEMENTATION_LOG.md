@@ -607,7 +607,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-12: add the capture repository
 
-**Status:** In progress on `feature/p2-12-capture-repository`.
+**Status:** Complete. PR [#24](https://github.com/armanpreet-singh/ShotBinder/pull/24) merged at `2bedc603249a93bb5a2ccd2f26dde18caa03d4ae`.
 
 - Added `ShotBinder.Infrastructure.Storage.CaptureRepository` with parameterized create, lookup by capture ID, list by Session ID, update, and delete operations over the existing `Captures` table.
 - Stored Capture and Session identifiers as canonical Guid `N` strings; capture timestamps use invariant ISO-8601 round-trip UTC text; optional SourceAppName is persisted as SQL NULL when absent.
@@ -616,6 +616,23 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests added:** `CaptureRepositoryTests` covers metadata round-trip, nullable source application name, duplicate identifiers, missing-session FK rejection, missing lookup, session-scoped sequence ordering, empty lists, per-session sequence uniqueness, update/delete behavior, DerivedAssets and Comparisons FK restrictions, invalid identifiers, invalid persisted timestamps, and the open-connection precondition.
 
-**Verification:** Draft PR [#24](https://github.com/armanpreet-singh/ShotBinder/pull/24) PR-head Windows Actions run [#97](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51765676919) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 150 tests (91 Core + 59 Infrastructure, 0 failed, 0 skipped). Await merge and post-merge integration verification.
+**Verification:** PR-head run [#97](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51765676919), final-head run [#98](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51766020266), and post-merge integration run [#99](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51766445297) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 150 tests (91 Core + 59 Infrastructure, 0 failed, 0 skipped).
 
-**Next:** Merge PR #24 after review, then verify its post-merge Windows Actions run before marking P2-12 complete.
+**Next:** P2-13 — add the reusable atomic file writer.
+
+## 2026-12-25 — P2-13: add an atomic file writer
+
+**Status:** In progress on `feature/p2-13-atomic-file-writer`.
+
+- Added `ShotBinder.Infrastructure.Storage.AtomicFileWriter`, bound to a selected project root. It accepts a project-relative destination and a content-writing callback.
+- Writes each operation to a unique temporary file below `.shotbinder/staging/` (or a caller-selected subdirectory beneath it), flushes the completed file, and commits it with a same-volume rename. It never streams partial content directly into the final destination.
+- Rejects rooted paths, traversal segments, paths outside the project root, staging destinations, and staging directories outside the canonical staging tree.
+- Preserves the existing destination by default. Replacing an existing destination requires explicit `overwriteExisting: true`.
+- Honors cancellation during content generation and flush; once the synchronous commit rename begins, it completes without cancellation. Failed/cancelled writes clean up their temporary file while preserving the original destination.
+- Updated `ProjectDescriptorStore.CreateAsync` to use the shared writer without changing create-new semantics. Descriptor serialization now commits atomically and creates the required `.shotbinder/staging/` directory when writing a new descriptor.
+
+**Tests added:** `AtomicFileWriterTests` covers project-relative writes, custom staging subdirectories, default no-overwrite behavior, explicit replacement, destination preservation and temp cleanup after writer failure, cleanup for new-file failure and cancellation, rooted/traversal path rejection, staging path restrictions, and concurrent create-only writes.
+
+**Verification:** PR-head Windows Actions run [#101](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51767538972) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 164 tests (91 Core + 73 Infrastructure, 0 failed, 0 skipped). The first run #100 stopped at formatting before build/tests; commit `17488a6936308389d3ddfb22a18d59968d246bfb` fixed the path literal and test analyzer/style findings, and run #101 passed on that final head.
+
+**Next:** Merge PR #25 after review, then verify its post-merge Windows Actions run before marking P2-13 complete.
