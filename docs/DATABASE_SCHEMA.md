@@ -2,6 +2,8 @@
 
 ## Storage strategy
 
+The canonical directory tree, responsibilities, relative-path format, staging rules, and archive boundaries are defined in [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). This document defines the metadata schema, not filesystem creation behavior.
+
 - One SQLite database per project at .shotbinder/project.db.
 - project.json stores the project ID, display name, creation date, and schema version.
 - SQLite stores metadata and project-relative paths, not image BLOBs.
@@ -69,4 +71,4 @@ The entity is immutable after construction. It does not validate path roots or e
 - On project open, detect missing and orphaned files and offer repair/re-index rather than crashing.
 - Before ZIP export, close/checkpoint the database and include the data needed to preserve project structure.
 
-Implementation status: schema is planned; no database project or migrations exist yet.
+Implementation status: schema is planned; no database project or migrations exist yet. P2-04 separately defines the canonical project directory layout; P2-06 through P2-14 implement descriptor and storage behavior.

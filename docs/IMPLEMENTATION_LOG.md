@@ -423,7 +423,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-03: add the CaptureItem model
 
-**Task status:** Implementation is on `feature/p2-03-capture-item-model`, based on P2-02 merge commit `f642ac7f6a01ab43a7d05b06ddd6e8599d307846`. Draft PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) is open; Windows CI is pending on the final PR head.
+**Task status:** Merged in PR [#15](https://github.com/armanpreet-singh/ShotBinder/pull/15) at `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`.
 
 **Model contract:**
 - Added immutable, platform-independent `ShotBinder.Core.Captures.CaptureItem` with Id, SessionId, Sequence, CapturedUtc, CaptureMethod, RelativePath, ThumbnailPath, Width, Height, ByteSize, MimeType, Hash, and optional SourceAppName.
@@ -437,6 +437,30 @@ This log records completed implementation chunks and verification evidence. It i
 - Verify invalid identifiers, sequence values, timestamp offset, required strings, dimensions, byte size, and optional source application input.
 - Tests are added to the platform-neutral `ShotBinder.Core.Tests` project.
 
-**Verification:** Windows PR CI is pending. No local build or test run is claimed.
+**Verification:**
+- PR-head Windows Actions run [#68](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51738249479) passed formatting and Release build with **0 warnings, 0 errors**.
+- TRX results: `ShotBinder.Core.Tests` **58 passed** and `ShotBinder.Infrastructure.Tests` **6 passed**; **64 passed, 0 failed, 0 skipped** total.
+- Post-merge integration run [#69](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51748498396) also passed formatting, Release build (0 warnings, 0 errors), and TRX summary (64 passed, 0 failed, 0 skipped).
+- No local build or test run is claimed. P2-03 is Core-only and requires no manual UI acceptance.
 
-**Next:** Inspect formatting, Release build, Core/Infrastructure test totals, and TRX output from the P2-03 Windows workflow. Correct any failures before requesting merge.
+**Next:** P2-04 — define and verify the canonical project folder layout.
+
+
+
+## 2026-12-25 — P2-04: define the project folder layout
+
+**Task status:** Documentation specification prepared on `feature/p2-04-project-folder-layout`, based on P2-03 merge commit `2db1b12c51ec56185fee2cde51e6b3d91f47a30d`. Draft PR [#16](https://github.com/armanpreet-singh/ShotBinder/pull/16) is open; Windows CI is pending on its latest head.
+
+**Layout decision:**
+- Treat `Project.RootPath` as the selected project root; do not automatically nest another folder named after the project display name.
+- Put `project.json` at the root and SQLite metadata at `.shotbinder/project.db`.
+- Use `.shotbinder/staging/{captures,derived,comparisons,exports}` for temporary writes on the same volume as final assets.
+- Store immutable normalized PNG captures at `Originals/<session-id-N>/<capture-id-N>.png`; thumbnails at `Thumbnails/<session-id-N>/<capture-id-N>.<format>`.
+- Store processed assets at `Derived/<capture-id-N>/<derived-asset-id-N>.<format>`, comparison outputs in `Comparisons/`, deliverables in `Exports/`, and reserve `Trash/` for P5-10.
+- Use stable GUID components instead of user display names for internal path segments. Store project-relative paths with forward slashes. Infrastructure must enforce root containment when resolving paths.
+- Keep session metadata in SQLite rather than introducing a `Sessions/` folder. Keep application logs under Local Application Data, outside the project.
+- Exclude `.shotbinder` and staging from ordinary handoff content; P10 tasks define exact archive membership.
+
+**Verification:** This is a documentation-only task. It does not create directories, descriptor files, databases, or filesystem code. Windows CI is pending. No local build/test is claimed.
+
+**Next:** Inspect PR CI workflow, Release build, TRX and formatting. Review the new folder-layout specification for consistency with the project schema, capture flow, and future storage tasks before requesting merge.
