@@ -253,3 +253,26 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:** Windows Actions run [51634451551](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51634451551) passed for implementation commit `3842cd2e183467e5b193e1f8c10313d66d0333ce`. The Windows toolchain verifier, collector syntax, packaged WinUI probe, solution restore, formatting verification, and Release build all passed. Test output: **2 passed, 0 failed, 0 skipped**. The strengthened TRX summary step also passed. No local build is claimed.
 
 **Next:** P1-07 — Add the main window after PR #8 is merged into `feature/v1-development`.
+
+
+## 2026-12-25 — P1-07: add the main window
+
+**Task status:** Implementation in progress; acceptance remains pending. Draft PR [#9](https://github.com/armanpreet-singh/ShotBinder/pull/9) targets `feature/v1-development`.
+
+**Repository-state correction:** P1-06 PR [#8](https://github.com/armanpreet-singh/ShotBinder/pull/8) is merged, not open. Integration merge commit: `8433d0873aa73451b1ebabd5f0b2333cf4f0925b`. Windows Actions run [51635751227](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51635751227) passed restore, formatting, Release build, and the two Core tests (2 passed, 0 failed, 0 skipped).
+
+**Changed on task branch `feature/p1-07-main-window`:**
+- Preserved the existing WinUI `MainWindow`, ShotBinder title, Mica backdrop, title-bar integration, and root `Frame`.
+- Added a restored client area of 1200 × 800 logical pixels and a minimum client area of 800 × 600 logical pixels through `Window.Width`, `Height`, `MinWidth`, and `MinHeight` in `src/ShotBinder.App/MainWindow.xaml`.
+- Used the WinUI window-sizing API directly; no native interop or new package dependency was introduced.
+- Added the P1-07 manual smoke-test procedure in `docs/TESTING.md` and synchronized the roadmap, changelog, README, architecture, setup guide, and resume checkpoint.
+
+**Implementation commit:** `44e9d076e66832ae60d9e4c64a81e3381e348b5e` — `P1-07: set main window size constraints`.
+
+**Verification status:**
+- Windows Actions for PR #9: pending at the time this entry was written.
+- Local build: not run in this environment.
+- Interactive Windows launch, resize/minimum-size enforcement, and normal close: pending manual validation on the Windows 11 x64 product-test environment.
+- P1-07 remains unchecked until the interactive acceptance criteria pass. P1-08 depends on P1-07 completion.
+
+**Next:** Complete and record the P1-07 Windows desktop smoke test, then continue with P1-08 — Add primary navigation.
