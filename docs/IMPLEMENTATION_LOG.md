@@ -493,18 +493,24 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-06: create the project descriptor
 
-**Task status:** In progress on `feature/p2-06-project-descriptor`, based on P2-05 merge commit `b15fbde3ee5221ef0e1e532613b28a3b9eabf1e4`. Draft PR [#18](https://github.com/armanpreet-singh/ShotBinder/pull/18) is open against `feature/v1-development`.
+**Task status:** Complete; PR [#18](https://github.com/armanpreet-singh/ShotBinder/pull/18) merged into `feature/v1-development` at `b94c46fe352c29014a184d143a43ce54f79e4782`.
 
-**Contract:**
-- Store project ID, display name, UTC creation time, and positive schema version in root `project.json`.
-- Derive `Project.RootPath` from the directory containing the descriptor when loading; do not serialize it.
-- Use UTF-8 JSON with camel-case property names. Preserve the project display name exactly.
-- The Infrastructure store creates only the project root and descriptor file; remaining project folders and SQLite are later storage work.
-- Refuse to overwrite an existing descriptor. Direct writes are non-atomic until P2-13 introduces the shared atomic writer.
-- Reject malformed/incomplete JSON and invalid Project metadata. Ignore unknown JSON properties for additive format evolution; schema migration belongs to P2-09.
+**Implementation:**
+- Added `ShotBinder.Infrastructure.Projects.ProjectDescriptorStore` to create and load the root `project.json`.
+- Persist only project ID, display name, UTC creation timestamp, and positive schema version as UTF-8, indented, camel-case JSON. Derive `Project.RootPath` from the directory supplied to loading; do not serialize a machine-specific absolute path.
+- Refuse to overwrite an existing descriptor. Remove a newly created partial file if serialization or flushing fails.
+- Reject malformed JSON, missing required metadata, and values rejected by the Core `Project` invariants. Unknown JSON properties remain ignored for additive evolution; schema migrations belong to P2-09.
+- Do not create the remaining canonical project folders or SQLite database in this task.
+- Descriptor writes are intentionally direct/non-atomic; P2-13 owns the shared atomic file writer.
 
-**Tests:** JSON contract, omission of RootPath, round-trip loading, no-overwrite, malformed/incomplete JSON, and invalid metadata. All async file/store calls pass `TestContext.Current.CancellationToken`.
+**Tests:** Added Windows Infrastructure coverage for the JSON contract, omission of `RootPath`, round-trip loading, no-overwrite behavior, malformed/incomplete JSON, and invalid project metadata. Async operations pass `TestContext.Current.CancellationToken`.
 
-**CI remediation (2026-12-25):** PR-head Windows Actions run [#75](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51754332367) failed at `dotnet format --verify-no-changes` due to 12 `xUnit1051` diagnostics in `ProjectDescriptorStoreTests.cs`. These diagnostics required `TestContext.Current.CancellationToken` to be passed to async calls. Release build and tests were skipped because formatting failed; there were no executed test failures. Corrected the test calls in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`. Corrected-head Windows CI run [#76](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51755287338) was triggered and is currently in progress. P2-06 remains incomplete until formatting, Release build, and TRX tests pass.
+**CI remediation and verification:**
+- PR-head run [#75](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51754332367) stopped at format verification on 12 xUnit1051 diagnostics because cancellation tokens were omitted. The Release build and test steps were skipped, not failed. Corrected the test calls in commit `26798a85cee3c63c7efc2d7299c72373f529bb1c`.
+- PR-head run [#76](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51755287338) completed as part of PR validation; the PR was subsequently merged.
+- Post-merge Windows Actions run [#79](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51756332434) completed successfully. Toolchain verification, packaged WinUI probe, restore, formatting, Release build, and test job all reported success. Build/test numeric totals were not extracted in this checkpoint update; do not infer them from earlier runs.
+- No local Windows build/test or interactive acceptance is claimed.
 
-**Next:** Verify corrected-head run #76, then review descriptor store behavior against the folder-layout/schema specifications before requesting merge.
+**Files:** `src/ShotBinder.Infrastructure/Projects/ProjectDescriptorStore.cs`, `tests/ShotBinder.Infrastructure.Tests/ProjectDescriptorStoreTests.cs`, `docs/PROJECT_DESCRIPTOR.md`, and synchronized project docs.
+
+**Next:** P2-07 — add `Microsoft.Data.Sqlite` to Infrastructure. Keep schema creation (P2-08), schema versioning (P2-09), and repositories (P2-10 through P2-12) in their existing task boundaries.
