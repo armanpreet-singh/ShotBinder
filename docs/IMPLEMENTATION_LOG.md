@@ -774,7 +774,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P3-07: add Create Session dialog
 
-**Status:** Implemented on feature/p3-07-create-session-dialog and submitted as draft PR [#34](https://github.com/armanpreet-singh/ShotBinder/pull/34). The implementation and supporting documentation are consolidated in the current branch head. Windows PR CI is pending. Manual Windows acceptance remains outstanding.
+**Status:** Implemented on feature/p3-07-create-session-dialog and submitted as draft PR [#34](https://github.com/armanpreet-singh/ShotBinder/pull/34). The implementation and supporting documentation are consolidated in the current branch head. Windows PR run [#51806011467](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51806011467) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 214 tests (91 Core + 123 Infrastructure, 0 failed, 0 skipped). Manual Windows acceptance remains outstanding.
 
 - Added a Create session action to the opened project detail page. It is enabled only after the selected project has opened successfully and remains disabled while another project action runs.
 - Added a WinUI ContentDialog that focuses the session name field, keeps the dialog open when the name is empty or whitespace-only, and supports Cancel without writing session metadata.
@@ -788,7 +788,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files modified:** src/ShotBinder.App/ProjectDetailPage.xaml; src/ShotBinder.App/ProjectDetailPage.xaml.cs; src/ShotBinder.App/App.xaml.cs; src/ShotBinder.Infrastructure/Storage/SessionRepository.cs; roadmap, changelog, architecture, testing guidance, and this checkpoint.
 
-**Automated verification:** Pending Windows PR workflow. Required gates are the packaged WinUI deployment probe, dependency restore, formatting verification, Release build, and complete Core/Infrastructure tests. The packaged probe does not verify interactive app launch.
+**Automated verification:** Windows PR run [#51806011467](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51806011467) passed the packaged WinUI deployment probe, dependency restore, formatting verification, Release build (0 warnings, 0 errors), and complete test suites: 91 Core + 123 Infrastructure = 214 passed, 0 failed, 0 skipped. The packaged probe does not verify interactive app launch.
 
 **Manual Windows acceptance required:** On the documented Windows 11 x64 test environment and a disposable project, open its detail page and confirm Create session is available only after successful project loading. Confirm dialog focus/editing and Cancel without a new row. Submit empty and whitespace-only names and confirm validation keeps the dialog open. Create a name containing punctuation and leading/trailing spaces; verify the exact value, Ready state, UTC start time, null end time, and next SortOrder. Confirm the empty state is replaced with the session list, multiple sessions appear in expected order, and sessions persist after closing/relaunching ShotBinder. Using disposable copies, test stale descriptor, mismatched Projects row, missing database, unsupported schema, and database write failure; verify no partial session row is added. Record Windows build, app commit, fixture, and result here and in the checkpoint.
 
