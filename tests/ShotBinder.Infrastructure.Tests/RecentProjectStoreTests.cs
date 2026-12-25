@@ -109,6 +109,40 @@ public sealed class RecentProjectStoreTests
     }
 
     [Fact]
+    public async Task OmitsAProjectWithAMalformedDescriptorWithoutRemovingItsCatalogEntry()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = CreateTemporaryDirectory();
+
+        try
+        {
+            var catalogPath = Path.Combine(temporaryDirectory, "recent-projects.json");
+            var projectRootPath = Path.Combine(temporaryDirectory, "Damaged project");
+            var project = await CreateProjectDescriptorAsync(
+                projectRootPath,
+                "Damaged project",
+                cancellationToken);
+            var store = new RecentProjectStore(catalogPath);
+            await store.RegisterAsync(project, cancellationToken);
+
+            var descriptorPath = Path.Combine(projectRootPath, ProjectDescriptorStore.DescriptorFileName);
+            var validDescriptor = await File.ReadAllTextAsync(descriptorPath, cancellationToken);
+            await File.WriteAllTextAsync(descriptorPath, "{ invalid json", cancellationToken);
+
+            Assert.Empty(await store.ListAsync(cancellationToken));
+
+            await File.WriteAllTextAsync(descriptorPath, validDescriptor, cancellationToken);
+
+            var listedProject = Assert.Single(await store.ListAsync(cancellationToken));
+            Assert.Equal(project.Id, listedProject.Id);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
+    [Fact]
     public async Task RejectsRegisteringAProjectThatDoesNotMatchItsDescriptor()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

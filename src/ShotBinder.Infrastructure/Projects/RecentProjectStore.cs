@@ -159,6 +159,10 @@ public sealed class RecentProjectStore
                     projects.Add(project);
                 }
             }
+            catch (InvalidDataException)
+            {
+                // A damaged or incomplete descriptor is not a valid project entry.
+            }
             catch (Exception exception) when (
                 exception is IOException
                     or UnauthorizedAccessException

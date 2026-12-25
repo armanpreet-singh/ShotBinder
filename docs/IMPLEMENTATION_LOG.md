@@ -703,7 +703,7 @@ This log records completed implementation chunks and verification evidence. It i
 - Replaced the Projects navigation placeholder with `ProjectsPage`, which displays available projects newest-first with their display name, creation time, and root path, plus loading, empty, refresh, and safe error states.
 - Project selection/opening, recent activity, and project/session operations remain outside this task; opening is P3-04.
 
-**Tests added:** Five Infrastructure tests cover catalog persistence across store instances, newest-first ordering and deduplication, stale/replaced root handling, descriptor identity validation, and malformed-catalog refusal without overwrite. Removed a duplicate using directive in the P3-02 test file to clear its compiler warning.
+**Tests added:** Six Infrastructure tests cover catalog persistence across store instances, newest-first ordering and deduplication, stale/replaced root handling, descriptor identity validation, malformed-catalog refusal without overwrite, and skipping a malformed project descriptor while retaining its catalog reference. Removed a duplicate using directive in the P3-02 test file to clear its compiler warning.
 
 **Verification:** Windows CI pending on the P3-03 branch head. Manual Projects page refresh, persistence-after-restart, unavailable-folder, replaced-project, and catalog-error checks remain required.
 

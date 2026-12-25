@@ -231,6 +231,7 @@ Record the Windows build, app commit, selected test-folder path (use a disposabl
 - A deleted or replaced project root is omitted when its current descriptor no longer matches the stored project ID; registering the replacement makes it visible.
 - A supplied Project object cannot be registered when its ID or metadata does not match the descriptor at its root.
 - A malformed catalog is rejected without being overwritten.
+- A project with a malformed descriptor is omitted without removing its catalog reference; restoring the descriptor makes it visible again.
 
 The catalog lives under the current user's Local Application Data directory in production, outside project folders. It does not search the filesystem. Unavailable project roots are omitted from the current results but their references remain stored so they can reappear when accessible again.
 
