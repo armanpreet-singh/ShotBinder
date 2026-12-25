@@ -45,26 +45,31 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var destination = sectionKey switch
+        if (string.Equals(sectionKey, "dashboard", StringComparison.Ordinal))
         {
-            "dashboard" => new NavigationDestination(
-                "Dashboard",
-                "Your local screenshot workspace. Recent projects and capture activity will appear here as those workflows are added."),
-            "projects" => new NavigationDestination(
-                "Projects",
-                "Create and organize local screenshot projects and their capture sessions. Project workflows are introduced in the storage tasks."),
-            "settings" => new NavigationDestination(
-                "Settings",
-                "Configure ShotBinder preferences. Settings controls will be introduced in a later task."),
-            _ => null
-        };
+            ContentFrame.Navigate(typeof(DashboardPage));
+        }
+        else
+        {
+            var destination = sectionKey switch
+            {
+                "projects" => new NavigationDestination(
+                    "Projects",
+                    "Create and organize local screenshot projects and their capture sessions. Project workflows are introduced in the storage tasks."),
+                "settings" => new NavigationDestination(
+                    "Settings",
+                    "Configure ShotBinder preferences. Settings controls will be introduced in a later task."),
+                _ => null
+            };
 
-        if (destination is null)
-        {
-            return;
+            if (destination is null)
+            {
+                return;
+            }
+
+            ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
         }
 
-        ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
         ContentFrame.BackStack.Clear();
         _activeSection = sectionKey;
         _logger.LogInformation("Primary navigation changed to {Section}.", sectionKey);
