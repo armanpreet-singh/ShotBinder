@@ -364,7 +364,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-01: add the Project model
 
-**Task status:** Implementation is on `feature/p2-01-project-model`, based on P1-10 merge commit `94e8832fecf1495110e68fc215698a59c22d149e`. Draft PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) is open. The initial workflow run #59 was cancelled when the test assertion fix moved the PR head; the replacement Windows run is queued on the corrected head. No P2-01 build/test result is claimed yet.
+**Task status:** Implementation merged in PR [#13](https://github.com/armanpreet-singh/ShotBinder/pull/13) at `f68965cee7f34ff1c4b53671ca56eda0ca167938`. PR-head Windows Actions run [#62](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51731178185) passed. Post-merge integration run [#63](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51733125613) passed formatting, Release build (0 warnings, 0 errors), and all 20 tests (14 Core + 6 Infrastructure, 0 failed, 0 skipped).
 
 **Model contract:**
 - Added `ShotBinder.Core.Projects.Project` as a platform-independent Core entity.
@@ -381,7 +381,31 @@ This log records completed implementation chunks and verification evidence. It i
 - Tests are added to the existing platform-neutral `ShotBinder.Core.Tests` project.
 
 **Verification:**
-- P2-01 task CI is pending. No local build or test run is claimed.
+- Windows Actions run #62 passed packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), Core tests (14 passed), Infrastructure tests (6 passed), and TRX summary (20 passed, 0 failed, 0 skipped). Post-merge run #63 also passed formatting, Release build (0 warnings, 0 errors), and all 20 tests (14 Core + 6 Infrastructure, 0 failed, 0 skipped). No local build or test run is claimed.
 - P1-10 baseline: PR #12 merged at `94e8832fecf1495110e68fc215698a59c22d149e`; PR-head run #57 and post-merge run #58 both passed. Each recorded 0 warnings, 0 errors and 8 passing tests (2 Core + 6 Infrastructure).
 
-**Next:** Complete the replacement P2-01 Windows CI run on the corrected PR head, inspect formatting/Release build/TRX results, and correct any issues before requesting merge.
+**Next:** No further P2-01 implementation work is planned. PR-head run #62 and post-merge integration run #63 both passed; no manual Windows acceptance is required for this Core-only entity task.
+
+
+## 2026-12-25 — P2-02: add the Session model
+
+**Task status:** Implementation is on `feature/p2-02-session-model`, based on P2-01 merge commit `f68965cee7f34ff1c4b53671ca56eda0ca167938`. Draft PR [#14](https://github.com/armanpreet-singh/ShotBinder/pull/14) is open; task-specific Windows CI is pending on the final checkpoint head.
+
+**Model contract:**
+- Added `ShotBinder.Core.Sessions.Session` as an immutable platform-independent Core entity.
+- Fields: `Id`, `ProjectId`, `Name`, `State`, `StartedUtc`, optional `EndedUtc`, and `SortOrder`, matching the planned Session fields in `docs/DATABASE_SCHEMA.md`.
+- Added `SessionState` values `Ready`, `Capturing`, `Paused`, and `Completed`. This enum is the state vocabulary only; transition rules and state-dependent behavior remain assigned to P3-08.
+- Reject empty session/project IDs, null/empty/whitespace names, undefined state values, start/end timestamps with non-zero UTC offsets, an end timestamp earlier than the start, and negative sort order.
+- Preserve the session name as supplied. No filename sanitization, filesystem access, persistence, repository, or Infrastructure dependency is introduced.
+
+**Tests added:**
+- Verify valid metadata, Project ownership, state, timestamps, and ordering.
+- Verify an open session with no end timestamp and preservation of the supplied name.
+- Verify rejection of empty identifiers, blank names, undefined states, non-UTC timestamps, invalid timestamp order, and negative sort order.
+- Tests are added to the platform-neutral `ShotBinder.Core.Tests` project.
+
+**Verification:**
+- P2-02 Windows CI and PR are pending. No local build or test run is claimed.
+- P2-01 baseline: PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head Windows run #62 passed formatting, Release build (0 warnings, 0 errors), 14 Core tests and 6 Infrastructure tests (20 passed, 0 failed, 0 skipped). Post-merge integration run #63 passed.
+
+**Next:** Open the P2-02 draft PR, run Windows CI, inspect formatting/Release build/TRX output, and correct any failures before requesting merge.

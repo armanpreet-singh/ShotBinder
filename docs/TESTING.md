@@ -40,6 +40,19 @@ P2-01 adds `ProjectTests` to the platform-neutral Core test project. The tests v
 
 The model tests do not touch the filesystem or database. Folder creation, filename sanitization, project descriptors, schema migration, and repositories are covered by their later roadmap tasks.
 
+## Session model unit tests (P2-02)
+
+P2-02 adds `SessionTests` to the platform-neutral Core test project. The tests verify:
+- Construction with all persisted session metadata, including parent Project ID and state.
+- An open session with no end timestamp.
+- Exact preservation of the supplied display name.
+- Rejection of empty session and parent-project IDs, and null/empty/whitespace names.
+- Rejection of undefined `SessionState` values.
+- Rejection of non-UTC start/end timestamps and end timestamps earlier than the start.
+- Rejection of negative sort order.
+
+These tests validate the immutable entity only. Allowed state transitions, capture eligibility, and state-dependent lifecycle behavior remain assigned to P3-08. The model tests do not access the filesystem or database.
+
 ## Infrastructure diagnostics logging tests (P1-09)
 
 P1-09 adds `tests/ShotBinder.Infrastructure.Tests`, a Windows-targeted xUnit.net v3 project that references Infrastructure. Its initial tests cover:

@@ -30,6 +30,19 @@ The Core `Project` entity represents the planned Project fields above:
 
 The model is immutable after construction. It does not sanitize names, create folders, validate filesystem existence, or read/write `project.json`; those concerns remain assigned to the later name-sanitization, folder-layout, descriptor, and repository tasks. No SQLite schema or migration is introduced by P2-01.
 
+## Session model (P2-02)
+
+The Core `Session` entity represents the planned Session fields above:
+- `Id`: non-empty `Guid`.
+- `ProjectId`: non-empty `Guid` identifying the owning project.
+- `Name`: non-whitespace display name, preserved exactly as supplied.
+- `State`: defined `SessionState` value: `Ready`, `Capturing`, `Paused`, or `Completed`.
+- `StartedUtc`: `DateTimeOffset` with a zero UTC offset.
+- `EndedUtc`: optional `DateTimeOffset` with a zero UTC offset; when supplied it cannot precede `StartedUtc`.
+- `SortOrder`: non-negative integer within the owning project.
+
+The entity is immutable after construction. The enum defines persisted state values only; transition rules and state-dependent lifecycle behavior are reserved for P3-08. The model does not access the Project instance, create folders, persist data, or implement transitions.
+
 ## Consistency rules
 
 - Capture sequence numbers are unique within a session.
