@@ -121,6 +121,7 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         RenameProjectButton.IsEnabled = false;
+        DeleteProjectButton.IsEnabled = false;
         try
         {
             var renamedProject = await _projectRenameService.RenameAsync(
@@ -142,6 +143,7 @@ public sealed partial class ProjectDetailPage : Page
         finally
         {
             RenameProjectButton.IsEnabled = true;
+            DeleteProjectButton.IsEnabled = true;
         }
     }
 
