@@ -4,8 +4,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 2 — Build project storage and the domain model (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p2-01-project-model`  
-**Completed:** 13 / 133  
+**Current task branch:** `feature/p2-02-session-model`  
+**Completed:** 14 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -33,8 +33,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 2 — Build project storage and the domain model
 
-- [ ] **P2-01** — Add the Project model — In progress on `feature/p2-01-project-model`. Added the immutable Core `Project` entity with Id, Name, CreatedUtc, RootPath, and SchemaVersion plus constructor invariants; Core tests cover valid metadata, preservation of name/path, and invalid values. CI pending.
-- [ ] **P2-02** — Add the Session model
+- [x] **P2-01** — Add the Project model — PR #13 merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`. PR-head Windows Actions run [#62](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51731178185) passed formatting, Release build (0 warnings, 0 errors), Core tests (14 passed), Infrastructure tests (6 passed), and TRX summary (20 passed, 0 failed, 0 skipped). Post-merge run #63 is in progress.
+- [ ] **P2-02** — Add the Session model — In progress on `feature/p2-02-session-model`. Added immutable `Session` metadata (Id, ProjectId, Name, State, StartedUtc, EndedUtc, SortOrder) and the `SessionState` vocabulary (Ready, Capturing, Paused, Completed). Constructor validates identifiers, name, enum value, UTC offsets, chronological timestamps, and non-negative sort order. State transitions remain assigned to P3-08; Core tests added. CI pending.
 - [ ] **P2-03** — Add the CaptureItem model
 - [ ] **P2-04** — Define the project folder layout
 - [ ] **P2-05** — Sanitize project and file names
@@ -197,4 +197,4 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - The exact minimum Windows 11 build will be recorded after API compatibility and test-machine validation, before release.
 - P0-05 selected packaged WinUI 3 MSIX deployment. The temporary prototype build passed in Actions run 51606792928. P1-02 added the packaged `ShotBinder.App` project; its x64 Release build passed in Actions run 51622075793.
 - Windows OCR is deferred from the V1 baseline to the P6-06 feasibility spike. Do not add OCR dependencies to capture, storage, or export foundations.
-- `ShotBinder.sln`, the packaged App, platform-independent Core, Windows-targeted Infrastructure, and both test projects are present. P1-09 PR #11 and P1-10 PR #12 are merged; P1-10 PR-head run #57 passed build and eight tests while post-merge run #58 is pending. Manual Windows acceptance for P1-07 through P1-10 remains open. P2-01 Project model is now in progress on `feature/p2-01-project-model`.
+- `ShotBinder.sln`, packaged App, platform-independent Core, Windows-targeted Infrastructure, and both test projects are present. P1-09 through P1-10 are merged with green automated CI; their manual Windows acceptance remains outstanding. P2-01 PR #13 is merged at `f68965cee7f34ff1c4b53671ca56eda0ca167938`; PR-head run #62 passed 20 tests and post-merge run #63 is running. P2-02 Session model is active on `feature/p2-02-session-model`.
