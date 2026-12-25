@@ -102,4 +102,4 @@ The entity is immutable after construction. It does not validate path roots or e
 - On project open, detect missing and orphaned files and offer repair/re-index rather than crashing.
 - Before ZIP export, close/checkpoint the database and include the data needed to preserve project structure.
 
-Implementation status: schema is planned; no database project or migrations exist yet. P2-04 separately defines the canonical project directory layout; P2-06 through P2-14 implement descriptor and storage behavior.
+Implementation status: P2-08 adds the initial six-table schema and transactional initializer in Infrastructure. Schema version tracking/migrations remain P2-09; project, session, and capture repositories remain P2-10 through P2-12. P2-04 separately defines the canonical project directory layout.
