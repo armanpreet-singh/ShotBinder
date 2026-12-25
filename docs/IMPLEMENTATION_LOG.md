@@ -592,17 +592,30 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-25 — P2-11: add the session repository
 
-**Task status:** In progress on `feature/p2-11-session-repository`, based on P2-10 merge commit `dc9f78e20891ad7c0bf48be3af01ef97cbe4c853`.
+**Status:** Complete. PR [#23](https://github.com/armanpreet-singh/ShotBinder/pull/23) merged at `0f1206a1b4efcbfb4bb7e7599c5cac478ae98ae7`.
 
-**Implementation:**
 - Added `ShotBinder.Infrastructure.Storage.SessionRepository` with parameterized create, lookup by ID, list by Project ID, update, and delete operations over the existing `Sessions` table.
-- Persisted Session and Project IDs as canonical Guid `N` strings; stored State using the defined `SessionState` names and timestamps as invariant ISO-8601 round-trip UTC text.
-- Project-scoped lists are ordered by `SortOrder`, then `StartedUtc`, then session ID to make equal-sort-order results deterministic.
-- The repository uses but does not own or dispose the caller's open SQLite connection. It does not create project files or initialize/version the schema. Foreign-key restrictions prevent deleting sessions with dependent captures.
-- Kept lifecycle transition behavior outside the repository; P3-08 owns the session state machine.
+- Stored Session and Project identifiers as canonical Guid `N` strings, SessionState using the defined enum names, and UTC timestamps as invariant ISO-8601 round-trip text. Lists are ordered by SortOrder, StartedUtc, then ID.
+- Preserved caller ownership of the open SQLite connection and retained the schema's foreign-key restriction against deleting sessions that still have captures.
+- Kept lifecycle transitions out of the repository; P3-08 owns the session state machine.
 
 **Tests added:** `SessionRepositoryTests` covers full metadata round-trip, nullable EndedUtc, duplicate-create protection, missing-project FK rejection, missing lookup, project-scoped deterministic listing, empty lists, updates, deletes, capture FK restrictions, invalid stored state, empty identifiers, and the open-connection precondition.
 
-**Verification:** P2-11 Windows CI is pending on this branch. P2-10 PR-head run #92 passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 122 tests (91 Core + 31 Infrastructure). Post-merge run #93 was still running at the last check.
+**Verification:** PR-head Windows Actions run [#95](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51764319522) and post-merge run [#96](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51765195100) both passed the toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 135 tests (91 Core + 44 Infrastructure, 0 failed, 0 skipped).
 
-**Next:** Verify restore, formatting, Release build, and all tests in Windows Actions before marking P2-11 complete.
+**Next:** P2-12 — add the capture repository.
+
+## 2026-12-25 — P2-12: add the capture repository
+
+**Status:** In progress on `feature/p2-12-capture-repository`.
+
+- Added `ShotBinder.Infrastructure.Storage.CaptureRepository` with parameterized create, lookup by capture ID, list by Session ID, update, and delete operations over the existing `Captures` table.
+- Stored Capture and Session identifiers as canonical Guid `N` strings; capture timestamps use invariant ISO-8601 round-trip UTC text; optional SourceAppName is persisted as SQL NULL when absent.
+- Lists are ordered by Sequence, CapturedUtc, and ID. The existing schema's `UNIQUE (SessionId, Sequence)` constraint enforces sequence uniqueness within a session.
+- Preserved the caller-owned open SQLite connection. The repository does not create files, initialize/version the schema, access image files, normalize paths, or calculate image metadata. Deletion respects DerivedAssets and Comparisons foreign-key restrictions.
+
+**Tests added:** `CaptureRepositoryTests` covers metadata round-trip, nullable source application name, duplicate identifiers, missing-session FK rejection, missing lookup, session-scoped sequence ordering, empty lists, per-session sequence uniqueness, update/delete behavior, DerivedAssets and Comparisons FK restrictions, invalid identifiers, invalid persisted timestamps, and the open-connection precondition.
+
+**Verification:** P2-12 Windows CI is pending on the current branch head. P2-11 PR-head run #95 and post-merge run #96 both passed a zero-warning/zero-error Release build and 135 tests (91 Core + 44 Infrastructure, 0 failed, 0 skipped).
+
+**Next:** Verify formatting, Release build, and all tests in Windows Actions before treating P2-12 as complete or merging.
