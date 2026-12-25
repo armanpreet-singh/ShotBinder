@@ -346,6 +346,23 @@ public sealed class SessionRepositoryTests
         return connection;
     }
 
+    private static async Task<object?> ExecuteScalarAsync(
+        SqliteConnection connection,
+        string commandText,
+        CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = commandText;
+
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private static async Task ExecuteNonQueryAsync(
         SqliteConnection connection,
         string commandText,
