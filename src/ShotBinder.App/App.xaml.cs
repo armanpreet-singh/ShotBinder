@@ -87,6 +87,21 @@ public partial class App : Application
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(sessions);
 
+        if (_clipboardCapturePipeline is not null
+            && _activeCaptureProject?.Id != project.Id)
+        {
+            if (_activeCaptureProject is { } previousProject
+                && _activeCaptureSession is { State: SessionState.Capturing } previousSession)
+            {
+                _ = await SessionLifecycle.TransitionAsync(
+                    previousProject,
+                    previousSession,
+                    SessionState.Paused);
+            }
+
+            await StopCurrentClipboardCapturePipelineAsync();
+        }
+
         var capturingSessions = sessions
             .Where(session => session.State == SessionState.Capturing)
             .ToArray();
@@ -105,21 +120,6 @@ public partial class App : Application
 
         if (_clipboardCapturePipeline is { } pipeline)
         {
-            if (_activeCaptureProject?.Id != project.Id)
-            {
-                if (_activeCaptureProject is { } previousProject
-                    && _activeCaptureSession is { State: SessionState.Capturing } previousSession)
-                {
-                    _ = await SessionLifecycle.TransitionAsync(
-                        previousProject,
-                        previousSession,
-                        SessionState.Paused);
-                }
-
-                await StopCurrentClipboardCapturePipelineAsync();
-                return;
-            }
-
             var activeSession = sessions.FirstOrDefault(session => session.Id == pipeline.SessionId);
             if (activeSession?.State != SessionState.Capturing)
             {
