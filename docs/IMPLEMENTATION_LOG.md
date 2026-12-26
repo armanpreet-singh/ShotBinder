@@ -1145,7 +1145,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-14: add manual image import
 
 **Branch:** feature/p4-14-manual-image-import  
-**Status:** Implementation in progress; Windows CI and interactive Windows acceptance pending.
+**Status:** Merged in PR [#51](https://github.com/armanpreet-singh/ShotBinder/pull/51) at `0cc6f5dca0060994f53c3ef07d1376fbccb830a4`.
 
 - Added CaptureImageSourceFormat to distinguish clipboard image representations from ImportedFile in the normalized capture pipeline.
 - Added ImageFileImporter, which accepts the StorageFile returned by the WinUI picker, reads it without modification, decodes through Windows Imaging Component, materializes BGRA pixels, and normalizes the first frame to PNG. It rejects empty/oversized input, images over 64 million pixels, invalid/unsupported files, and normalized output over 256 MiB. GIF uses its first frame.
@@ -1157,8 +1157,8 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs; src/ShotBinder.Infrastructure/Capture/StagedCaptureFile.cs; src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs; src/ShotBinder.App/ProjectDetailPage.xaml; src/ShotBinder.App/ProjectDetailPage.xaml.cs; tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs; tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs.
 
-**Verification:** Windows CI pending. No local Windows build or interactive file-picker test is claimed.
+**Verification:** PR-head Windows run [#51946683966](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51946683966) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 406 tests (127 Core + 279 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51947031839](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51947031839) is queued. No local Windows build or interactive file-picker test is claimed.
 
 **Manual acceptance:** Follow the P4-14 manual image import smoke test in docs/TESTING.md. Keep P4-14 unchecked until format support, source-file preservation, invalid/cancel behavior, session-state gating, and reopen consistency are recorded.
 
-**Next:** Run P4-14 Windows CI and complete interactive acceptance before marking the task done.
+**Next:** P4-15 — run the 20-screenshot proof of concept. Keep P4-14 unchecked until interactive image-picker acceptance is recorded.
