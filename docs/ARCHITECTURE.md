@@ -49,7 +49,7 @@ Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or 
 
 ## Global shortcut integration (P4-10)
 
-`GlobalHotkeyService` owns a single `GlobalHotkeyHost` for the lifetime of the main window. The host uses a hidden message-only HWND on the existing WinUI UI thread and the Win32 `RegisterHotKey` / `UnregisterHotKey` APIs with `MOD_NOREPEAT`. It forwards `WM_HOTKEY` notifications through a managed event; the App uses that event to activate the main window. The default gesture is Ctrl + Alt + S. The Settings page changes modifier/key combinations, and `HotkeySettingsStore` atomically saves the selection under `%LOCALAPPDATA%/ShotBinder/settings.json`. The Snipping Tool combination Win + Shift + S is rejected, and F12 is excluded. A registration conflict is reported to the user but does not prevent app startup.
+`GlobalHotkeyService` owns a single `GlobalHotkeyHost` for the lifetime of the main window. The host uses a hidden message-only HWND on the existing WinUI UI thread and the Win32 `RegisterHotKey` / `UnregisterHotKey` APIs with `MOD_NOREPEAT`. It forwards `WM_HOTKEY` notifications through a managed event; the App uses that event to activate the main window. The default gesture is Ctrl + Alt + S. The Settings page changes modifier/key combinations, and `HotkeySettingsStore` atomically saves the selection under `%LOCALAPPDATA%/ShotBinder/settings.json`. Windows-key combinations are unavailable in Settings because Windows reserves them; this includes Win + Shift + S for Snipping Tool. F12 is also excluded. A registration conflict is reported to the user but does not prevent app startup.
 
 ## Preservation and privacy
 

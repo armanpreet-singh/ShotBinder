@@ -120,9 +120,11 @@ The implementation uses the Windows SDK's C#/WinRT projections for `Windows.Grap
 - The host calls Win32 `RegisterHotKey` using the HWND and a stable message ID. It passes `MOD_NOREPEAT` to avoid repeated activation when the user holds the key combination.
 - `WM_HOTKEY` messages are dispatched to the host's managed event. Subscriber exceptions are contained at the native window-procedure boundary.
 - Register, unregister, and dispose operations must occur on the creating thread. Disposal unregisters the hotkey before destroying the HWND and unregistering its window class.
-- The default shortcut is **Ctrl + Alt + S**. Settings allows a user to choose Ctrl/Alt/Shift/Win modifier combinations and an A-Z, 0-9, or supported F-key.
-- A shortcut must include Ctrl or Alt. F12 is excluded. **Win + Shift + S is explicitly rejected** so the Windows Snipping Tool shortcut is not replaced. Other Windows or application reservations are reported as registration conflicts by the native API.
+- The default shortcut is **Ctrl + Alt + S**. Settings allows a user to choose Ctrl/Alt/Shift combinations (Ctrl or Alt is required) and an A-Z, 0-9, or supported F-key. Windows-key combinations are not offered because Windows reserves those combinations for the operating system.
+- A shortcut must include Ctrl or Alt. No Windows-key combinations are exposed in Settings; **Win + Shift + S remains assigned to Windows Snipping Tool**. F12 is excluded because it is reserved for debugging. Other combinations already registered by the OS or an application are reported as conflicts by the native API.
 - The shortcut brings the ShotBinder main window to the foreground. It does not start or pause a capture session and does not invoke undo.
 - The chosen preference is atomically saved outside project data at `%LOCALAPPDATA%/ShotBinder/settings.json`. It is not part of a project, export, or project backup.
 - If the saved shortcut is unavailable at startup, ShotBinder remains usable and Settings displays the registration problem. If a shortcut change fails to register or persist, the service attempts to restore the prior registered shortcut.
+
+See Microsoft's [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey), [UnregisterHotKey](https://learn.microsoft.com/en-us/windows/desktop/api/winuser/nf-winuser-unregisterhotkey), and [WM_HOTKEY](https://learn.microsoft.com/en-us/windows/desktop/inputdev/wm-hotkey) API references.
 
