@@ -104,10 +104,13 @@ public partial class App : Application
         }
 
         if (_clipboardCapturePipeline is { } pipeline
-            && _activeCaptureProject?.Id == project.Id
-            && sessions.All(session => session.Id != pipeline.SessionId))
+            && _activeCaptureProject?.Id == project.Id)
         {
-            await StopCurrentClipboardCapturePipelineAsync();
+            var activeSession = sessions.FirstOrDefault(session => session.Id == pipeline.SessionId);
+            if (activeSession?.State != SessionState.Capturing)
+            {
+                await StopCurrentClipboardCapturePipelineAsync();
+            }
         }
     }
 
@@ -362,30 +365,43 @@ public partial class App : Application
 
         if (!window.DispatcherQueue.TryEnqueue(() =>
             {
-                var notifications = _captureNotifications;
-                if (notifications is null)
+                if (_captureNotifications is { } notifications)
                 {
-                    return;
+                    try
+                    {
+                        notifications.ShowCaptureSaved(capture.Sequence);
+                        _logger?.LogInformation(
+                            "Capture notification submitted for committed sequence {CaptureSequence}.",
+                            capture.Sequence);
+                    }
+                    catch (Exception exception)
+                    {
+                        // The capture transaction has already committed. A notification failure
+                        // must never turn a successful capture into an apparent capture failure.
+                        _logger?.LogWarning(
+                            exception,
+                            "Capture sequence {CaptureSequence} was saved, but its notification could not be displayed.",
+                            capture.Sequence);
+                    }
                 }
 
-                try
+                if (CaptureCommittedForUi is { } handlers)
                 {
-                    notifications.ShowCaptureSaved(capture.Sequence);
-                    _logger?.LogInformation(
-                        "Capture notification submitted for committed sequence {CaptureSequence}.",
-                        capture.Sequence);
+                    foreach (Action<CaptureItem> handler in handlers.GetInvocationList())
+                    {
+                        try
+                        {
+                            handler(capture);
+                        }
+                        catch (Exception exception)
+                        {
+                            _logger?.LogWarning(
+                                exception,
+                                "A capture-count UI observer failed for sequence {CaptureSequence}.",
+                                capture.Sequence);
+                        }
+                    }
                 }
-                catch (Exception exception)
-                {
-                    // The capture transaction has already committed. A notification failure
-                    // must never turn a successful capture into an apparent capture failure.
-                    _logger?.LogWarning(
-                        exception,
-                        "Capture sequence {CaptureSequence} was saved, but its notification could not be displayed.",
-                        capture.Sequence);
-                }
-
-                CaptureCommittedForUi?.Invoke(capture);
             }))
         {
             _logger?.LogWarning(
