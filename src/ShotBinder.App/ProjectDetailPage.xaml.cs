@@ -262,7 +262,7 @@ public sealed partial class ProjectDetailPage : Page
                 "The latest capture could not be undone ({ExceptionType}).",
                 exception.GetType().FullName);
             StatusTextBlock.Text =
-                "ShotBinder could not undo the latest capture. Its original image and project metadata were left intact when the operation could be rolled back.";
+                "ShotBinder could not undo the latest capture. Reopen the project and verify its newest capture before trying again.";
             StatusTextBlock.Visibility = Visibility.Visible;
         }
         finally
