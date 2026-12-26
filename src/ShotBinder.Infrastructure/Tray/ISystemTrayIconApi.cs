@@ -138,7 +138,7 @@ public sealed class Win32SystemTrayIconApi : ISystemTrayIconApi
     public bool SetIconVersion(nint notificationWindow, Guid iconId)
     {
         var data = CreateNotifyIconData(notificationWindow, iconId);
-        data.Version = NotifyIconVersion4;
+        data.Version.Version = NotifyIconVersion4;
         return NativeMethods.ShellNotifyIconW(NimSetVersion, ref data);
     }
 
