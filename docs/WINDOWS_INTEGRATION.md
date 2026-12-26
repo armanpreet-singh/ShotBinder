@@ -185,3 +185,8 @@ See Microsoft's [Windows notifications overview](https://learn.microsoft.com/en-
 - The UI loads per-session capture counts from SQLite on project open, then increments them after each committed capture. Manual imports and clipboard captures use the same post-commit count/notification event.
 - Automated proof: `ClipboardCapturePipelineTests.ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords` sends 20 synthetic `WM_CLIPBOARDUPDATE` messages to the real hidden Win32 listener window while an injected clipboard API supplies deterministic PNG data. It verifies 20 original files, 20 sequential metadata rows, and SHA-256 hashes. This is not manual Snipping Tool acceptance.
 
+
+
+## Capture sequence and undo serialization (P4-15)
+
+The App uses one `CaptureCommitService` instance for clipboard captures and manual image imports. Its asynchronous operation gate serializes file verification and SQLite sequence allocation for these in-process calls. The App creates its `CaptureUndoService` through `CaptureCommitService.CreateUndoService()`, so latest-capture removal shares the same gate. This prevents a manual import, clipboard commit, and Undo operation from racing the session-scoped next-sequence calculation or deleting a capture while its commit is in progress. The database's unique `(SessionId, Sequence)` constraint remains the final integrity boundary.
