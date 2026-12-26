@@ -212,7 +212,7 @@
 
 - Current branch: `feature/p4-13-pause-undo-behavior`; pull request and Windows CI verification are pending.
 - The existing Pause/Resume lifecycle from P3-09 and `ClipboardSessionGate` from P4-04 provide the pause behavior: Paused unregisters clipboard intake; Resume re-registers it.
-- The new `CaptureUndoService` removes only the newest capture while a session is Capturing or Paused. It validates project/session snapshots and canonical paths, moves original and optional thumbnail files to `.shotbinder/staging/undo/<capture-id-N>/`, deletes metadata transactionally, and removes staging only after commit.
+- The new `CaptureUndoService` removes only the newest capture while a session is Capturing or Paused. It validates project/session snapshots and canonical paths, moves original and optional thumbnail files to `.shotbinder/staging/undo/<undo-operation-id-N>/`, deletes metadata transactionally, and removes staging only after commit.
 - A failed delete/commit restores moved files. SQLite `ON DELETE RESTRICT` references from derived assets/comparisons prevent deletion without leaving a missing original file.
 - The session card shows a confirmed Undo latest capture action only in Capturing/Paused. Six Infrastructure tests cover newest-only behavior, paused undo, empty sessions, invalid session states, stale snapshots, and foreign-key rollback/file restoration.
 - Hosted Windows CI and interactive Windows acceptance remain pending.
