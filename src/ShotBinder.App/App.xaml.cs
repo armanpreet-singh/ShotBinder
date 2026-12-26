@@ -115,6 +115,26 @@ public partial class App : Application
 
         if (capturingSessions.Length > 1)
         {
+            if (_clipboardCapturePipeline is { } existingPipeline
+                && _activeCaptureSession is { } activeSession
+                && capturingSessions.Any(session => session.Id == existingPipeline.SessionId))
+            {
+                try
+                {
+                    var pausedSession = await SessionLifecycle.TransitionAsync(
+                        project,
+                        activeSession,
+                        SessionState.Paused);
+                    _logger?.LogWarning(
+                        "A legacy multiple-Capturing state was detected. The previously active session was paused. SessionId={SessionId}",
+                        pausedSession.Id);
+                }
+                finally
+                {
+                    await StopCurrentClipboardCapturePipelineAsync();
+                }
+            }
+
             throw new InvalidOperationException(
                 "This project has more than one Capturing session. Pause all but one session before enabling clipboard capture.");
         }
