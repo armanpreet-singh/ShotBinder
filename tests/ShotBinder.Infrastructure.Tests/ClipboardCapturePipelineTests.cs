@@ -21,6 +21,7 @@ public sealed class ClipboardCapturePipelineTests
         var cancellationToken = CancellationToken.None;
         var workspace = CreateWorkspaceAsync(cancellationToken).GetAwaiter().GetResult();
         ClipboardCapturePipeline? pipeline = null;
+        FakeClipboardDataApi? clipboardApi = null;
 
         try
         {
@@ -37,7 +38,7 @@ public sealed class ClipboardCapturePipelineTests
                 cancellationToken).GetAwaiter().GetResult();
             var pngBytes = image.PngData.ToArray();
 
-            using var clipboardApi = new FakeClipboardDataApi(pngBytes);
+            clipboardApi = new FakeClipboardDataApi(pngBytes);
             var listenerHost = new ClipboardListenerHost();
             pipeline = new ClipboardCapturePipeline(
                 workspace.Project,
@@ -99,6 +100,7 @@ public sealed class ClipboardCapturePipelineTests
                 pipeline.DisposeAsync().AsTask().GetAwaiter().GetResult();
             }
 
+            clipboardApi?.Dispose();
             DeleteTemporaryDirectory(workspace.WorkspacePath);
         }
     }
