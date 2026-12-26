@@ -1168,7 +1168,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-15: compose clipboard capture and 20-update proof
 
 **Branch:** `feature/p4-15-20-screenshot-proof`  
-**Status:** Implementation in progress; Windows CI and interactive 20-real-screenshot acceptance pending.
+**Status:** Merged in PR [#52](https://github.com/armanpreet-singh/ShotBinder/pull/52) at `372c0e687f6e1c5aba5f83e792fdef72f929dd1c`.
 
 - Added `ClipboardCaptureProcessor` to turn an independent copied clipboard payload into a validated PNG, atomically staged original, and SQLite capture record using `CaptureMethod=Clipboard`.
 - Added `ClipboardCapturePipeline`. It owns the native listener and session gate on the creating UI thread, copies image bytes in the clipboard callback and closes the clipboard before any conversion or storage, then queues copied payloads in a bounded channel with capacity two. A single worker processes conversion, file staging, and SQLite commit sequentially. Queue-full and capture-failure events are isolated and reported to the App.
@@ -1181,8 +1181,8 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `src/ShotBinder.Infrastructure/Projects/ProjectOpeningService.cs`; `src/ShotBinder.Infrastructure/Projects/SessionLifecycleService.cs`; `src/ShotBinder.Infrastructure/Storage/SessionRepository.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectOpeningServiceTests.cs`; `tests/ShotBinder.Infrastructure.Tests/SessionLifecycleServiceTests.cs`.
 
-**Verification:** Windows CI pending. No local Windows build or actual Snipping Tool acceptance is claimed.
+**Verification:** PR-head Windows run [#51950658782](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51950658782) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51951038914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51951038914) is running. No local Windows build or actual Snipping Tool acceptance is claimed.
 
 **Manual acceptance:** Follow the P4-15 twenty-screenshot clipboard proof in `docs/TESTING.md`. Keep P4-15 unchecked until 20 real screenshots, original files, metadata counts/hashes, notifications, Pause/Resume/Complete, tray hide, explicit Exit, and restart consistency are recorded.
 
-**Next:** Run P4-15 Windows CI, resolve build/test issues, and complete interactive acceptance.
+**Next:** Complete the interactive Windows 20-screenshot acceptance. Keep P4-15 unchecked until the real Snipping Tool run, notification, Pause/Resume/Complete, tray, Exit, and restart checks are recorded.
