@@ -842,15 +842,15 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Status:** Merged in PR [#35](https://github.com/armanpreet-singh/ShotBinder/pull/35) at `2e3ed458cdbdeb848f36a019af9140f55b53bdef`.
 
-- Added the platform-independent Core \`SessionStateMachine\`. Its \`CanTransition\` method exposes the allowed transition graph, and \`Transition\` applies a validated transition to the immutable Session model by returning a new Session instance.
+- Added the platform-independent Core `SessionStateMachine`. Its `CanTransition` method exposes the allowed transition graph, and `Transition` applies a validated transition to the immutable Session model by returning a new Session instance.
 - Allowed edges are Ready → Capturing, Ready → Completed, Capturing → Paused, Capturing → Completed, Paused → Capturing, and Paused → Completed. Completed is terminal. Self-transitions, skipped transitions, undefined target values, and attempts to leave Completed are rejected.
 - Completing a session requires a caller-supplied UTC timestamp. The machine rejects non-UTC timestamps and timestamps earlier than StartedUtc. Non-completion transitions reject a completion timestamp. Active sessions with an existing EndedUtc are rejected as inconsistent.
 - A transition preserves Session ID, Project ID, Name, StartedUtc, and SortOrder. The original Session object remains unchanged. Only the Completed result receives EndedUtc.
 - The state machine does not read the system clock, access Infrastructure, persist metadata, subscribe to clipboard events, or depend on WinUI. P3-09 will connect user controls to the Core transition rules and persistence.
 
-**Files added:** \`src/ShotBinder.Core/Sessions/SessionStateMachine.cs\`; \`tests/ShotBinder.Core.Tests/SessionStateMachineTests.cs\`.
+**Files added:** `src/ShotBinder.Core/Sessions/SessionStateMachine.cs`; `tests/ShotBinder.Core.Tests/SessionStateMachineTests.cs`.
 
-**Files modified:** \`src/ShotBinder.Core/Sessions/Session.cs\` XML documentation; \`src/ShotBinder.Core/Sessions/SessionState.cs\` XML documentation; roadmap, changelog, implementation log, checkpoint, architecture, database schema, and testing guidance.
+**Files modified:** `src/ShotBinder.Core/Sessions/Session.cs` XML documentation; `src/ShotBinder.Core/Sessions/SessionState.cs` XML documentation; roadmap, changelog, implementation log, checkpoint, architecture, database schema, and testing guidance.
 
 **Automated verification:** Final-head Windows run [#51807587628](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807587628) and post-merge run [#51807954880](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51807954880) passed 250 tests (127 Core + 123 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
 
@@ -962,15 +962,15 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-26 — P4-05: detect supported clipboard image formats
 
-**Branch:** \`feature/p4-05-detect-clipboard-image-formats\`  
-**Status:** Merged in PR [#42](https://github.com/armanpreet-singh/ShotBinder/pull/42) at \`d710f796d4288510b61fe7d52cc9559dfad1647e\`.
+**Branch:** `feature/p4-05-detect-clipboard-image-formats`  
+**Status:** Merged in PR [#42](https://github.com/armanpreet-singh/ShotBinder/pull/42) at `d710f796d4288510b61fe7d52cc9559dfad1647e`.
 
-- Added \`ClipboardImageFormatDetector\` and a testable clipboard-format API boundary. The detector reports registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order, including native format IDs.
-- Registered PNG is optional. If \`RegisterClipboardFormatW("PNG")\` returns zero, standard bitmap format detection continues.
-- Each detection call rechecks availability through \`IsClipboardFormatAvailable\`; detection does not open the clipboard or retrieve, lock, copy, or decode image data.
+- Added `ClipboardImageFormatDetector` and a testable clipboard-format API boundary. The detector reports registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order, including native format IDs.
+- Registered PNG is optional. If `RegisterClipboardFormatW("PNG")` returns zero, standard bitmap format detection continues.
+- Each detection call rechecks availability through `IsClipboardFormatAvailable`; detection does not open the clipboard or retrieve, lock, copy, or decode image data.
 - Seven Windows Infrastructure tests use a fake format API and verify preference ordering, filtering, no-match behavior, PNG-registration fallback, repeated detection, zero-ID handling, and null argument validation. No real clipboard contents are accessed.
 
-**Files added:** \`src/ShotBinder.Infrastructure/Capture/ClipboardImageFormatDetector.cs\`; \`tests/ShotBinder.Infrastructure.Tests/ClipboardImageFormatDetectorTests.cs\`.
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardImageFormatDetector.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImageFormatDetectorTests.cs`.
 
 **Verification:** PR-head Windows run [#51924768366](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51924768366) and post-merge integration run [#51925272739](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51925272739) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 297 tests (127 Core + 170 Infrastructure, 0 failed, 0 skipped). No real clipboard contents were read or changed.
 
@@ -979,18 +979,37 @@ This log records completed implementation chunks and verification evidence. It i
 
 ## 2026-12-26 — P4-06: copy clipboard data quickly
 
-**Branch:** \`feature/p4-06-copy-clipboard-data-quickly\`  
+**Branch:** `feature/p4-06-copy-clipboard-data-quickly`  
+**Status:** Merged in PR [#43](https://github.com/armanpreet-singh/ShotBinder/pull/43) at `55e6923bedaebf6e03fbd803e1ec2d3eba6bd19b`.
+
+- Added `IClipboardDataApi`, `Win32ClipboardDataApi`, `ClipboardDataCopier`, and the process-owned `ClipboardImageData` result.
+- The copier opens the clipboard with the listener window handle, retries a busy clipboard up to three times with short delays, and checks the preferred supported formats only after opening the clipboard.
+- PNG, CF_DIBV5, and CF_DIB HGLOBAL data is copied into a new managed byte array while locked, then unlocked. The clipboard is closed in a `finally` block before the result is returned. Clipboard-owned handles are never freed or retained.
+- CF_BITMAP is converted to a top-down 32-bit BI_RGB DIB with `GetDIBits` while the clipboard remains open. The HBITMAP remains clipboard-owned.
+- A 256 MiB maximum payload size protects the copy boundary from unbounded allocations. No image decoding, normalization to PNG, hashing, or disk I/O is introduced.
+- Thirteen Windows Infrastructure tests use a fake API and verify preferred-format copying, fallback after failed retrieval/zero-sized or un-lockable global memory, empty formats, failed bitmap conversion, clipboard contention, unconditional close, native close failure, the size cap, CF_BITMAP handling, thread affinity, and null argument validation. No real clipboard is opened or changed by the tests.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/IClipboardDataApi.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardImageData.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardDataCopier.cs`; `src/ShotBinder.Infrastructure/Capture/Win32ClipboardDataApi.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardDataCopierTests.cs`.
+
+**Verification:** PR-head Windows run [#51926084559](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51926084559) and post-merge integration run [#51926976013](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51926976013) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 310 tests (127 Core + 183 Infrastructure, 0 failed, 0 skipped). No real clipboard contents were read or changed.
+
+**Next:** P4-07 — convert clipboard image data to a lossless capture file.
+
+
+## 2026-12-26 — P4-07: convert clipboard image to a lossless PNG capture
+
+**Branch:** `feature/p4-07-convert-clipboard-image-to-png`  
 **Status:** Implementation committed; pull request and Windows CI validation pending.
 
-- Added \`IClipboardDataApi\`, \`Win32ClipboardDataApi\`, \`ClipboardDataCopier\`, and the process-owned \`ClipboardImageData\` result.
-- The copier opens the clipboard with the listener window handle, retries a busy clipboard up to three times with short delays, and checks the preferred supported formats only after opening the clipboard.
-- PNG, CF_DIBV5, and CF_DIB HGLOBAL data is copied into a new managed byte array while locked, then unlocked. The clipboard is closed in a \`finally\` block before the result is returned. Clipboard-owned handles are never freed or retained.
-- CF_BITMAP is converted to a top-down 32-bit BI_RGB DIB with \`GetDIBits\` while the clipboard remains open. The HBITMAP remains clipboard-owned.
-- A 256 MiB maximum payload size protects the copy boundary from unbounded allocations. No image decoding, normalization to PNG, hashing, or disk I/O is introduced.
-- Thirteen Windows Infrastructure tests use a fake API and verify preferred-format copying, fallback after failed retrieval/zero-sized or un-lockable global memory, empty formats, and the no-result case for failed bitmap conversion, clipboard contention, unconditional close, native close failure, the size cap, CF_BITMAP handling, thread affinity, and null argument validation. No real clipboard is opened or changed by the tests.
+- Added `ClipboardImagePngConverter` and `LosslessCaptureImage`. The result contains the complete PNG file payload, source clipboard format, validated pixel dimensions, byte size, MIME type, and canonical extension.
+- PNG clipboard data is decoded to validate the container and dimensions, then preserved byte-for-byte so its original lossless payload, metadata, and color profile are retained.
+- DIB, DIBV5, and the DIB representation returned for CF_BITMAP are validated and wrapped with a BMP file header. The Windows Graphics Imaging decoder creates a BGRA8 straight-alpha software bitmap; the built-in PNG encoder writes a lossless PNG.
+- Supported DIB headers are BITMAPINFOHEADER, BITMAPV2INFOHEADER, BITMAPV3INFOHEADER, BITMAPV4HEADER, and BITMAPV5HEADER. Validation checks header fields, dimensions, planes, bit depth, compression, color table bounds, optional V5 profile bounds, and uncompressed pixel-array length.
+- The converter rejects images exceeding 64 million decoded pixels or 256 MiB of input/output data. It does not create files, write to staging, hash image content, or update capture metadata; P4-08 owns staging and verification.
+- Nine Windows Infrastructure tests use a fake clipboard API to supply controlled image bytes and exercise the actual Windows image codec. They cover PNG byte preservation, DIB and DIBV5 conversion, CF_BITMAP conversion, truncated/unsupported DIB headers, excessive pixel dimensions, malformed PNG data, and cancellation.
 
-**Files added:** \`src/ShotBinder.Infrastructure/Capture/IClipboardDataApi.cs\`; \`src/ShotBinder.Infrastructure/Capture/ClipboardImageData.cs\`; \`src/ShotBinder.Infrastructure/Capture/ClipboardDataCopier.cs\`; \`src/ShotBinder.Infrastructure/Capture/Win32ClipboardDataApi.cs\`; \`tests/ShotBinder.Infrastructure.Tests/ClipboardDataCopierTests.cs\`.
+**Files added:** `src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
 
 **Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
 
-**Next:** P4-07 — convert clipboard image data to a lossless capture file.
+**Next:** P4-08 — add capture staging and verification.
