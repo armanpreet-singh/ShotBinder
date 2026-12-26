@@ -480,7 +480,7 @@ public sealed class CaptureCommitServiceTests
             var sourceBytes = await File.ReadAllBytesAsync(sourceFilePath, cancellationToken);
 
             var image = await new ImageFileImporter().ImportAsync(
-                sourceFilePath,
+                await Windows.Storage.StorageFile.GetFileFromPathAsync(sourceFilePath),
                 cancellationToken);
             Assert.Equal(CaptureImageSourceFormat.ImportedFile, image.SourceFormat);
 
@@ -499,7 +499,8 @@ public sealed class CaptureCommitServiceTests
                 cancellationToken: cancellationToken);
 
             Assert.Equal("ManualImport", committed.CaptureMethod);
-            Assert.Equal(image.Hash, committed.Hash);
+            var expectedHash = $"sha256:{Convert.ToHexString(SHA256.HashData(image.PngData.Span)).ToLowerInvariant()}";
+            Assert.Equal(expectedHash, committed.Hash);
             Assert.Equal(sourceBytes, await File.ReadAllBytesAsync(sourceFilePath, cancellationToken));
             var stored = await LoadCaptureAsync(workspace, committed.Id, cancellationToken);
             AssertCaptureEqual(committed, stored);
