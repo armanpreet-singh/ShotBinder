@@ -121,6 +121,21 @@ public sealed class SessionLifecycleService
             currentSession,
             "The session changed after it was displayed. Reopen the project before trying again.");
 
+        if (nextState == SessionState.Capturing)
+        {
+            var projectSessions = await repository.ListByProjectIdAsync(
+                    descriptorProject.Id,
+                    transaction,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (projectSessions.Any(session =>
+                session.Id != currentSession.Id && session.State == SessionState.Capturing))
+            {
+                throw new InvalidOperationException(
+                    "Only one session per project can capture clipboard screenshots at a time. Pause or complete the other capturing session first.");
+            }
+        }
+
         var completedUtc = nextState == SessionState.Completed
             ? DateTimeOffset.UtcNow
             : (DateTimeOffset?)null;
