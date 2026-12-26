@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p4-05-detect-clipboard-image-formats`
+**Current task branch:** `feature/p4-06-copy-clipboard-data-quickly`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-05 — Detect supported clipboard image formats (implementation committed; pull request and Windows CI pending).
-- **Last completed feature task:** P4-04 — Gate clipboard intake by session state, merged in PR #41 at `14bb90ea47ef2cdddfa2ebdb5461450f815db076`; PR-head and post-merge Windows CI both passed 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
-- **Next feature task after P4-05 verification:** P4-06 — Copy clipboard data quickly.
+- **Current task:** P4-06 — Copy clipboard data quickly (implementation committed; pull request and Windows CI pending).
+- **Last completed feature task:** P4-05 — Detect supported clipboard image formats, merged in PR #42 at `d710f796d4288510b61fe7d52cc9559dfad1647e`; PR-head run #51924768366 and post-merge run #51925272739 both passed 297 tests (127 Core + 170 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
+- **Next feature task after P4-06:** P4-07 — Convert clipboard image data to a lossless capture file.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -26,7 +26,7 @@
 - **PR #36:** Merged P3-09 at `d46d984c7566f251b165202fc2dddec631c50296`. Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors; post-merge run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed.
 - **PR #37:** Merged P3-10 at `752a8785385525d4fd3ad1208acbbb2276154f8f`. PR-head run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) and post-merge integration run [#51811588964](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51811588964) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Manual Windows UI acceptance for the placeholders remains outstanding.
 - **PR #38:** P4-01 merged at `ac3e8baf6fb3fcfff9eabfdae68b06b1eabbed69`. Final PR-head Windows run [#51814283844](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814283844) and post-merge integration run [#51814684585](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814684585) passed 267 tests (127 Core + 140 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
-- **Roadmap progress:** 32 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is domain-only and its automated tests passed. P3-10's PR-head and post-merge Windows CI passed, but manual UI acceptance remains outstanding. P4-01, P4-02, and P4-03 are complete after their PR-head and post-merge Windows CI passed.
+- **Roadmap progress:** 33 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is domain-only and its automated tests passed. P3-10's PR-head and post-merge Windows CI passed, but manual UI acceptance remains outstanding. P4-01, P4-02, and P4-03 are complete after their PR-head and post-merge Windows CI passed.
 - **Manual acceptance backlog:** P1-07 main-window sizing/resize/close/relaunch; P1-08 navigation destinations/keyboard/resize; P1-09 Windows log-file inspection; P1-10 exception-boundary smoke checks; P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder-picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error/no-database-mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases; P3-09 Start/Pause/Resume/Complete control state, persisted transitions, terminal behavior, restart/reopen, and error paths; P3-10 capture placeholder visibility/wording across all session states, relaunch, empty state, themes, keyboard, and minimum-window layout. P3-08 is a Core-only task validated through automated transition tests; P4-01 native host creation/hidden HWND/message dispatch/owner-thread disposal are exercised by its Windows Infrastructure tests.
 - **Outstanding product issues:** Startup crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03.
 
@@ -140,14 +140,23 @@
 - `ClipboardSessionGate` binds one `ClipboardListenerHost` to one persisted session identity. Only `Capturing` registers the listener and forwards updates. `Ready`, `Paused`, and `Completed` unregister and suppress updates.
 - Session updates preserve identity and immutable metadata and must satisfy `SessionStateMachine` transition rules. Pause/completion closes the managed gate before native unregistration.
 - Windows Infrastructure tests use synthetic `WM_CLIPBOARDUPDATE` messages and cover initial inactive/active states, pause/resume, completion, invalid transitions, identity, thread affinity, and disposal. No real clipboard data is read or modified.
-- App/UI composition and clipboard format/data handling remain later Phase 4 work.
+- App/UI composition and end-to-end capture pipeline wiring remain later Phase 4 work.
 
 ### P4-05 — Detect supported clipboard image formats
 
-- Implemented on `feature/p4-05-detect-clipboard-image-formats`; PR and Windows CI validation are pending.
-- `ClipboardImageFormatDetector` checks registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order through `IsClipboardFormatAvailable` and returns native format IDs for the copy step.
-- PNG registration failure disables only that candidate; standard bitmap formats remain eligible. Each detection call rechecks availability.
-- Infrastructure tests use a fake clipboard API, not the real clipboard. Detection does not open the clipboard, retrieve handles, or copy image data.
+- Merged in PR [#42](https://github.com/armanpreet-singh/ShotBinder/pull/42) at \`d710f796d4288510b61fe7d52cc9559dfad1647e\`.
+- \`ClipboardImageFormatDetector\` checks registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order through \`IsClipboardFormatAvailable\` and returns native format IDs.
+- Seven fake-API Windows Infrastructure tests verify ordering, filtering, no-match behavior, PNG-registration fallback, rechecking, zero-ID handling, and null validation.
+- PR-head Windows run [#51924768366](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51924768366) and post-merge integration run [#51925272739](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51925272739) both passed 297 tests (127 Core + 170 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors.
+
+### P4-06 — Copy clipboard data quickly
+
+- Current implementation branch: \`feature/p4-06-copy-clipboard-data-quickly\`; Windows CI pending.
+- \`ClipboardDataCopier\` detects preferred formats only after opening the clipboard, retries open contention three times, copies HGLOBAL bytes into process-owned memory, and closes/unlocks clipboard resources before returning.
+- CF_BITMAP is copied as a top-down 32-bit BI_RGB DIB using \`GetDIBits\`. Clipboard-owned handles are never freed. Payloads are limited to 256 MiB.
+- Twelve fake-API Infrastructure tests cover selected-format copying, fallback, no image, clipboard busy, lock/unlock/close behavior, bitmap conversion, safety limits, and thread affinity.
+- P4-07 owns image decoding/normalization and lossless file output; P4-06 performs no image decoding or disk I/O.
+
 
 ## Important implementation decisions for resuming
 

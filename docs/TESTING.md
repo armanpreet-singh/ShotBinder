@@ -492,7 +492,7 @@ Windows Infrastructure tests for `ClipboardSessionGate` verify:
 - A host that was already registered is disabled when a gate is created for an inactive session.
 - Updating and disposing the gate are restricted to the listener-owning thread. Disposal unregisters the host, detaches subscribers, and is idempotent.
 
-These tests deliver synthetic window messages to the test HWND; they do not open, read, replace, or modify the real clipboard. The gate consumes persisted `Session` snapshots and controls registration/notification forwarding only. It does not inspect clipboard formats or copy image bytes; those remain P4-05/P4-06. The App does not yet compose the gate into its UI lifecycle. The caller must update the gate only with the session snapshot returned after a successful `SessionLifecycleService` transition.
+These tests deliver synthetic window messages to the test HWND; they do not open, read, replace, or modify the real clipboard. The gate consumes persisted `Session` snapshots and controls registration/notification forwarding only. It does not inspect clipboard formats or copy image bytes; P4-05 and P4-06 provide those separate Infrastructure boundaries. The App does not yet compose the gate into its UI lifecycle. The caller must update the gate only with the session snapshot returned after a successful `SessionLifecycleService` transition.
 
 
 ## Clipboard image format detection tests (P4-05)
@@ -506,3 +506,17 @@ Windows Infrastructure tests for `ClipboardImageFormatDetector` use a fake `ICli
 - The detector rejects a null API adapter and does not query a zero format ID.
 
 The production adapter uses `RegisterClipboardFormatW("PNG")` and `IsClipboardFormatAvailable`. It does not call `OpenClipboard`, `GetClipboardData`, `GlobalLock`, or copy/decode image bytes. The registered PNG format is preferred, followed by CF_DIBV5, CF_DIB, and CF_BITMAP. P4-06 owns retrieval and prompt copying of the selected format.
+
+
+## Clipboard image data copy tests (P4-06)
+
+Windows Infrastructure tests for \`ClipboardDataCopier\` use a fake \`IClipboardDataApi\`; they do not open, read, replace, or modify the real clipboard. They verify:
+
+- The copier detects the currently available formats after opening the clipboard and copies the highest-priority retrievable representation.
+- A failed preferred handle, zero-sized or oversized global memory block, failed global lock, or unsuccessful CF_BITMAP conversion falls through to the next available representation.
+- HGLOBAL memory is copied into process-owned bytes and unlocked. The clipboard is closed on success, no-image results, and exceptions. Clipboard-owned handles are never freed.
+- Clipboard-open contention is retried a bounded three times; failure to open returns no result without calling CloseClipboard.
+- CF_BITMAP uses the dedicated bitmap-to-DIB adapter path rather than GlobalLock. The returned data is a top-down, 32-bit BI_RGB DIB.
+- The 256 MiB maximum payload size is enforced before allocating or copying global memory. Calls from a thread other than the copier's creating thread are rejected.
+
+The production adapter uses OpenClipboard, GetClipboardData, GlobalSize, GlobalLock, GlobalUnlock, and CloseClipboard for HGLOBAL formats. CF_BITMAP is copied to a DIB with GetObjectW/GetDIBits while the clipboard remains open. P4-07 owns image decoding, lossless PNG normalization, and file output. No app/UI capture-flow composition is introduced by P4-06.

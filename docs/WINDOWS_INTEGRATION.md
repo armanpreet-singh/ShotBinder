@@ -75,3 +75,14 @@ The current supported representations are:
 The detector registers the named `PNG` format once per detector instance and checks availability for each notification. A zero PNG registration ID disables only the PNG candidate; the standard bitmap formats are still checked. Results are returned in preference order and include the native format ID required by the later copy step.
 
 The detector uses `IsClipboardFormatAvailable` and does not open the clipboard or retrieve data. Windows may synthesize some standard bitmap representations from another available bitmap format; detection reports the formats Windows says are available, not necessarily only the formats explicitly placed by the originating application. See the Microsoft references for [IsClipboardFormatAvailable](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-isclipboardformatavailable), [standard clipboard formats](https://learn.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats), and [clipboard format conversions](https://learn.microsoft.com/en-us/windows/desktop/dataxchg/clipboard-formats).
+
+## Clipboard image data copying (P4-06)
+
+- \`ClipboardDataCopier\` is created and called on the clipboard listener's owning thread. It receives the listener's HWND as the \`OpenClipboard\` owner window.
+- Clipboard open contention is retried up to three times with a short delay. If all attempts fail, the copier returns no image and does not call \`CloseClipboard\`.
+- Once open, the copier rechecks available formats and attempts registered PNG, CF_DIBV5, CF_DIB, then CF_BITMAP. A null handle or unusable representation falls through to the next candidate.
+- PNG, CF_DIBV5, and CF_DIB use clipboard-owned HGLOBAL handles. The copier checks \`GlobalSize\`, enforces a 256 MiB maximum, locks only while copying into a new managed byte array, and always unlocks before closing the clipboard.
+- CF_BITMAP is an HBITMAP, not an HGLOBAL. The adapter copies it to a top-down 32-bit BI_RGB DIB with \`GetObjectW\` and \`GetDIBits\` while the clipboard is open. The clipboard-owned HBITMAP is not deleted or retained.
+- Every successful open is paired with \`CloseClipboard\` in a \`finally\` block. Returned \`ClipboardImageData\` owns its byte buffer and carries the source clipboard format and native format ID.
+- The copier returns only copied bytes. It does not decode the image, encode PNG, hash, stage, persist, or update capture metadata. P4-07 owns image decoding and lossless file output.
+
