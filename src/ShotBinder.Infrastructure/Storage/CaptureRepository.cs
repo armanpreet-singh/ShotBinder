@@ -138,14 +138,30 @@ public sealed class CaptureRepository
     /// <param name="sessionId">Owning session identifier.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>Captures ordered by their session-scoped sequence number.</returns>
+    public Task<IReadOnlyList<CaptureItem>> ListBySessionIdAsync(
+        Guid sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        return ListBySessionIdAsync(sessionId, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lists captures belonging to one session in sequence order, optionally inside a caller-owned transaction.
+    /// </summary>
+    /// <param name="sessionId">Owning session identifier.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>Captures ordered by their session-scoped sequence number.</returns>
     public async Task<IReadOnlyList<CaptureItem>> ListBySessionIdAsync(
         Guid sessionId,
+        SqliteTransaction? transaction,
         CancellationToken cancellationToken = default)
     {
         EnsureIdentifierIsValid(sessionId, nameof(sessionId));
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             SELECT
                 Id,
@@ -221,14 +237,31 @@ public sealed class CaptureRepository
     /// <param name="captureId">Capture identifier to delete.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns><see langword="true"/> when a row was deleted; otherwise, <see langword="false"/>.</returns>
+    public Task<bool> DeleteAsync(
+        Guid captureId,
+        CancellationToken cancellationToken = default)
+    {
+        return DeleteAsync(captureId, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes a capture, optionally inside a caller-owned transaction. SQLite foreign-key restrictions
+    /// prevent deletion while derived assets or comparison records still reference it.
+    /// </summary>
+    /// <param name="captureId">Capture identifier to delete.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns><see langword="true"/> when a row was deleted; otherwise, <see langword="false"/>.</returns>
     public async Task<bool> DeleteAsync(
         Guid captureId,
+        SqliteTransaction? transaction,
         CancellationToken cancellationToken = default)
     {
         EnsureIdentifierIsValid(captureId, nameof(captureId));
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "DELETE FROM Captures WHERE Id = $id;";
         command.Parameters.AddWithValue("$id", captureId.ToString("N"));
 
