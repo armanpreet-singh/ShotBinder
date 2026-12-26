@@ -1018,7 +1018,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-08: stage and verify original capture files
 
 **Branch:** `feature/p4-08-stage-and-verify-captures`  
-**Status:** Implemented in open PR [#45](https://github.com/armanpreet-singh/ShotBinder/pull/45); PR-head Windows CI passed; awaiting merge and post-merge verification.
+**Status:** Merged in PR [#45](https://github.com/armanpreet-singh/ShotBinder/pull/45) at `2c4f80835c2198122f783ecb697e4ed7273eb49c`.
 
 - Extended `AtomicFileWriter.WriteAsync` with an optional caller-supplied verifier that receives a read-only stream over the fully flushed temporary file before the destination rename. Verification failure or cancellation leaves no final destination and the temporary file is removed.
 - Added `CaptureFileStager`. It accepts a validated `LosslessCaptureImage`, requires non-empty session/capture IDs, and writes to the canonical `Originals/<session-id-N>/<capture-id-N>.png` relative path. The temporary file is placed below `.shotbinder/staging/captures` on the same project volume.
@@ -1030,6 +1030,26 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Storage/AtomicFileWriter.cs`; `tests/ShotBinder.Infrastructure.Tests/AtomicFileWriterTests.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
 
-**Verification:** PR-head Windows run [#51932909017](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51932909017) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 326 tests (127 Core + 199 Infrastructure, 0 failed, 0 skipped). Post-merge verification is pending. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51932909017](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51932909017) and post-merge integration run [#51933785985](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51933785985) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 326 tests (127 Core + 199 Infrastructure, 0 failed, 0 skipped). No local Windows build or test run is claimed.
 
 **Next:** P4-09 — commit capture metadata.
+
+
+## 2026-12-26 — P4-09: commit capture metadata
+
+**Branch:** `feature/p4-09-commit-capture-metadata`  
+**Status:** Implemented in open PR [#46](https://github.com/armanpreet-singh/ShotBinder/pull/46); PR-head Windows CI passed; awaiting merge and post-merge verification.
+
+- Added `CaptureCommitService` to validate the selected project against its current root descriptor and supported SQLite database, then re-read the session inside the capture transaction. The expected session must still be Capturing and must match the caller's complete session snapshot; commits after Pause/Complete or a stale session are rejected.
+- The service accepts the `StagedCaptureFile` returned by P4-08 and the exact `LosslessCaptureImage` used to produce it. It checks canonical GUID-derived Originals path and staged metadata, opens the final PNG without write/delete sharing, verifies byte size and every byte against the validated source, and computes a lowercase `sha256:<hex>` fingerprint while streaming.
+- Capture sequence is allocated per session under the same SQLite transaction as the insert. The stored `CaptureItem` includes UTC capture time, method, canonical original path, reserved canonical thumbnail path, dimensions, byte size, MIME type, content hash, and optional source application name.
+- Added a transaction-aware `CaptureRepository.CreateAsync` overload. The service commits the Capture row only after the already-promoted file has been revalidated. It does not create a thumbnail or clean up a final original after a failed metadata transaction; orphan recovery remains P11-01.
+- Thirteen Windows Infrastructure tests cover a successful metadata/hash round trip, session-scoped sequence allocation, non-Capturing and stale-session rejection, session/project mismatch, changed or missing original files, descriptor/database mismatch, unsupported schema, non-UTC timestamp, duplicate ID rollback, and cancellation.
+
+**Files added:** `src/ShotBinder.Infrastructure/Projects/CaptureCommitService.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs`.
+
+**Files updated:** `src/ShotBinder.Infrastructure/Storage/CaptureRepository.cs`.
+
+**Verification:** PR-head Windows run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped). Post-merge verification is pending. No local Windows build or test run is claimed.
+
+**Next:** P4-10 — add user-configurable ShotBinder hotkeys.
