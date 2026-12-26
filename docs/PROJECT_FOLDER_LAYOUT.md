@@ -23,7 +23,7 @@ This specification defines the canonical layout only. P2-04 does not create dire
 │       └── <capture-id-N>.png
 ├── Thumbnails/
 │   └── <session-id-N>/
-│       └── <capture-id-N>.<format>
+│       └── <capture-id-N>.png
 ├── Derived/
 │   └── <capture-id-N>/
 │       └── <derived-asset-id-N>.<format>
