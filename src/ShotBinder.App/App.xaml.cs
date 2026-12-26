@@ -141,7 +141,7 @@ public partial class App : Application
             return;
         }
 
-        Exit();
+        _logger?.LogError("A tray Exit command was received without an active main window.");
     }
 
     private void OnMainWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
