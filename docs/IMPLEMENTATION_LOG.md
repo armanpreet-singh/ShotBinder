@@ -1125,7 +1125,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 - Reused the persisted P3-09 session Pause/Resume transitions and P4-04 clipboard gate. Pausing unregisters clipboard intake; resuming registers it. Undo is allowed while Capturing or Paused and does not change the session state.
 - Added `CaptureUndoService` to revalidate project/session metadata and undo exactly the newest capture from the selected session.
-- The service moves the original and any existing thumbnail to `.shotbinder/staging/undo/<capture-id-N>/`, deletes the capture row inside a caller-owned SQLite transaction, then removes the staged files after commit. If metadata deletion or commit fails, it restores the moved files. Foreign-key references from derived assets and comparisons prevent deletion and trigger file restoration.
+- The service moves the original and any existing thumbnail to `.shotbinder/staging/undo/<undo-operation-id-N>/`, deletes the capture row inside a caller-owned SQLite transaction, then removes the staged files after commit. If metadata deletion or commit fails, it restores the moved files. Foreign-key references from derived assets and comparisons prevent deletion and trigger file restoration.
 - Added transaction-aware overloads to `CaptureRepository` for session capture listing and capture deletion.
 - Added an explicit confirmation action on each session card. It is visible only for Capturing/Paused; Ready/Completed sessions cannot undo. An empty session reports that no capture is available.
 - Added six Infrastructure tests for newest-only removal, undo while paused, empty sessions, Ready/Completed rejection, stale session snapshots, and rollback/file restoration when a derived asset restricts deletion.
