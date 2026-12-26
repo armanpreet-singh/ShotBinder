@@ -471,28 +471,91 @@ public partial class App : Application
         ShowMainWindow("notification-area icon");
     }
 
-    private void OnTrayExitRequested(object? sender, EventArgs args)
+    private async void OnTrayExitRequested(object? sender, EventArgs args)
     {
         _exitRequested = true;
-        if (_window is { } window)
+        if (_window is not { } window)
         {
-            window.Close();
+            _logger?.LogError("A tray Exit command was received without an active main window.");
             return;
         }
 
-        _logger?.LogError("A tray Exit command was received without an active main window.");
+        await PauseAndStopClipboardCaptureAsync();
+        window.Close();
     }
 
     private void OnMainWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_exitRequested || _trayIcon?.IsRegistered != true)
+        if (_exitRequested)
         {
             return;
         }
 
+        if (_trayIcon?.IsRegistered == true)
+        {
+            args.Cancel = true;
+            sender.Hide();
+            _logger?.LogInformation("Main window hidden to the notification area. Clipboard capture continues.");
+            return;
+        }
+
+        if (_clipboardCapturePipeline is null)
+        {
+            return;
+        }
+
+        // When the tray is unavailable, complete the asynchronous Pause and native cleanup
+        // before allowing the last application window to close.
         args.Cancel = true;
-        sender.Hide();
-        _logger?.LogInformation("Main window hidden to the notification area.");
+        _exitRequested = true;
+        _ = CloseAfterClipboardCaptureStopsAsync();
+    }
+
+    private async Task CloseAfterClipboardCaptureStopsAsync()
+    {
+        await PauseAndStopClipboardCaptureAsync();
+        _window?.Close();
+    }
+
+    private async Task PauseAndStopClipboardCaptureAsync()
+    {
+        if (_clipboardCapturePipeline is null)
+        {
+            return;
+        }
+
+        if (_activeCaptureProject is { } activeProject
+            && _activeCaptureSession is { State: SessionState.Capturing } activeSession)
+        {
+            try
+            {
+                var pausedSession = await SessionLifecycle.TransitionAsync(
+                    activeProject,
+                    activeSession,
+                    SessionState.Paused);
+                _activeCaptureSession = pausedSession;
+                _logger?.LogInformation(
+                    "The active clipboard session was paused before capture shutdown. SessionId={SessionId}",
+                    pausedSession.Id);
+            }
+            catch (Exception exception)
+            {
+                _logger?.LogWarning(
+                    exception,
+                    "The active clipboard session could not be paused before capture shutdown.");
+            }
+        }
+
+        try
+        {
+            await StopCurrentClipboardCapturePipelineAsync();
+        }
+        catch (Exception exception)
+        {
+            _logger?.LogError(
+                exception,
+                "The clipboard capture pipeline could not be stopped cleanly.");
+        }
     }
 
     private void ShowMainWindow(string activationSource)
@@ -508,37 +571,7 @@ public partial class App : Application
 
     private async Task DisposeNativeHostsAsync(ILogger logger)
     {
-        if (_clipboardCapturePipeline is not null)
-        {
-            if (_activeCaptureProject is { } activeProject
-                && _activeCaptureSession is { State: SessionState.Capturing } activeSession)
-            {
-                try
-                {
-                    _ = await SessionLifecycle.TransitionAsync(
-                        activeProject,
-                        activeSession,
-                        SessionState.Paused);
-                }
-                catch (Exception exception)
-                {
-                    logger.LogWarning(
-                        exception,
-                        "The active clipboard session could not be paused during application exit.");
-                }
-            }
-
-            try
-            {
-                await StopCurrentClipboardCapturePipelineAsync();
-            }
-            catch (Exception exception)
-            {
-                logger.LogError(
-                    exception,
-                    "The clipboard capture pipeline could not be stopped cleanly.");
-            }
-        }
+        await PauseAndStopClipboardCaptureAsync();
 
         CaptureCommit.CaptureCommitted -= OnCaptureCommitted;
 
