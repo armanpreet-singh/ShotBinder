@@ -1018,7 +1018,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-08: stage and verify original capture files
 
 **Branch:** `feature/p4-08-stage-and-verify-captures`  
-**Status:** Implementation committed; Windows PR CI pending.
+**Status:** Implemented in open PR [#45](https://github.com/armanpreet-singh/ShotBinder/pull/45); PR-head Windows CI passed; awaiting merge and post-merge verification.
 
 - Extended `AtomicFileWriter.WriteAsync` with an optional caller-supplied verifier that receives a read-only stream over the fully flushed temporary file before the destination rename. Verification failure or cancellation leaves no final destination and the temporary file is removed.
 - Added `CaptureFileStager`. It accepts a validated `LosslessCaptureImage`, requires non-empty session/capture IDs, and writes to the canonical `Originals/<session-id-N>/<capture-id-N>.png` relative path. The temporary file is placed below `.shotbinder/staging/captures` on the same project volume.
@@ -1030,6 +1030,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Storage/AtomicFileWriter.cs`; `tests/ShotBinder.Infrastructure.Tests/AtomicFileWriterTests.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
 
-**Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51932909017](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51932909017) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 326 tests (127 Core + 199 Infrastructure, 0 failed, 0 skipped). Post-merge verification is pending. No local Windows build or test run is claimed.
 
 **Next:** P4-09 — commit capture metadata.

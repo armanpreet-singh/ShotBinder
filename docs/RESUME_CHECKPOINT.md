@@ -14,7 +14,7 @@
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-08 — Add capture staging and verification (implementation committed on `feature/p4-08-stage-and-verify-captures`; Windows PR CI pending).
+- **Current task:** P4-08 — Add capture staging and verification (PR #45 open; PR-head Windows CI passed run #51932909017 with 326 tests; awaiting merge and post-merge verification).
 - **Last completed feature task:** P4-07 — Convert clipboard image to a lossless capture file, merged in PR #44 at `a76ed475cfe75a69eefc3883074c77e233b91470`; PR-head run #51931291166 and post-merge run #51931911132 both passed 320 tests (127 Core + 193 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
 - **Next feature task after P4-07:** P4-08 — Add capture staging and verification.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
@@ -166,7 +166,7 @@
 
 ### P4-08 — Add capture staging and verification
 
-- Current task branch: `feature/p4-08-stage-and-verify-captures`; implementation committed; Windows CI pending.
+- Current task branch: `feature/p4-08-stage-and-verify-captures`; PR #45 open and unmerged; PR-head Windows run [#51932909017](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51932909017) passed 326 tests and 0 Release warnings/errors; post-merge validation pending.
 - `AtomicFileWriter` accepts an optional read-only staged-file verifier that runs after flush and before the final rename. Failed verification cleans the temporary file and never creates the destination.
 - `CaptureFileStager` writes validated PNG payloads through `.shotbinder/staging/captures`, verifies the staged file byte-for-byte, and atomically places it at `Originals/<session-id-N>/<capture-id-N>.png` without overwriting existing files.
 - `StagedCaptureFile` exposes the stable IDs, relative path, source format, dimensions, verified size, and MIME type. It does not write capture metadata; P4-09 owns that transaction.
