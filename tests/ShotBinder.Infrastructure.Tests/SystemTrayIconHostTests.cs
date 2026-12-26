@@ -129,7 +129,7 @@ public sealed class SystemTrayIconHostTests
 
         host.Dispose();
 
-        Assert.Equal(["add", "version", "delete"], api.OperationOrder);
+        Assert.Equal(new[] { "add", "version", "delete" }, api.OperationOrder);
         Assert.False(NativeMethods.IsWindow(windowHandle));
         Assert.False(host.IsRegistered);
         host.Dispose();
@@ -149,16 +149,17 @@ public sealed class SystemTrayIconHostTests
     }
 
     [Fact]
-    public void FailedIconVersionConfigurationRemovesIconAndDestroysWindow()
+    public void FailedIconVersionNegotiationKeepsLegacyTrayIconUsable()
     {
         var api = new FakeSystemTrayIconApi();
         api.VersionResults.Enqueue(false);
+        using var host = new SystemTrayIconHost((nint)123, api);
 
-        Assert.Throws<Win32Exception>(() => new SystemTrayIconHost((nint)123, api));
-
-        Assert.NotEqual(nint.Zero, api.LastNotificationWindow);
-        Assert.False(NativeMethods.IsWindow(api.LastNotificationWindow));
-        Assert.Single(api.DeleteCalls);
+        Assert.True(host.IsRegistered);
+        Assert.True(NativeMethods.IsWindow(host.WindowHandle));
+        Assert.Single(api.AddCalls);
+        Assert.Single(api.VersionCalls);
+        Assert.Empty(api.DeleteCalls);
     }
 
     [Fact]
