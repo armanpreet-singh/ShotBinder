@@ -118,7 +118,10 @@ public sealed class ImageFileImporterTests
         var filePath = Path.Combine(directory, "cancelled.png");
         try
         {
-            await File.WriteAllBytesAsync(filePath, []);
+            await File.WriteAllBytesAsync(
+                filePath,
+                [],
+                TestContext.Current.CancellationToken);
             var selectedFile = await StorageFile.GetFileFromPathAsync(filePath);
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
