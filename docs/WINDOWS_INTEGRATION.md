@@ -163,3 +163,14 @@ See Microsoft's [Windows notifications overview](https://learn.microsoft.com/en-
 - Undo never cascades into derived assets or comparisons. It removes one newest capture per invocation. An empty session returns a no-op result. Ready/Completed sessions, stale snapshots, non-canonical paths, and missing original files are rejected.
 - If staging cleanup fails after a successful metadata commit, the entry is left for the P11 startup-recovery work; the undo is not falsely reported as failed.
 
+
+
+## Manual image import (P4-14)
+
+- The session card exposes Import image only while the session is Capturing. The action is disabled with other session controls while the picker or import pipeline is active.
+- The legacy WinRT Windows.Storage.Pickers.FileOpenPicker is initialized using WinRT.Interop.InitializeWithWindow.Initialize and the main window HWND before PickSingleFileAsync. The picker is filtered to .png, .jpg, .jpeg, .bmp, .gif, .tif, and .tiff.
+- The selected StorageFile is passed to ImageFileImporter, retaining the access granted by the picker. The importer reads the source only; it never modifies or moves it.
+- Windows Imaging Component decodes the first frame and materializes its pixels. Inputs over 256 MiB, decoded dimensions over 64 million pixels, corrupt images, and normalized PNG outputs over 256 MiB are rejected. GIF imports use the first frame.
+- The normalized PNG is tagged CaptureImageSourceFormat.ImportedFile, passed to CaptureFileStager, then committed by CaptureCommitService using CaptureMethod=ManualImport. The original source application's name is null.
+- The existing commit transaction revalidates the session's Capturing state. A stale UI snapshot cannot commit an import after another actor pauses or completes the session. The normal post-commit notification event runs after successful persistence.
+
