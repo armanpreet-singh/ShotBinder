@@ -21,6 +21,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly ProjectDeletionService _projectDeletionService;
     private readonly SessionCreationService _sessionCreationService;
     private readonly SessionLifecycleService _sessionLifecycleService;
+    private readonly CaptureUndoService _captureUndoService;
     private readonly RecentProjectStore _recentProjectStore;
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
@@ -38,6 +39,7 @@ public sealed partial class ProjectDetailPage : Page
         _projectDeletionService = app.ProjectDeletion;
         _sessionCreationService = app.SessionCreation;
         _sessionLifecycleService = app.SessionLifecycle;
+        _captureUndoService = app.CaptureUndo;
         _recentProjectStore = app.RecentProjects;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
@@ -190,6 +192,83 @@ public sealed partial class ProjectDetailPage : Page
         if (sender is Button { Tag: SessionListItem item })
         {
             await TransitionSessionAsync(item, SessionState.Completed);
+        }
+    }
+
+    private async void SessionUndoCaptureButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: SessionListItem item }
+            || !_projectLoaded
+            || _selectedProject is null
+            || item.Session.State is not (SessionState.Capturing or SessionState.Paused))
+        {
+            return;
+        }
+
+        var confirmationContent = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = "Remove the most recent screenshot from this session?",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                new TextBlock
+                {
+                    Text = "ShotBinder removes its capture metadata and original image. Earlier captures remain unchanged. Derived assets or comparisons that reference the capture prevent removal.",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+            },
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Undo latest capture?",
+            Content = confirmationContent,
+            PrimaryButtonText = "Undo capture",
+            CloseButtonText = "Keep capture",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        _sessionTransitionRunning = true;
+        SetProjectActionsEnabled(false);
+        try
+        {
+            var undoneCapture = await _captureUndoService.UndoLatestAsync(
+                _selectedProject,
+                item.Session);
+
+            StatusTextBlock.Text = undoneCapture is null
+                ? "This session has no captures to undo."
+                : $"Capture {undoneCapture.Sequence} was removed from this session.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+            _logger.LogInformation(
+                "Capture undo completed. SessionId={SessionId}, CaptureSequence={CaptureSequence}, HasCapture={HasCapture}",
+                item.Session.Id,
+                undoneCapture?.Sequence,
+                undoneCapture is not null);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "The latest capture could not be undone ({ExceptionType}).",
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not undo the latest capture. Its original image and project metadata were left intact when the operation could be rolled back.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _sessionTransitionRunning = false;
+            SetProjectActionsEnabled(_projectLoaded);
         }
     }
 
@@ -496,6 +575,10 @@ public sealed partial class ProjectDetailPage : Page
             : Visibility.Visible;
 
         public Visibility CompletedLabelVisibility => Session.State == SessionState.Completed
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        public Visibility UndoActionVisibility => Session.State is SessionState.Capturing or SessionState.Paused
             ? Visibility.Visible
             : Visibility.Collapsed;
     }
