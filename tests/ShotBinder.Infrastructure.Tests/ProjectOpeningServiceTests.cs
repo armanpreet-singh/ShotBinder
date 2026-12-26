@@ -87,6 +87,44 @@ public sealed class ProjectOpeningServiceTests
     }
 
     [Fact]
+    public async Task ListsPersistedCaptureCountsForEverySessionIncludingEmptySessions()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var firstSession = CreateSession(workspace.Project.Id, "Has captures", sortOrder: 0);
+            var emptySession = CreateSession(workspace.Project.Id, "No captures", sortOrder: 1);
+
+            await using (var connection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken))
+            {
+                var sessions = new SessionRepository(connection);
+                await sessions.CreateAsync(firstSession, cancellationToken);
+                await sessions.CreateAsync(emptySession, cancellationToken);
+
+                var captures = new CaptureRepository(connection);
+                await captures.CreateAsync(CreateCapture(firstSession.Id, sequence: 1), cancellationToken);
+                await captures.CreateAsync(CreateCapture(firstSession.Id, sequence: 2), cancellationToken);
+            }
+
+            var counts = await new ProjectOpeningService().GetCaptureCountsBySessionAsync(
+                workspace.Project,
+                cancellationToken);
+
+            Assert.Equal(2, counts[firstSession.Id]);
+            Assert.Equal(0, counts[emptySession.Id]);
+            Assert.Equal(2, counts.Count);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task RejectsProjectSelectionWhenDescriptorIdentityHasChanged()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
