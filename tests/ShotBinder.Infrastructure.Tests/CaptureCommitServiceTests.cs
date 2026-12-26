@@ -512,6 +512,53 @@ public sealed class CaptureCommitServiceTests
     }
 
     [Fact]
+    public async Task SerializesConcurrentCaptureCommitsAndAssignsUniqueSequences()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(
+                workspace,
+                "Concurrent clipboard and import",
+                cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var service = new CaptureCommitService();
+
+            var pendingCommits = Enumerable.Range(0, 5)
+                .Select(_ => CommitOneAsync(
+                    workspace,
+                    service,
+                    session,
+                    image,
+                    cancellationToken))
+                .ToArray();
+
+            var committed = await Task.WhenAll(pendingCommits);
+            Assert.Equal(5, committed.Length);
+            Assert.Equal(
+                Enumerable.Range(1, 5),
+                committed.Select(capture => capture.Sequence).Order());
+
+            var stored = await ListCapturesAsync(
+                workspace,
+                session.Id,
+                cancellationToken);
+            Assert.Equal(5, stored.Count);
+            Assert.Equal(
+                Enumerable.Range(1, 5),
+                stored.Select(capture => capture.Sequence));
+            Assert.Equal(5, stored.Select(capture => capture.Id).Distinct().Count());
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task HonorsCancellationBeforeOpeningTheProjectDatabase()
     {
         var workspace = await CreateWorkspaceAsync(CancellationToken.None);
