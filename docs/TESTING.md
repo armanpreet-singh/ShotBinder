@@ -526,7 +526,7 @@ The production adapter uses OpenClipboard, GetClipboardData, GlobalSize, GlobalL
 
 Windows Infrastructure tests for `ClipboardImagePngConverter` use a fake clipboard API to copy fixed byte arrays into process-owned memory, then exercise the actual Windows Graphics Imaging decoder and PNG encoder. They verify:
 
-- A valid PNG clipboard payload is decoded for validation and then preserved byte-for-byte, including its existing metadata.
+- A valid PNG clipboard payload has its chunk ordering and CRC checksums validated, is decoded for pixel validation, and is then preserved byte-for-byte, including its existing metadata.
 - CF_DIB and CF_DIBV5 payloads are wrapped as BMP containers, decoded, and encoded as lossless PNG. The DIB produced by the CF_BITMAP copy adapter follows the same conversion path.
 - DIB header size/version, dimensions, planes, bit depth, compression, palette bounds, V5 profile bounds, and uncompressed pixel-array length are validated before decoding.
 - Truncated or unsupported DIB data, malformed PNG data, and images larger than the 64-million-pixel limit are rejected.
@@ -535,4 +535,4 @@ Windows Infrastructure tests for `ClipboardImagePngConverter` use a fake clipboa
 These tests do not access the real clipboard or write to disk. They validate Windows' built-in bitmap and PNG codecs on the Windows test runner. The converter returns complete PNG file bytes and dimensions in memory; P4-08 owns project-local staging and verification.
 
 
-The PNG pass-through test also verifies that full pixel decoding occurs before preserving source bytes. A payload with a corrupt compressed image data must be rejected rather than accepted based on its header and dimensions alone.
+The PNG tests verify that chunk integrity is checked independently of the WIC decoder: changing compressed IDAT data without updating that chunk's CRC is rejected. Full pixel decoding still occurs before preserving valid source bytes.

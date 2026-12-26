@@ -915,7 +915,7 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Automated tests added:** Five Windows Infrastructure tests cover native registration success, idempotent repeated calls, owner-thread enforcement, rejection after disposal, and registration-state reset on host disposal.
 
-**Verification:** Windows PR CI pending. No local Windows build or test run is claimed. No real clipboard contents were changed or read.
+**Verification:** Windows run [#51929634034](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51929634034) passed toolchain checks, the packaged WinUI probe, restore, formatting, and Release build with 0 warnings/errors. Core passed 127/127; Infrastructure passed 192/193. WIC accepted a modified IDAT zlib header, so explicit PNG chunk CRC and structure validation has been added before WIC decoding. The corrected test and implementation are awaiting a new Windows CI run. No local Windows build or test run is claimed. No real clipboard contents were changed or read.
 
 **Next:** P4-02 — verify PR-head Windows CI, then record the result and close the task.
 
@@ -999,14 +999,14 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-07: convert clipboard image to a lossless PNG capture
 
 **Branch:** `feature/p4-07-convert-clipboard-image-to-png`  
-**Status:** Implementation committed; pull request and Windows CI validation pending.
+**Status:** Implementation and PNG integrity correction committed; pull request open; Windows CI validation pending.
 
 - Added `ClipboardImagePngConverter` and `LosslessCaptureImage`. The result contains the complete PNG file payload, source clipboard format, validated pixel dimensions, byte size, MIME type, and canonical extension.
-- PNG clipboard data is decoded through its complete pixel payload to validate the container, compressed image payloads, and dimensions, then preserved byte-for-byte so its original lossless payload, metadata, and color profile are retained.
+- PNG clipboard data is checked for a valid signature, chunk ordering, supported critical chunks, complete IDAT/IEND structure, and per-chunk CRC checksums before Windows Graphics Imaging materializes pixel data. Valid source bytes are then preserved byte-for-byte so their original lossless payload, metadata, and color profile are retained.
 - DIB, DIBV5, and the DIB representation returned for CF_BITMAP are validated and wrapped with a BMP file header. The Windows Graphics Imaging decoder creates a BGRA8 straight-alpha software bitmap; the built-in PNG encoder writes a lossless PNG.
 - Supported DIB headers are BITMAPINFOHEADER, BITMAPV2INFOHEADER, BITMAPV3INFOHEADER, BITMAPV4HEADER, and BITMAPV5HEADER. Validation checks header fields, dimensions, planes, bit depth, compression, color table bounds, optional V5 profile bounds, and uncompressed pixel-array length.
 - The converter rejects images exceeding 64 million decoded pixels or 256 MiB of input/output data. It does not create files, write to staging, hash image content, or update capture metadata; P4-08 owns staging and verification.
-- Ten Windows Infrastructure tests use a fake clipboard API to supply controlled image bytes and exercise the actual Windows image codec. They cover PNG byte preservation and corrupt image-compressed image payloads, DIB and DIBV5 conversion, CF_BITMAP conversion, truncated/unsupported DIB headers, excessive pixel dimensions, malformed PNG data, and cancellation.
+- Ten Windows Infrastructure tests use a fake clipboard API to supply controlled image bytes and exercise the actual Windows image codec. They cover PNG byte preservation and rejection of corrupted IDAT data with a stale CRC, DIB and DIBV5 conversion, CF_BITMAP conversion, truncated/unsupported DIB headers, excessive pixel dimensions, malformed PNG data, and cancellation.
 
 **Files added:** `src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
 

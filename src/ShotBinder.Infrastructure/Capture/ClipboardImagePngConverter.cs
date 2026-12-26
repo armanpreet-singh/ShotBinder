@@ -34,6 +34,7 @@ public sealed class ClipboardImagePngConverter
     private const uint BiJpeg = 4;
     private const uint BiPng = 5;
     private const uint BiAlphaBitfields = 6;
+    private static readonly uint[] PngCrcTable = CreatePngCrcTable();
 
     /// <summary>
     /// Converts a clipboard-owned-memory copy into a validated, lossless PNG image.
@@ -68,6 +69,11 @@ public sealed class ClipboardImagePngConverter
             _ => throw new InvalidDataException("The clipboard image format is not supported."),
         };
 
+        if (clipboardImage.Format == ClipboardImageFormat.Png)
+        {
+            ValidatePngChunkIntegrity(sourceBytes);
+        }
+
         try
         {
             using var inputStream = new InMemoryRandomAccessStream();
@@ -91,9 +97,9 @@ public sealed class ClipboardImagePngConverter
             ValidateDimensions(width, height);
             cancellationToken.ThrowIfCancellationRequested();
 
-            // Decode all pixel data even for PNG input. CreateAsync validates container
-            // metadata, while GetSoftwareBitmapAsync also forces the image payload to decode.
-            // This prevents a truncated or corrupt IDAT stream from passing validation.
+            // PNG chunk structure and CRC values are checked explicitly before WIC.
+            // Materialize the decoded pixels as well, rather than accepting container metadata
+            // and dimensions alone as sufficient image validation.
             using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(
                 BitmapPixelFormat.Bgra8,
                 BitmapAlphaMode.Straight);
@@ -163,6 +169,165 @@ public sealed class ClipboardImagePngConverter
                 "The clipboard image could not be decoded and encoded as a lossless PNG.",
                 exception);
         }
+    }
+
+
+    private static void ValidatePngChunkIntegrity(byte[] pngBytes)
+    {
+        ReadOnlySpan<byte> png = pngBytes;
+        ReadOnlySpan<byte> signature = [137, 80, 78, 71, 13, 10, 26, 10];
+        if (png.Length < signature.Length || !png[..signature.Length].SequenceEqual(signature))
+        {
+            throw new InvalidDataException("The PNG signature is invalid or truncated.");
+        }
+
+        var offset = signature.Length;
+        var hasHeader = false;
+        var hasImageData = false;
+        var imageDataEnded = false;
+
+        while (offset < png.Length)
+        {
+            if (png.Length - offset < 12)
+            {
+                throw new InvalidDataException("The PNG chunk header or checksum is truncated.");
+            }
+
+            var chunkLength = BinaryPrimitives.ReadUInt32BigEndian(png.Slice(offset, 4));
+            var remainingChunkBytes = png.Length - offset - 12;
+            if (chunkLength > int.MaxValue || chunkLength > (uint)remainingChunkBytes)
+            {
+                throw new InvalidDataException("A PNG chunk exceeds the available payload.");
+            }
+
+            var type = png.Slice(offset + 4, 4);
+            foreach (var value in type)
+            {
+                var isUppercaseLetter = value is >= (byte)'A' and <= (byte)'Z';
+                var isLowercaseLetter = value is >= (byte)'a' and <= (byte)'z';
+                if (!isUppercaseLetter && !isLowercaseLetter)
+                {
+                    throw new InvalidDataException("A PNG chunk type contains invalid characters.");
+                }
+            }
+
+            if ((type[2] & 0x20) != 0)
+            {
+                throw new InvalidDataException("A PNG chunk uses the reserved bit in its type.");
+            }
+
+            var data = png.Slice(offset + 8, checked((int)chunkLength));
+            var checksumOffset = checked(offset + 8 + (int)chunkLength);
+            var expectedChecksum = BinaryPrimitives.ReadUInt32BigEndian(png.Slice(checksumOffset, 4));
+            if (ComputePngCrc(type, data) != expectedChecksum)
+            {
+                throw new InvalidDataException("A PNG chunk checksum does not match its contents.");
+            }
+
+            var isHeader = IsPngChunkType(type, "IHDR");
+            var isPalette = IsPngChunkType(type, "PLTE");
+            var isImageData = IsPngChunkType(type, "IDAT");
+            var isEnd = IsPngChunkType(type, "IEND");
+
+            if (!hasHeader && !isHeader)
+            {
+                throw new InvalidDataException("The PNG header is missing or is not the first chunk.");
+            }
+
+            if (isHeader)
+            {
+                if (hasHeader || chunkLength != 13)
+                {
+                    throw new InvalidDataException("The PNG header chunk is duplicated or malformed.");
+                }
+
+                hasHeader = true;
+            }
+            else if (isImageData)
+            {
+                if (!hasHeader || imageDataEnded)
+                {
+                    throw new InvalidDataException("PNG image data chunks are out of order.");
+                }
+
+                hasImageData = true;
+            }
+            else
+            {
+                if (hasImageData)
+                {
+                    imageDataEnded = true;
+                }
+
+                var isCritical = (type[0] & 0x20) == 0;
+                if (isCritical && !isPalette && !isEnd)
+                {
+                    throw new InvalidDataException("The PNG contains an unsupported critical chunk.");
+                }
+            }
+
+            var nextOffset = checked(checksumOffset + 4);
+            if (isEnd)
+            {
+                if (!hasImageData || chunkLength != 0 || nextOffset != png.Length)
+                {
+                    throw new InvalidDataException("The PNG end chunk is malformed or is not the final chunk.");
+                }
+
+                return;
+            }
+
+            offset = nextOffset;
+        }
+
+        throw new InvalidDataException("The PNG image data or end chunk is missing.");
+    }
+
+    private static bool IsPngChunkType(ReadOnlySpan<byte> type, string expectedType)
+    {
+        return type.Length == 4
+            && type[0] == expectedType[0]
+            && type[1] == expectedType[1]
+            && type[2] == expectedType[2]
+            && type[3] == expectedType[3];
+    }
+
+    private static uint ComputePngCrc(ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
+    {
+        var checksum = uint.MaxValue;
+        AppendPngCrc(ref checksum, type);
+        AppendPngCrc(ref checksum, data);
+        return ~checksum;
+    }
+
+    private static void AppendPngCrc(ref uint checksum, ReadOnlySpan<byte> bytes)
+    {
+        foreach (var value in bytes)
+        {
+            var tableIndex = (int)((checksum ^ value) & 0xFF);
+            checksum = PngCrcTable[tableIndex] ^ (checksum >> 8);
+        }
+    }
+
+    private static uint[] CreatePngCrcTable()
+    {
+        const uint polynomial = 0xEDB88320;
+        var table = new uint[256];
+
+        for (var index = 0; index < table.Length; index++)
+        {
+            var checksum = (uint)index;
+            for (var bit = 0; bit < 8; bit++)
+            {
+                checksum = (checksum & 1) != 0
+                    ? polynomial ^ (checksum >> 1)
+                    : checksum >> 1;
+            }
+
+            table[index] = checksum;
+        }
+
+        return table;
     }
 
     private static void ValidateDimensions(int width, int height)

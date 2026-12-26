@@ -34,10 +34,10 @@ public sealed class ClipboardImagePngConverterTests
     }
 
     [Fact]
-    public async Task RejectsPngWithCorruptCompressedImagePayload()
+    public async Task RejectsPngWithCorruptIdatChunkChecksum()
     {
         var corruptedPng = OnePixelPng.ToArray();
-        corruptedPng[41] = 0x00;
+        corruptedPng[43] ^= 0xFF;
         var source = CopyFromClipboard(ClipboardImageFormat.Png, corruptedPng);
 
         await Assert.ThrowsAsync<InvalidDataException>(
