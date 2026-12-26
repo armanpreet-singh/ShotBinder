@@ -16,9 +16,16 @@ public sealed class ClipboardCapturePipelineTests
     private const uint ClipboardUpdateMessage = 0x031D;
 
     [Fact]
-    public void ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords()
+    public async Task ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords()
     {
-        var cancellationToken = CancellationToken.None;
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await Task.Run(
+            () => RunTwentyScreenshotProof(cancellationToken),
+            cancellationToken);
+    }
+
+    private static void RunTwentyScreenshotProof(CancellationToken cancellationToken)
+    {
         var workspace = CreateWorkspaceAsync(cancellationToken).GetAwaiter().GetResult();
         ClipboardCapturePipeline? pipeline = null;
         FakeClipboardDataApi? clipboardApi = null;
@@ -63,7 +70,7 @@ public sealed class ClipboardCapturePipelineTests
             {
                 SendClipboardUpdate(listenerHost);
                 Assert.True(
-                    committedSignal.Wait(TimeSpan.FromSeconds(10)),
+                    committedSignal.Wait(TimeSpan.FromSeconds(10), cancellationToken),
                     $"Clipboard capture {index + 1} was not committed within the test window.");
                 Assert.True(
                     committedCaptures.TryDequeue(out var committed),
@@ -173,7 +180,6 @@ public sealed class ClipboardCapturePipelineTests
     {
         private const uint RegisteredPngFormatId = 0xC123;
         private readonly Dictionary<nint, nint> _lockedPointers = [];
-        private nint _nextHandle = 1;
 
         public bool Registering { get; private set; }
 
