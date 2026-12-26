@@ -493,3 +493,16 @@ Windows Infrastructure tests for `ClipboardSessionGate` verify:
 - Updating and disposing the gate are restricted to the listener-owning thread. Disposal unregisters the host, detaches subscribers, and is idempotent.
 
 These tests deliver synthetic window messages to the test HWND; they do not open, read, replace, or modify the real clipboard. The gate consumes persisted `Session` snapshots and controls registration/notification forwarding only. It does not inspect clipboard formats or copy image bytes; those remain P4-05/P4-06. The App does not yet compose the gate into its UI lifecycle. The caller must update the gate only with the session snapshot returned after a successful `SessionLifecycleService` transition.
+
+
+## Clipboard image format detection tests (P4-05)
+
+Windows Infrastructure tests for `ClipboardImageFormatDetector` use a fake `IClipboardFormatApi`; they do not register clipboard formats with Windows or read/change the real clipboard. They verify:
+
+- Registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP are returned in the preferred order.
+- Only formats reported as available are returned; no supported format produces an empty list.
+- The detector continues with standard bitmap formats when PNG format registration returns zero.
+- The PNG format is registered once per detector, while clipboard availability is checked again on each detection call.
+- The detector rejects a null API adapter and does not query a zero format ID.
+
+The production adapter uses `RegisterClipboardFormatW("PNG")` and `IsClipboardFormatAvailable`. It does not call `OpenClipboard`, `GetClipboardData`, `GlobalLock`, or copy/decode image bytes. The registered PNG format is preferred, followed by CF_DIBV5, CF_DIB, and CF_BITMAP. P4-06 owns retrieval and prompt copying of the selected format.

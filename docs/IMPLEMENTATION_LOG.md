@@ -944,7 +944,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-04: gate clipboard intake by session state
 
 **Branch:** `feature/p4-04-session-clipboard-gate`  
-**Status:** Implementation committed; pull request and Windows CI validation pending.
+**Status:** Merged in PR [#41](https://github.com/armanpreet-singh/ShotBinder/pull/41) at `14bb90ea47ef2cdddfa2ebdb5461450f815db076`. PR-head Windows run [#51920857871](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51920857871) passed 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped) with 0 Release build warnings/errors. Post-merge run [#51923501609](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51923501609) is pending.
 
 - Added `ClipboardSessionGate`, which binds a dedicated `ClipboardListenerHost` to one persisted `Session` identity. The host is registered only for `Capturing`; `Ready`, `Paused`, and `Completed` states unregister it.
 - Session updates are accepted only for the same session/project identity and must match the existing `SessionStateMachine` transition rules and immutable metadata. The gate opens only after native registration succeeds. For pause/completion, the managed event gate closes before native unregistration so queued notifications remain suppressed if removal fails.
@@ -955,6 +955,23 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Automated tests added:** Windows Infrastructure tests cover inactive initial states, active registration and event forwarding, pause/resume, completion, invalid transitions, session identity, owner-thread enforcement, reconciliation of a pre-registered host, and disposal. All clipboard messages are synthetic; no real clipboard contents are read or changed.
 
-**Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51920857871](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51920857871) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51923501609](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51923501609) is pending. No real clipboard contents were read or changed.
 
 **Next:** P4-05 — detect supported clipboard image formats.
+
+
+## 2026-12-26 — P4-05: detect supported clipboard image formats
+
+**Branch:** `feature/p4-05-detect-clipboard-image-formats`  
+**Status:** Implementation committed; pull request and Windows CI validation pending.
+
+- Added `ClipboardImageFormatDetector` and a testable clipboard-format API boundary. The detector reports registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order, including each native format ID.
+- Registered PNG is optional. If `RegisterClipboardFormatW("PNG")` returns zero, standard bitmap format detection continues.
+- Each notification rechecks format availability through `IsClipboardFormatAvailable`; the detector does not call `OpenClipboard` or `GetClipboardData`, lock memory, or copy/decode image data.
+- Windows Infrastructure tests use a fake format API and verify preference ordering, filtering, no-match behavior, PNG registration fallback, repeated detection, zero-ID handling, and null argument validation. No real clipboard contents are accessed.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardImageFormatDetector.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImageFormatDetectorTests.cs`.
+
+**Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
+
+**Next:** P4-06 — copy clipboard data quickly.

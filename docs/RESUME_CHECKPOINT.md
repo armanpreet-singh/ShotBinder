@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p4-04-session-clipboard-gate`
+**Current task branch:** `feature/p4-05-detect-clipboard-image-formats`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-04 — Gate clipboard intake by session state (implementation committed; pull request and Windows CI pending).
-- **Last completed feature task:** P4-03 — Unregister the clipboard format listener, merged in PR #40 at `b36c8e6f258eba878446d04062a8e96f40ad6fa0`.
-- **Next feature task after P4-04 verification:** P4-05 — Detect supported clipboard image formats.
+- **Current task:** P4-05 — Detect supported clipboard image formats (implementation committed; pull request and Windows CI pending).
+- **Last merged feature task:** P4-04 — Gate clipboard intake by session state, merged in PR #41 at `14bb90ea47ef2cdddfa2ebdb5461450f815db076`; PR-head Windows CI passed, post-merge validation pending.
+- **Next feature task after P4-05 verification:** P4-06 — Copy clipboard data quickly.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -136,11 +136,18 @@
 
 ### P4-04 — Gate clipboard intake by session state
 
-- Implemented on `feature/p4-04-session-clipboard-gate`; PR and Windows CI validation are pending.
+- Merged in PR [#41](https://github.com/armanpreet-singh/ShotBinder/pull/41) at `14bb90ea47ef2cdddfa2ebdb5461450f815db076`; PR-head Windows CI passed 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Post-merge integration run [#51923501609](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51923501609) is pending.
 - `ClipboardSessionGate` binds one `ClipboardListenerHost` to one persisted session identity. Only `Capturing` registers the listener and forwards updates. `Ready`, `Paused`, and `Completed` unregister and suppress updates.
 - Session updates preserve identity and immutable metadata and must satisfy `SessionStateMachine` transition rules. Pause/completion closes the managed gate before native unregistration.
 - Windows Infrastructure tests use synthetic `WM_CLIPBOARDUPDATE` messages and cover initial inactive/active states, pause/resume, completion, invalid transitions, identity, thread affinity, and disposal. No real clipboard data is read or modified.
 - App/UI composition and clipboard format/data handling remain later Phase 4 work.
+
+### P4-05 — Detect supported clipboard image formats
+
+- Implemented on `feature/p4-05-detect-clipboard-image-formats`; PR and Windows CI validation are pending.
+- `ClipboardImageFormatDetector` checks registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order through `IsClipboardFormatAvailable` and returns native format IDs for the copy step.
+- PNG registration failure disables only that candidate; standard bitmap formats remain eligible. Each detection call rechecks availability.
+- Infrastructure tests use a fake clipboard API, not the real clipboard. Detection does not open the clipboard, retrieve handles, or copy image data.
 
 ## Important implementation decisions for resuming
 
