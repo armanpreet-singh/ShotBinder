@@ -459,6 +459,58 @@ public sealed class CaptureCommitServiceTests
     }
 
     [Fact]
+    public async Task CommitsImportedFileAsManualImportWithoutChangingSourceFile()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(
+                workspace,
+                "Manual import session",
+                cancellationToken);
+            var clipboardImage = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var sourceFilePath = Path.Combine(workspace.WorkspacePath, "selected.png");
+            await File.WriteAllBytesAsync(
+                sourceFilePath,
+                clipboardImage.PngData.ToArray(),
+                cancellationToken);
+            var sourceBytes = await File.ReadAllBytesAsync(sourceFilePath, cancellationToken);
+
+            var image = await new ImageFileImporter().ImportAsync(
+                sourceFilePath,
+                cancellationToken);
+            Assert.Equal(CaptureImageSourceFormat.ImportedFile, image.SourceFormat);
+
+            var staged = await new CaptureFileStager(workspace.Project.RootPath).StageAsync(
+                session.Id,
+                Guid.NewGuid(),
+                image,
+                cancellationToken);
+            var committed = await new CaptureCommitService().CommitAsync(
+                workspace.Project,
+                session,
+                staged,
+                image,
+                DateTimeOffset.UtcNow,
+                captureMethod: "ManualImport",
+                cancellationToken: cancellationToken);
+
+            Assert.Equal("ManualImport", committed.CaptureMethod);
+            Assert.Equal(image.Hash, committed.Hash);
+            Assert.Equal(sourceBytes, await File.ReadAllBytesAsync(sourceFilePath, cancellationToken));
+            var stored = await LoadCaptureAsync(workspace, committed.Id, cancellationToken);
+            AssertCaptureEqual(committed, stored);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task HonorsCancellationBeforeOpeningTheProjectDatabase()
     {
         var workspace = await CreateWorkspaceAsync(CancellationToken.None);
