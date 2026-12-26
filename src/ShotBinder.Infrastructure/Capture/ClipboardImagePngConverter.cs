@@ -74,7 +74,12 @@ public sealed class ClipboardImagePngConverter
             using (var writer = new DataWriter(inputStream))
             {
                 writer.WriteBytes(containerBytes);
-                _ = await writer.StoreAsync();
+                var storedBytes = await writer.StoreAsync();
+                if (storedBytes != checked((uint)containerBytes.Length))
+                {
+                    throw new InvalidDataException("The bitmap container could not be copied completely into the decoder stream.");
+                }
+
                 _ = writer.DetachStream();
             }
 
@@ -112,7 +117,7 @@ public sealed class ClipboardImagePngConverter
             cancellationToken.ThrowIfCancellationRequested();
 
             if (outputStream.Size == 0
-                || outputStream.Size > ClipboardDataCopier.MaximumImageBytes
+                || outputStream.Size > (ulong)ClipboardDataCopier.MaximumImageBytes
                 || outputStream.Size > int.MaxValue)
             {
                 throw new InvalidDataException(
@@ -122,7 +127,12 @@ public sealed class ClipboardImagePngConverter
             outputStream.Seek(0);
             using var reader = new DataReader(outputStream.GetInputStreamAt(0));
             var outputLength = checked((uint)outputStream.Size);
-            _ = await reader.LoadAsync(outputLength);
+            var loadedBytes = await reader.LoadAsync(outputLength);
+            if (loadedBytes != outputLength)
+            {
+                throw new InvalidDataException("The encoded PNG stream could not be copied completely.");
+            }
+
             var pngBytes = new byte[checked((int)outputLength)];
             reader.ReadBytes(pngBytes);
 

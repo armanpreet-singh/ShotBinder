@@ -182,8 +182,19 @@ public sealed class ClipboardImagePngConverterTests
         BitConverter.GetBytes(-height).CopyTo(dib, 8);
         BitConverter.GetBytes((ushort)1).CopyTo(dib, 12);
         BitConverter.GetBytes((ushort)32).CopyTo(dib, 14);
-        BitConverter.GetBytes(0u).CopyTo(dib, 16);
+        var compression = headerSize == 124 ? 3u : 0u;
+        BitConverter.GetBytes(compression).CopyTo(dib, 16);
         BitConverter.GetBytes((uint)pixelBytes).CopyTo(dib, 20);
+
+        if (headerSize == 124)
+        {
+            // BITMAPV5HEADER: explicit RGBA masks and sRGB color space.
+            BitConverter.GetBytes(0x00FF0000u).CopyTo(dib, 40);
+            BitConverter.GetBytes(0x0000FF00u).CopyTo(dib, 44);
+            BitConverter.GetBytes(0x000000FFu).CopyTo(dib, 48);
+            BitConverter.GetBytes(0xFF000000u).CopyTo(dib, 52);
+            BitConverter.GetBytes(0x73524742u).CopyTo(dib, 56);
+        }
 
         // Two rows of straight-alpha BGRA pixels with different colors.
         var pixels = new byte[]
