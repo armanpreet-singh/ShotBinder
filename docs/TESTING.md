@@ -600,3 +600,19 @@ Run on the documented Windows 11 x64 product-test environment:
 8. Confirm no tray icon remains after normal process exit or failed tray initialization.
 
 Record the Windows build, app commit, each action, and result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Hosted Windows CI verifies compilation and automated native-boundary tests but does not replace the interactive shell/taskbar check. Keep P4-11 unchecked until this smoke test is recorded.
+
+
+## Capture notification manual Windows smoke test (P4-12)
+
+Run on the documented Windows 11 x64 test machine with ShotBinder installed as its packaged MSIX. Run as a standard, non-elevated user. Complete this test after P4-15 connects clipboard intake to the App-owned `CaptureCommitService`.
+
+1. Launch ShotBinder, open a project, create or select a session, and start capture.
+2. Commit one valid screenshot through the active capture pipeline. Confirm one Windows app notification appears with the generic **Screenshot captured** title and the session-local capture sequence.
+3. Confirm the notification does not expose the project name, session name, source application name, full file path, image bytes, or screenshot content.
+4. Commit a second screenshot and confirm its notification sequence increments once. Confirm there is no notification before a successful metadata commit.
+5. Use a disposable test fixture to cause metadata commit to fail after staging. Confirm no success notification appears and no capture metadata row is inserted.
+6. Click a notification while ShotBinder is running. Confirm the main window is shown and activated. Then close the app, click a retained notification, and confirm Windows launches ShotBinder through the packaged notification activation path and the main window is shown.
+7. Confirm capture remains usable when notifications cannot be registered or shown. Optionally repeat under elevated/admin execution only to confirm a missing toast does not fail the capture operation. Windows may suppress notifications silently in this unsupported mode, so do not require a diagnostic log for that absence and do not use elevated execution as the acceptance baseline.
+8. Exit ShotBinder and confirm notification activation registration is removed during shutdown and a later fresh notification can launch the app again.
+
+Record the Windows build, package/app version, app commit, each action, and result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Hosted Windows CI can verify compilation and the post-commit event tests, but it does not replace the interactive notification test. Keep P4-12 unchecked until the end-to-end smoke test is recorded.

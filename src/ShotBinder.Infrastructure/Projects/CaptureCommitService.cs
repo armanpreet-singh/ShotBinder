@@ -24,6 +24,12 @@ public sealed class CaptureCommitService
     private readonly ProjectDescriptorStore _descriptorStore;
 
     /// <summary>
+    /// Raised after the capture metadata transaction has committed successfully.
+    /// Observer failures are isolated from the already-committed capture.
+    /// </summary>
+    public event Action<CaptureItem>? CaptureCommitted;
+
+    /// <summary>
     /// Creates a capture commit service.
     /// </summary>
     /// <param name="descriptorStore">Optional project descriptor store.</param>
@@ -233,8 +239,33 @@ public sealed class CaptureCommitService
                 cancellationToken)
             .ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        NotifyCaptureCommitted(capture);
 
         return capture;
+    }
+
+    private void NotifyCaptureCommitted(CaptureItem capture)
+    {
+        var handlers = CaptureCommitted;
+        if (handlers is null)
+        {
+            return;
+        }
+
+        foreach (Action<CaptureItem> handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(capture);
+            }
+            catch (Exception exception)
+            {
+                // Notification/UI observers are best-effort. The database transaction
+                // has committed and must not be reported as failed due to a subscriber.
+                System.Diagnostics.Debug.WriteLine(
+                    $"ShotBinder capture-committed observer failed ({exception.GetType().FullName}).");
+            }
+        }
     }
 
     private static void EnsureImageMatchesStagedMetadata(
