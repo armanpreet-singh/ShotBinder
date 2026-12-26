@@ -142,7 +142,7 @@
                                                                 FontSize="12"
                                                                 FontWeight="SemiBold"
                                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                Text="Pending integration" />
+                                                                Text="{Binding CaptureStatusLabel}" />
                                                             <TextBlock
                                                                 Grid.Row="1"
                                                                 FontSize="12"
@@ -154,12 +154,12 @@
                                                                 FontSize="12"
                                                                 FontWeight="SemiBold"
                                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                Text="Not tracked yet" />
+                                                                Text="{Binding CaptureCountLabel}" />
                                                         </Grid>
                                                         <TextBlock
                                                             FontSize="11"
                                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                            Text="Live capture status and counts will appear when screenshot capture is implemented."
+                                                            Text="Copy a screenshot while this session is Capturing. Clipboard images are saved as original PNG files in the project."
                                                             TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
