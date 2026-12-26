@@ -1157,8 +1157,32 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs; src/ShotBinder.Infrastructure/Capture/StagedCaptureFile.cs; src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs; src/ShotBinder.App/ProjectDetailPage.xaml; src/ShotBinder.App/ProjectDetailPage.xaml.cs; tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs; tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs.
 
-**Verification:** PR-head Windows run [#51946683966](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51946683966) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 406 tests (127 Core + 279 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51947031839](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51947031839) is queued. No local Windows build or interactive file-picker test is claimed.
+**Verification:** PR-head Windows run [#51946683966](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51946683966) and post-merge integration run [#51947031839](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51947031839) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 406 tests (127 Core + 279 Infrastructure, 0 failed, 0 skipped). No local Windows build or interactive file-picker test is claimed.
 
 **Manual acceptance:** Follow the P4-14 manual image import smoke test in docs/TESTING.md. Keep P4-14 unchecked until format support, source-file preservation, invalid/cancel behavior, session-state gating, and reopen consistency are recorded.
 
 **Next:** P4-15 — run the 20-screenshot proof of concept. Keep P4-14 unchecked until interactive image-picker acceptance is recorded.
+
+
+
+## 2026-12-26 — P4-15: compose clipboard capture and 20-update proof
+
+**Branch:** `feature/p4-15-20-screenshot-proof`  
+**Status:** Implementation in progress; Windows CI and interactive 20-real-screenshot acceptance pending.
+
+- Added `ClipboardCaptureProcessor` to turn an independent copied clipboard payload into a validated PNG, atomically staged original, and SQLite capture record using `CaptureMethod=Clipboard`.
+- Added `ClipboardCapturePipeline`. It owns the native listener and session gate on the creating UI thread, copies image bytes in the clipboard callback and closes the clipboard before any conversion or storage, then queues copied payloads in a bounded channel with capacity two. A single worker processes conversion, file staging, and SQLite commit sequentially. Queue-full and capture-failure events are isolated and reported to the App.
+- The App owns the pipeline independently of the page. The listener remains active when the main window is hidden to the tray. Pause/Complete stop it; Resume creates a new instance. Switching to another project or session pauses the previous active session before retargeting. Explicit Tray Exit and real window close without a tray pause the session and release the listener before closing.
+- Added a transactional single-Capturing-session-per-project rule to `SessionLifecycleService`, together with transaction-aware project session listing and a regression test. This prevents one global clipboard update from being duplicated across several active sessions in a project.
+- Added per-session capture counts to `ProjectOpeningService` using a metadata-only query that includes empty sessions. Session cards now display status/count and update the count after each successful commit, whether clipboard or manual import. A project reopen reloads the authoritative counts from SQLite.
+- Added `ClipboardCapturePipelineTests.ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords`. It sends 20 synthetic `WM_CLIPBOARDUPDATE` messages through the real hidden listener HWND with a deterministic injected clipboard-data API, then verifies all 20 sequential capture records, canonical original files, exact PNG bytes, and SHA-256 metadata. This is an automated synthetic pipeline proof, not 20 actual Snipping Tool screenshots.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardCaptureProcessor.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardCapturePipeline.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardCapturePipelineTests.cs`.
+
+**Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `src/ShotBinder.Infrastructure/Projects/ProjectOpeningService.cs`; `src/ShotBinder.Infrastructure/Projects/SessionLifecycleService.cs`; `src/ShotBinder.Infrastructure/Storage/SessionRepository.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectOpeningServiceTests.cs`; `tests/ShotBinder.Infrastructure.Tests/SessionLifecycleServiceTests.cs`.
+
+**Verification:** Windows CI pending. No local Windows build or actual Snipping Tool acceptance is claimed.
+
+**Manual acceptance:** Follow the P4-15 twenty-screenshot clipboard proof in `docs/TESTING.md`. Keep P4-15 unchecked until 20 real screenshots, original files, metadata counts/hashes, notifications, Pause/Resume/Complete, tray hide, explicit Exit, and restart consistency are recorded.
+
+**Next:** Run P4-15 Windows CI, resolve build/test issues, and complete interactive acceptance.
