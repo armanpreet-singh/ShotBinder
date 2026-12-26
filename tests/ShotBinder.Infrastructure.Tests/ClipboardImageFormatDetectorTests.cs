@@ -133,7 +133,7 @@ public sealed class ClipboardImageFormatDetectorTests
     {
         var api = new FakeClipboardFormatApi
         {
-            RegisteredPngFormatId = 0,
+            PngFormatId = 0,
         };
         var detector = new ClipboardImageFormatDetector(api);
 
