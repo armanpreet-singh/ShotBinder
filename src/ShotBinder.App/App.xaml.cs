@@ -103,9 +103,23 @@ public partial class App : Application
             return;
         }
 
-        if (_clipboardCapturePipeline is { } pipeline
-            && _activeCaptureProject?.Id == project.Id)
+        if (_clipboardCapturePipeline is { } pipeline)
         {
+            if (_activeCaptureProject?.Id != project.Id)
+            {
+                if (_activeCaptureProject is { } previousProject
+                    && _activeCaptureSession is { State: SessionState.Capturing } previousSession)
+                {
+                    _ = await SessionLifecycle.TransitionAsync(
+                        previousProject,
+                        previousSession,
+                        SessionState.Paused);
+                }
+
+                await StopCurrentClipboardCapturePipelineAsync();
+                return;
+            }
+
             var activeSession = sessions.FirstOrDefault(session => session.Id == pipeline.SessionId);
             if (activeSession?.State != SessionState.Capturing)
             {
