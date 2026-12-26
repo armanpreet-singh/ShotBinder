@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Windowing;
@@ -29,6 +30,16 @@ public partial class App : Application
     private Project? _activeCaptureProject;
     private Session? _activeCaptureSession;
     private bool _exitRequested;
+    private readonly Channel<ThumbnailGenerationRequest> _thumbnailQueue =
+        Channel.CreateBounded<ThumbnailGenerationRequest>(
+            new BoundedChannelOptions(32)
+            {
+                AllowSynchronousContinuations = false,
+                FullMode = BoundedChannelFullMode.Wait,
+                SingleReader = true,
+                SingleWriter = false,
+            });
+    private Task _thumbnailWorker = Task.CompletedTask;
 
     public App()
     {
@@ -41,6 +52,7 @@ public partial class App : Application
         InitializeComponent();
 
         CaptureUndo = CaptureCommit.CreateUndoService();
+        CaptureThumbnailPersistence = CaptureCommit.CreateThumbnailPersistenceService();
 
         var localApplicationData = Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData);
@@ -52,6 +64,7 @@ public partial class App : Application
             logging.AddProvider(new ShotBinderFileLoggerProvider(logDirectory));
         });
         _logger = _loggerFactory.CreateLogger<App>();
+        _thumbnailWorker = ProcessThumbnailQueueAsync();
 
         AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
         _logger.LogInformation("ShotBinder application instance initialized.");
@@ -77,6 +90,8 @@ public partial class App : Application
     internal CaptureCommitService CaptureCommit { get; } = new();
 
     internal CaptureUndoService CaptureUndo { get; }
+
+    internal CaptureThumbnailPersistenceService CaptureThumbnailPersistence { get; }
 
     internal event Action<CaptureItem>? CaptureCommittedForUi;
 
@@ -414,6 +429,22 @@ public partial class App : Application
 
     private void OnCaptureCommitted(CaptureItem capture)
     {
+        if (_activeCaptureProject is { } project)
+        {
+            if (!_thumbnailQueue.Writer.TryWrite(new ThumbnailGenerationRequest(project, capture)))
+            {
+                _logger?.LogWarning(
+                    "The thumbnail generation queue is full. Capture {CaptureId} remains committed without a preview; it can be regenerated later.",
+                    capture.Id);
+            }
+        }
+        else
+        {
+            _logger?.LogWarning(
+                "Capture {CaptureId} was committed without an active project context for thumbnail generation.",
+                capture.Id);
+        }
+
         var window = _window;
         if (window is null)
         {
@@ -464,6 +495,33 @@ public partial class App : Application
             _logger?.LogWarning(
                 "Capture sequence {CaptureSequence} was saved, but the UI dispatcher was unavailable for its notification.",
                 capture.Sequence);
+        }
+    }
+
+    private async Task ProcessThumbnailQueueAsync()
+    {
+        await foreach (var request in _thumbnailQueue.Reader.ReadAllAsync().ConfigureAwait(false))
+        {
+            try
+            {
+                var persistedPath = await CaptureThumbnailPersistence.GenerateAndPersistAsync(
+                        request.Project,
+                        request.Capture)
+                    .ConfigureAwait(false);
+                _logger?.LogDebug(
+                    "Capture thumbnail generated and persisted. CaptureId={CaptureId}, RelativePath={ThumbnailPath}",
+                    request.Capture.Id,
+                    persistedPath);
+            }
+            catch (Exception exception)
+            {
+                // Original captures and metadata are already committed. Thumbnail failures
+                // must not turn a successful screenshot into a failed capture.
+                _logger?.LogWarning(
+                    exception,
+                    "Thumbnail generation failed for capture {CaptureId}; the original remains available.",
+                    request.Capture.Id);
+            }
         }
     }
 
@@ -596,6 +654,17 @@ public partial class App : Application
         await PauseAndStopClipboardCaptureAsync();
 
         CaptureCommit.CaptureCommitted -= OnCaptureCommitted;
+        _thumbnailQueue.Writer.TryComplete();
+        try
+        {
+            await _thumbnailWorker.ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(
+                exception,
+                "The thumbnail generation queue did not drain cleanly during application shutdown.");
+        }
 
         if (_captureNotifications is { } captureNotifications)
         {
@@ -695,6 +764,8 @@ public partial class App : Application
         // Do not call SetObserved. Logging must not change the runtime's
         // configured exception-escalation policy.
     }
+
+    private sealed record ThumbnailGenerationRequest(Project Project, CaptureItem Capture);
 
     private void OnProcessExit(object? sender, EventArgs args)
     {
