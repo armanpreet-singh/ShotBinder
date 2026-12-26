@@ -82,6 +82,63 @@ public sealed class SessionLifecycleServiceTests
     }
 
     [Fact]
+    public async Task AllowsOnlyOneCapturingSessionPerProjectAndAllowsAnotherAfterPause()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var firstReady = await CreateSessionAsync(
+                workspace,
+                "First capture session",
+                cancellationToken);
+            var secondReady = await CreateSessionAsync(
+                workspace,
+                "Second capture session",
+                cancellationToken);
+            var service = new SessionLifecycleService();
+
+            var firstCapturing = await service.TransitionAsync(
+                workspace.Project,
+                firstReady,
+                SessionState.Capturing,
+                cancellationToken);
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => service.TransitionAsync(
+                    workspace.Project,
+                    secondReady,
+                    SessionState.Capturing,
+                    cancellationToken));
+            Assert.Contains("Only one session per project", exception.Message, StringComparison.Ordinal);
+
+            var storedFirst = await LoadSessionAsync(workspace, firstReady.Id, cancellationToken);
+            var storedSecond = await LoadSessionAsync(workspace, secondReady.Id, cancellationToken);
+            Assert.Equal(SessionState.Capturing, storedFirst.State);
+            Assert.Equal(SessionState.Ready, storedSecond.State);
+
+            var pausedFirst = await service.TransitionAsync(
+                workspace.Project,
+                firstCapturing,
+                SessionState.Paused,
+                cancellationToken);
+            var capturingSecond = await service.TransitionAsync(
+                workspace.Project,
+                storedSecond,
+                SessionState.Capturing,
+                cancellationToken);
+
+            Assert.Equal(SessionState.Paused, pausedFirst.State);
+            Assert.Equal(SessionState.Capturing, capturingSecond.State);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task CanCompleteAReadySessionWithoutStartingCapture()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
