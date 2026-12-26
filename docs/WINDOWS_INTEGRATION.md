@@ -78,11 +78,22 @@ The detector uses `IsClipboardFormatAvailable` and does not open the clipboard o
 
 ## Clipboard image data copying (P4-06)
 
-- \`ClipboardDataCopier\` is created and called on the clipboard listener's owning thread. It receives the listener's HWND as the \`OpenClipboard\` owner window.
-- Clipboard open contention is retried up to three times with a short delay. If all attempts fail, the copier returns no image and does not call \`CloseClipboard\`.
+- `ClipboardDataCopier` is created and called on the clipboard listener's owning thread. It receives the listener's HWND as the `OpenClipboard` owner window.
+- Clipboard open contention is retried up to three times with a short delay. If all attempts fail, the copier returns no image and does not call `CloseClipboard`.
 - Once open, the copier rechecks available formats and attempts registered PNG, CF_DIBV5, CF_DIB, then CF_BITMAP. A null handle or unusable representation falls through to the next candidate.
-- PNG, CF_DIBV5, and CF_DIB use clipboard-owned HGLOBAL handles. The copier checks \`GlobalSize\`, enforces a 256 MiB maximum, locks only while copying into a new managed byte array, and always unlocks before closing the clipboard.
-- CF_BITMAP is an HBITMAP, not an HGLOBAL. The adapter copies it to a top-down 32-bit BI_RGB DIB with \`GetObjectW\` and \`GetDIBits\` while the clipboard is open. The clipboard-owned HBITMAP is not deleted or retained.
-- Every successful open is paired with \`CloseClipboard\` in a \`finally\` block. Returned \`ClipboardImageData\` owns its byte buffer and carries the source clipboard format and native format ID.
+- PNG, CF_DIBV5, and CF_DIB use clipboard-owned HGLOBAL handles. The copier checks `GlobalSize`, enforces a 256 MiB maximum, locks only while copying into a new managed byte array, and always unlocks before closing the clipboard.
+- CF_BITMAP is an HBITMAP, not an HGLOBAL. The adapter copies it to a top-down 32-bit BI_RGB DIB with `GetObjectW` and `GetDIBits` while the clipboard is open. The clipboard-owned HBITMAP is not deleted or retained.
+- Every successful open is paired with `CloseClipboard` in a `finally` block. Returned `ClipboardImageData` owns its byte buffer and carries the source clipboard format and native format ID.
 - The copier returns only copied bytes. It does not decode the image, encode PNG, hash, stage, persist, or update capture metadata. P4-07 owns image decoding and lossless file output.
 
+
+## Clipboard image normalization (P4-07)
+
+- `ClipboardImagePngConverter` receives a process-owned `ClipboardImageData` buffer after P4-06 has closed the clipboard.
+- Registered PNG payloads first pass explicit PNG signature, chunk ordering, critical-chunk, and per-chunk CRC validation. Windows Graphics Imaging then opens the container and materializes pixel data before the original bytes are preserved byte-for-byte. No encode/decode rewrite is used for an already encoded PNG, so its original PNG chunks, color profile, and metadata are retained.
+- CF_DIB, CF_DIBV5, and the DIB payload returned by the CF_BITMAP adapter are wrapped with a 14-byte BMP file header. The converter validates the DIB header, supported header sizes, planes, bit depth, compression, color table, V5 profile bounds, and uncompressed pixel data before creating the BMP stream.
+- Windows Graphics Imaging decodes the BMP container to a BGRA8 straight-alpha `SoftwareBitmap`. The built-in PNG `BitmapEncoder` encodes the bitmap with lossless PNG compression. Supported DIB headers are BITMAPINFOHEADER, BITMAPV2INFOHEADER, BITMAPV3INFOHEADER, BITMAPV4HEADER, and BITMAPV5HEADER.
+- The converter accepts at most 64 million decoded pixels and 256 MiB of input or encoded output. Its result, `LosslessCaptureImage`, contains the complete PNG file bytes, source format, width, height, byte size, MIME type, and `.png` extension.
+- P4-07 returns the PNG file payload in memory only. It does not create a project directory, write into staging, move files to Originals, hash the data, or commit capture metadata. P4-08 owns staging and file verification; P4-09 owns capture metadata.
+
+The implementation uses the Windows SDK's C#/WinRT projections for `Windows.Graphics.Imaging` and the Windows bitmap/PNG codecs. The Windows SDK-targeted TFM supplies the SDK projections and runtime assemblies. See Microsoft's [C#/WinRT projection guidance](https://learn.microsoft.com/en-us/windows/apps/develop/platform/csharp-winrt/), [BitmapDecoder](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.bitmapdecoder), and [BitmapEncoder](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.bitmapencoder) documentation. The decoder supports BMP and PNG, and the encoder provides a built-in PNG encoder.

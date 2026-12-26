@@ -378,7 +378,7 @@ Record Windows build, app commit, project fixture, and each result in docs/IMPLE
 
 ## Session state machine tests (P3-08)
 
-Core tests for \`SessionStateMachine\` verify:
+Core tests for `SessionStateMachine` verify:
 
 - The full 4 × 4 current/next state matrix, including rejection of self-transitions, skipped transitions, and undefined enum values.
 - Ready → Capturing, Capturing → Paused, Paused → Capturing, and completion from Ready, Capturing, or Paused.
@@ -510,7 +510,7 @@ The production adapter uses `RegisterClipboardFormatW("PNG")` and `IsClipboardFo
 
 ## Clipboard image data copy tests (P4-06)
 
-Windows Infrastructure tests for \`ClipboardDataCopier\` use a fake \`IClipboardDataApi\`; they do not open, read, replace, or modify the real clipboard. They verify:
+Windows Infrastructure tests for `ClipboardDataCopier` use a fake `IClipboardDataApi`; they do not open, read, replace, or modify the real clipboard. They verify:
 
 - The copier detects the currently available formats after opening the clipboard and copies the highest-priority retrievable representation.
 - A failed preferred handle, zero-sized or oversized global memory block, or failed global lock falls through to the next available representation. A failed CF_BITMAP conversion returns no image result.
@@ -520,3 +520,19 @@ Windows Infrastructure tests for \`ClipboardDataCopier\` use a fake \`IClipboard
 - The 256 MiB maximum payload size is enforced before allocating or copying global memory. Calls from a thread other than the copier's creating thread are rejected.
 
 The production adapter uses OpenClipboard, GetClipboardData, GlobalSize, GlobalLock, GlobalUnlock, and CloseClipboard for HGLOBAL formats. CF_BITMAP is copied to a DIB with GetObjectW/GetDIBits while the clipboard remains open. P4-07 owns image decoding, lossless PNG normalization, and file output. No app/UI capture-flow composition is introduced by P4-06.
+
+
+## Clipboard image PNG conversion tests (P4-07)
+
+Windows Infrastructure tests for `ClipboardImagePngConverter` use a fake clipboard API to copy fixed byte arrays into process-owned memory, then exercise the actual Windows Graphics Imaging decoder and PNG encoder. They verify:
+
+- A valid PNG clipboard payload has its chunk ordering and CRC checksums validated, is decoded for pixel validation, and is then preserved byte-for-byte, including its existing metadata.
+- CF_DIB and CF_DIBV5 payloads are wrapped as BMP containers, decoded, and encoded as lossless PNG. The DIB produced by the CF_BITMAP copy adapter follows the same conversion path.
+- DIB header size/version, dimensions, planes, bit depth, compression, palette bounds, V5 profile bounds, and uncompressed pixel-array length are validated before decoding.
+- Truncated or unsupported DIB data, malformed PNG data, and images larger than the 64-million-pixel limit are rejected.
+- Cancellation is observed before image decoding and between decode/encode stages.
+
+These tests do not access the real clipboard or write to disk. They validate Windows' built-in bitmap and PNG codecs on the Windows test runner. The converter returns complete PNG file bytes and dimensions in memory; P4-08 owns project-local staging and verification.
+
+
+The PNG tests verify that chunk integrity is checked independently of the WIC decoder: changing compressed IDAT data without updating that chunk's CRC is rejected. Full pixel decoding still occurs before preserving valid source bytes.
