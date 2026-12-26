@@ -75,7 +75,7 @@ public sealed class CaptureCommitServiceTests
 
             var first = await CommitOneAsync(workspace, service, firstSession, image, cancellationToken);
             var second = await CommitOneAsync(workspace, service, firstSession, image, cancellationToken);
-            var pausedFirstSession = await new SessionLifecycleService().TransitionAsync(
+            _ = await new SessionLifecycleService().TransitionAsync(
                 workspace.Project,
                 firstSession,
                 SessionState.Paused,
