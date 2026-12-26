@@ -236,9 +236,9 @@ public sealed class SystemTrayIconHost : IDisposable
             _iconAdded = true;
             if (!_trayApi.SetIconVersion(windowHandle, TrayIconId))
             {
-                throw new Win32Exception(
-                    _trayApi.GetLastError(),
-                    "Windows could not configure the ShotBinder notification-area icon.");
+                // The icon is still usable with the legacy callback messages, which this
+                // host also handles. Do not discard a successfully registered icon.
+                Debug.WriteLine("Windows did not enable notification-area callback version 4.");
             }
         }
         catch
@@ -345,11 +345,7 @@ public sealed class SystemTrayIconHost : IDisposable
             _iconAdded = true;
             if (!_trayApi.SetIconVersion(windowHandle, TrayIconId))
             {
-                _ = _trayApi.DeleteIcon(windowHandle, TrayIconId);
-                _iconAdded = false;
-                throw new Win32Exception(
-                    _trayApi.GetLastError(),
-                    "Windows could not restore the ShotBinder notification-area icon version.");
+                Debug.WriteLine("Windows did not restore notification-area callback version 4.");
             }
         }
         catch (Exception exception)
