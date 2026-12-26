@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using ShotBinder.Infrastructure.Diagnostics;
+using ShotBinder.Infrastructure.Hotkeys;
 using ShotBinder.Infrastructure.Projects;
 
 namespace ShotBinder.App;
@@ -14,6 +15,7 @@ public partial class App : Application
     private ILoggerFactory? _loggerFactory;
     private ILogger<App>? _logger;
     private Window? _window;
+    private GlobalHotkeyService? _hotkeys;
 
     public App()
     {
@@ -41,6 +43,8 @@ public partial class App : Application
     }
 
     internal Window? HostWindow => _window;
+
+    internal GlobalHotkeyService? Hotkeys => _hotkeys;
 
     internal RecentProjectStore RecentProjects { get; } = new();
 
@@ -70,10 +74,39 @@ public partial class App : Application
         _window.Closed += (_, _) =>
         {
             logger.LogInformation("Main window closed.");
+            _hotkeys?.Dispose();
+            _hotkeys = null;
         };
+
+        try
+        {
+            _hotkeys = new GlobalHotkeyService();
+            _hotkeys.ShowWindowRequested += OnShowWindowHotkeyRequested;
+            logger.LogInformation(
+                "Global ShotBinder shortcut initialized. Registered={IsRegistered}, Gesture={Gesture}",
+                _hotkeys.IsRegistered,
+                _hotkeys.ShowWindowGesture.DisplayName);
+            if (!_hotkeys.IsRegistered)
+            {
+                logger.LogWarning("Global ShotBinder shortcut is unavailable: {Status}", _hotkeys.StatusMessage);
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "The global ShotBinder shortcut could not be initialized. The application will remain available.");
+        }
+
         _window.Activate();
 
         logger.LogInformation("Main window activated.");
+    }
+
+    private void OnShowWindowHotkeyRequested(object? sender, EventArgs args)
+    {
+        _window?.Activate();
+        _logger?.LogDebug("ShotBinder window activated by its global shortcut.");
     }
 
     private void OnUnhandledXamlException(
