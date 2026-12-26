@@ -637,7 +637,7 @@ public sealed partial class ProjectDetailPage : Page
                 openedProject.Project);
             _selectedProject = openedProject.Project;
             _projectLoaded = true;
-            SetProjectActionsEnabled(true);
+            SetProjectActionsEnabled(false);
             _sessions.Clear();
 
             foreach (var session in openedProject.Sessions)
@@ -706,6 +706,8 @@ public sealed partial class ProjectDetailPage : Page
                     "ShotBinder could not start clipboard capture for this project. The active session was paused when possible. Try Resume after resolving the issue.";
                 StatusTextBlock.Visibility = Visibility.Visible;
             }
+
+            SetProjectActionsEnabled(_projectLoaded);
         }
         catch (Exception exception)
         {
