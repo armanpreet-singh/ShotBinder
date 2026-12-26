@@ -130,3 +130,12 @@ See Microsoft's [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32
 
 PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed the packaged WinUI probe, formatting, Release build (0 warnings/errors), and 380 tests. Interactive shortcut, conflict, restart, and shutdown checks remain required.
 
+
+
+## System tray icon (P4-11)
+
+The tray host uses Win32 `Shell_NotifyIcon` with a stable icon GUID, tooltip, and callback message. It owns an invisible top-level window on the application's UI thread so it can receive the registered `TaskbarCreated` broadcast and restore the icon after Windows Explorer restarts. It does not create a message loop or polling thread. The host handles left-click/key selection and right-click context-menu requests; the menu is implemented with native popup-menu APIs and contains Open ShotBinder and Exit ShotBinder.
+
+A healthy tray host allows the main window's `AppWindow.Closing` event to cancel a system close and hide the window. Explicit Exit is the only tray action that permits the main window to close. Before termination, the application deletes its notification-area icon and disposes the tray host and global hotkey service on the creating UI thread. If tray creation fails, the application logs the failure and allows normal window-close behavior.
+
+The icon handle is borrowed from the running application's main window (with a shared system-application icon fallback); it is not destroyed by the tray host. The host owns only its notification-area registration and native callback window.

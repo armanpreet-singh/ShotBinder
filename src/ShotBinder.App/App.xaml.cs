@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Windowing;
 using ShotBinder.Infrastructure.Diagnostics;
 using ShotBinder.Infrastructure.Hotkeys;
 using ShotBinder.Infrastructure.Projects;
+using ShotBinder.Infrastructure.Tray;
 
 namespace ShotBinder.App;
 
@@ -16,6 +18,8 @@ public partial class App : Application
     private ILogger<App>? _logger;
     private Window? _window;
     private GlobalHotkeyService? _hotkeys;
+    private SystemTrayIconHost? _trayIcon;
+    private bool _exitRequested;
 
     public App()
     {
@@ -71,11 +75,11 @@ public partial class App : Application
         logger.LogInformation("Application launch requested.");
 
         _window = new MainWindow();
+        _window.AppWindow.Closing += OnMainWindowClosing;
         _window.Closed += (_, _) =>
         {
             logger.LogInformation("Main window closed.");
-            _hotkeys?.Dispose();
-            _hotkeys = null;
+            DisposeNativeHosts(logger);
         };
 
         try
@@ -98,6 +102,21 @@ public partial class App : Application
                 "The global ShotBinder shortcut could not be initialized. The application will remain available.");
         }
 
+        try
+        {
+            var windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(_window);
+            _trayIcon = new SystemTrayIconHost(windowHandle);
+            _trayIcon.OpenRequested += OnTrayOpenRequested;
+            _trayIcon.ExitRequested += OnTrayExitRequested;
+            logger.LogInformation("ShotBinder notification-area icon registered.");
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "The ShotBinder tray icon could not be initialized. The application will close normally instead of hiding to the tray.");
+        }
+
         _window.Activate();
 
         logger.LogInformation("Main window activated.");
@@ -105,8 +124,85 @@ public partial class App : Application
 
     private void OnShowWindowHotkeyRequested(object? sender, EventArgs args)
     {
-        _window?.Activate();
-        _logger?.LogDebug("ShotBinder window activated by its global shortcut.");
+        ShowMainWindow("global shortcut");
+    }
+
+    private void OnTrayOpenRequested(object? sender, EventArgs args)
+    {
+        ShowMainWindow("notification-area icon");
+    }
+
+    private void OnTrayExitRequested(object? sender, EventArgs args)
+    {
+        _exitRequested = true;
+        if (_window is { } window)
+        {
+            window.Close();
+            return;
+        }
+
+        _logger?.LogError("A tray Exit command was received without an active main window.");
+    }
+
+    private void OnMainWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_exitRequested || _trayIcon?.IsRegistered != true)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        sender.Hide();
+        _logger?.LogInformation("Main window hidden to the notification area.");
+    }
+
+    private void ShowMainWindow(string activationSource)
+    {
+        if (_window is null)
+        {
+            return;
+        }
+
+        _window.AppWindow.Show();
+        _logger?.LogDebug("ShotBinder window shown from {ActivationSource}.", activationSource);
+    }
+
+    private void DisposeNativeHosts(ILogger logger)
+    {
+        if (_trayIcon is { } trayIcon)
+        {
+            trayIcon.OpenRequested -= OnTrayOpenRequested;
+            trayIcon.ExitRequested -= OnTrayExitRequested;
+            try
+            {
+                trayIcon.Dispose();
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "The ShotBinder tray icon could not be removed cleanly.");
+            }
+            finally
+            {
+                _trayIcon = null;
+            }
+        }
+
+        if (_hotkeys is { } hotkeys)
+        {
+            hotkeys.ShowWindowRequested -= OnShowWindowHotkeyRequested;
+            try
+            {
+                hotkeys.Dispose();
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "The ShotBinder global shortcut could not be released cleanly.");
+            }
+            finally
+            {
+                _hotkeys = null;
+            }
+        }
     }
 
     private void OnUnhandledXamlException(

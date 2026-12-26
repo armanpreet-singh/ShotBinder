@@ -241,3 +241,12 @@ A successful verification atomically moves the file to `Originals/<session-id-N>
 Before opening the metadata transaction, the service resolves only the canonical `Originals/<session-id-N>/<capture-id-N>.png` path, opens the final file without write/delete sharing, and compares every byte against the exact `LosslessCaptureImage` passed to P4-08. It computes the lowercase SHA-256 fingerprint during that streaming comparison and keeps the file handle open through the metadata commit. The capture sequence is allocated as the next one-based value scoped to the session inside the same SQLite transaction as the insert.
 
 The persisted `CaptureItem` contains UTC time, capture method, original path, reserved canonical thumbnail path, image dimensions, verified file size, MIME type, SHA-256 fingerprint, and optional source application name. The thumbnail path is reserved metadata only; P5-01 owns thumbnail generation. If metadata commit fails after the original file has been placed, the file is left intact for the recovery behavior defined in P11-01. The service does not change session state or create derived assets.
+
+
+## System tray integration (P4-11)
+
+The notification-area icon is owned by an Infrastructure Win32 host and is registered with `Shell_NotifyIcon`. Its callback window is created and destroyed on the existing WinUI UI thread; no polling loop or worker thread is introduced. The icon is removed on explicit application exit and the host releases its native window resources deterministically. The host re-adds the icon when the Windows taskbar is recreated.
+
+The tray icon exposes two actions: **Open ShotBinder** and **Exit ShotBinder**. A left click/key selection opens and activates the main window. Closing the main window through its system affordance hides it rather than terminating the process while tray registration is healthy. Explicit Exit bypasses close-to-tray, removes the icon, disposes the tray host and global hotkey service, and lets the application terminate. If tray initialization fails, the application remains usable and window closing falls back to the normal close behavior.
+
+P4-11 does not add startup-on-login, capture controls, notifications, a background service, or project/session behavior. Tray and window lifecycle actions execute on the UI thread.

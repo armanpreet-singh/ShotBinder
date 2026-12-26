@@ -584,3 +584,19 @@ Run on the documented Windows 11 x64 product-test environment:
 8. Close ShotBinder and confirm the global shortcut is unregistered so another process can claim it.
 
 Record the Windows build, app commit, shortcut tested, conflict fixture, and each result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Packaged WinUI CI verifies compilation and automated Infrastructure tests exercise the native window/adapter boundary, but neither replaces the interactive test. PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped) and the Release build with 0 warnings/errors. Keep P4-10 unchecked until the interactive manual acceptance above is recorded.
+
+
+## System tray manual Windows smoke test (P4-11)
+
+Run on the documented Windows 11 x64 product-test environment:
+
+1. Launch ShotBinder and confirm a single ShotBinder icon appears in the Windows notification area. Confirm startup succeeds if tray registration is unavailable and that the application logs the failure.
+2. Left-click the tray icon and confirm the main window is visible and activated. Confirm keyboard selection of the icon's default action also opens the window when supported by Windows.
+3. Right-click the tray icon and confirm the menu contains **Open ShotBinder** and **Exit ShotBinder**. Select Open and confirm the window is restored and activated.
+4. Close the main window with its title-bar close button. Confirm the process remains available and the tray icon remains present. Use the tray icon to restore the window.
+5. Trigger the configured global hotkey while the window is hidden. Confirm ShotBinder is shown and activated.
+6. Select Exit from the tray menu. Confirm the icon is removed, the process exits, and the global shortcut is released so another process can register it.
+7. Restart ShotBinder and confirm exactly one tray icon is created. Restart Windows Explorer while ShotBinder is running and confirm the icon is re-added without creating duplicates.
+8. Confirm no tray icon remains after normal process exit or failed tray initialization.
+
+Record the Windows build, app commit, each action, and result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Hosted Windows CI verifies compilation and automated native-boundary tests but does not replace the interactive shell/taskbar check. Keep P4-11 unchecked until this smoke test is recorded.
