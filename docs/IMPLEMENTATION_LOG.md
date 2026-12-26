@@ -1002,11 +1002,11 @@ This log records completed implementation chunks and verification evidence. It i
 **Status:** Implementation committed; pull request and Windows CI validation pending.
 
 - Added `ClipboardImagePngConverter` and `LosslessCaptureImage`. The result contains the complete PNG file payload, source clipboard format, validated pixel dimensions, byte size, MIME type, and canonical extension.
-- PNG clipboard data is decoded through its complete pixel payload to validate the container, chunk checksums, and dimensions, then preserved byte-for-byte so its original lossless payload, metadata, and color profile are retained.
+- PNG clipboard data is decoded through its complete pixel payload to validate the container, compressed image payloads, and dimensions, then preserved byte-for-byte so its original lossless payload, metadata, and color profile are retained.
 - DIB, DIBV5, and the DIB representation returned for CF_BITMAP are validated and wrapped with a BMP file header. The Windows Graphics Imaging decoder creates a BGRA8 straight-alpha software bitmap; the built-in PNG encoder writes a lossless PNG.
 - Supported DIB headers are BITMAPINFOHEADER, BITMAPV2INFOHEADER, BITMAPV3INFOHEADER, BITMAPV4HEADER, and BITMAPV5HEADER. Validation checks header fields, dimensions, planes, bit depth, compression, color table bounds, optional V5 profile bounds, and uncompressed pixel-array length.
 - The converter rejects images exceeding 64 million decoded pixels or 256 MiB of input/output data. It does not create files, write to staging, hash image content, or update capture metadata; P4-08 owns staging and verification.
-- Ten Windows Infrastructure tests use a fake clipboard API to supply controlled image bytes and exercise the actual Windows image codec. They cover PNG byte preservation and corrupt image-chunk checksums, DIB and DIBV5 conversion, CF_BITMAP conversion, truncated/unsupported DIB headers, excessive pixel dimensions, malformed PNG data, and cancellation.
+- Ten Windows Infrastructure tests use a fake clipboard API to supply controlled image bytes and exercise the actual Windows image codec. They cover PNG byte preservation and corrupt image-compressed image payloads, DIB and DIBV5 conversion, CF_BITMAP conversion, truncated/unsupported DIB headers, excessive pixel dimensions, malformed PNG data, and cancellation.
 
 **Files added:** `src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
 
