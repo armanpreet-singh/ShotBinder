@@ -955,23 +955,42 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Automated tests added:** Windows Infrastructure tests cover inactive initial states, active registration and event forwarding, pause/resume, completion, invalid transitions, session identity, owner-thread enforcement, reconciliation of a pre-registered host, and disposal. All clipboard messages are synthetic; no real clipboard contents are read or changed.
 
-**Verification:** PR-head Windows run [#51920857871](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51920857871) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51923501609](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51923501609) is pending. No real clipboard contents were read or changed.
+**Verification:** PR-head Windows run [#51920857871](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51920857871) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51923501609](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51923501609) passed 290 tests (127 Core + 163 Infrastructure, 0 failed, 0 skipped) with 0 Release build warnings/errors. No real clipboard contents were read or changed.
 
 **Next:** P4-05 — detect supported clipboard image formats.
 
 
 ## 2026-12-26 — P4-05: detect supported clipboard image formats
 
-**Branch:** `feature/p4-05-detect-clipboard-image-formats`  
+**Branch:** \`feature/p4-05-detect-clipboard-image-formats\`  
+**Status:** Merged in PR [#42](https://github.com/armanpreet-singh/ShotBinder/pull/42) at \`d710f796d4288510b61fe7d52cc9559dfad1647e\`.
+
+- Added \`ClipboardImageFormatDetector\` and a testable clipboard-format API boundary. The detector reports registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order, including native format IDs.
+- Registered PNG is optional. If \`RegisterClipboardFormatW("PNG")\` returns zero, standard bitmap format detection continues.
+- Each detection call rechecks availability through \`IsClipboardFormatAvailable\`; detection does not open the clipboard or retrieve, lock, copy, or decode image data.
+- Seven Windows Infrastructure tests use a fake format API and verify preference ordering, filtering, no-match behavior, PNG-registration fallback, repeated detection, zero-ID handling, and null argument validation. No real clipboard contents are accessed.
+
+**Files added:** \`src/ShotBinder.Infrastructure/Capture/ClipboardImageFormatDetector.cs\`; \`tests/ShotBinder.Infrastructure.Tests/ClipboardImageFormatDetectorTests.cs\`.
+
+**Verification:** PR-head Windows run [#51924768366](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51924768366) and post-merge integration run [#51925272739](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51925272739) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 297 tests (127 Core + 170 Infrastructure, 0 failed, 0 skipped). No real clipboard contents were read or changed.
+
+**Next:** P4-06 — copy clipboard data quickly.
+
+
+## 2026-12-26 — P4-06: copy clipboard data quickly
+
+**Branch:** \`feature/p4-06-copy-clipboard-data-quickly\`  
 **Status:** Implementation committed; pull request and Windows CI validation pending.
 
-- Added `ClipboardImageFormatDetector` and a testable clipboard-format API boundary. The detector reports registered PNG, CF_DIBV5, CF_DIB, and CF_BITMAP in preferred order, including each native format ID.
-- Registered PNG is optional. If `RegisterClipboardFormatW("PNG")` returns zero, standard bitmap format detection continues.
-- Each notification rechecks format availability through `IsClipboardFormatAvailable`; the detector does not call `OpenClipboard` or `GetClipboardData`, lock memory, or copy/decode image data.
-- Windows Infrastructure tests use a fake format API and verify preference ordering, filtering, no-match behavior, PNG registration fallback, repeated detection, zero-ID handling, and null argument validation. No real clipboard contents are accessed.
+- Added \`IClipboardDataApi\`, \`Win32ClipboardDataApi\`, \`ClipboardDataCopier\`, and the process-owned \`ClipboardImageData\` result.
+- The copier opens the clipboard with the listener window handle, retries a busy clipboard up to three times with short delays, and checks the preferred supported formats only after opening the clipboard.
+- PNG, CF_DIBV5, and CF_DIB HGLOBAL data is copied into a new managed byte array while locked, then unlocked. The clipboard is closed in a \`finally\` block before the result is returned. Clipboard-owned handles are never freed or retained.
+- CF_BITMAP is converted to a top-down 32-bit BI_RGB DIB with \`GetDIBits\` while the clipboard remains open. The HBITMAP remains clipboard-owned.
+- A 256 MiB maximum payload size protects the copy boundary from unbounded allocations. No image decoding, normalization to PNG, hashing, or disk I/O is introduced.
+- Thirteen Windows Infrastructure tests use a fake API and verify preferred-format copying, fallback after failed retrieval/zero-sized or un-lockable global memory, empty formats, and the no-result case for failed bitmap conversion, clipboard contention, unconditional close, native close failure, the size cap, CF_BITMAP handling, thread affinity, and null argument validation. No real clipboard is opened or changed by the tests.
 
-**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardImageFormatDetector.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImageFormatDetectorTests.cs`.
+**Files added:** \`src/ShotBinder.Infrastructure/Capture/IClipboardDataApi.cs\`; \`src/ShotBinder.Infrastructure/Capture/ClipboardImageData.cs\`; \`src/ShotBinder.Infrastructure/Capture/ClipboardDataCopier.cs\`; \`src/ShotBinder.Infrastructure/Capture/Win32ClipboardDataApi.cs\`; \`tests/ShotBinder.Infrastructure.Tests/ClipboardDataCopierTests.cs\`.
 
 **Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
 
-**Next:** P4-06 — copy clipboard data quickly.
+**Next:** P4-07 — convert clipboard image data to a lossless capture file.
