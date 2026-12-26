@@ -1121,7 +1121,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-13: add Pause/Undo behavior
 
 **Branch:** `feature/p4-13-pause-undo-behavior`  
-**Status:** Implementation in progress; Windows CI and interactive Windows acceptance pending.
+**Status:** Merged in PR [#50](https://github.com/armanpreet-singh/ShotBinder/pull/50) at `953dc2d3d7124590530d53e7f0385580632b74ff`.
 
 - Reused the persisted P3-09 session Pause/Resume transitions and P4-04 clipboard gate. Pausing unregisters clipboard intake; resuming registers it. Undo is allowed while Capturing or Paused and does not change the session state.
 - Added `CaptureUndoService` to revalidate project/session metadata and undo exactly the newest capture from the selected session.
@@ -1134,8 +1134,8 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Storage/CaptureRepository.cs`; `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`.
 
-**Verification:** Windows CI pending. No local Windows build or interactive UI test is claimed.
+**Verification:** PR-head Windows run [#51944731162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51944731162) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 400 tests (127 Core + 273 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51945767581](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51945767581) is running. No local Windows build or interactive UI test is claimed.
 
 **Manual acceptance:** Follow the P4-13 Pause/Undo smoke test in `docs/TESTING.md`. Keep P4-13 unchecked until the pause/intake, undo confirmation, newest-only removal, dependency rollback, and restart checks are recorded.
 
-**Next:** Run P4-13 Windows CI, resolve any build/test/formatting issues, and complete interactive acceptance before marking the task done.
+**Next:** P4-14 — add manual image import. P4-13 remains unchecked until interactive Windows acceptance is recorded.
