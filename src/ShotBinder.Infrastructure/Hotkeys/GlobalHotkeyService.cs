@@ -19,7 +19,6 @@ public sealed class GlobalHotkeyService : IDisposable
         GlobalHotkeyHost? host = null,
         HotkeySettingsStore? settingsStore = null)
     {
-        _host = host ?? new GlobalHotkeyHost();
         _settingsStore = settingsStore ?? new HotkeySettingsStore();
 
         try
@@ -37,6 +36,7 @@ public sealed class GlobalHotkeyService : IDisposable
                 "Saved shortcut settings could not be read. The default shortcut is being used.";
         }
 
+        _host = host ?? new GlobalHotkeyHost();
         _host.HotkeyPressed += OnHostHotkeyPressed;
         try
         {
