@@ -52,6 +52,12 @@ public sealed partial class ProjectDetailPage : Page
     {
         base.OnNavigatedTo(e);
 
+        var app = (App)Application.Current;
+        app.CaptureCommittedForUi -= OnCaptureCommittedForUi;
+        app.CaptureCommittedForUi += OnCaptureCommittedForUi;
+        app.ClipboardCaptureStatusChanged -= OnClipboardCaptureStatusChanged;
+        app.ClipboardCaptureStatusChanged += OnClipboardCaptureStatusChanged;
+
         _selectedProject = e.Parameter as Project;
         SetProjectActionsEnabled(false);
         _projectLoaded = false;
@@ -66,6 +72,15 @@ public sealed partial class ProjectDetailPage : Page
 
         ProjectNameTextBlock.Text = _selectedProject.Name;
         ProjectRootPathTextBlock.Text = _selectedProject.RootPath;
+    }
+
+    protected override void OnNavigatedFrom(NavigationEventArgs e)
+    {
+        var app = (App)Application.Current;
+        app.CaptureCommittedForUi -= OnCaptureCommittedForUi;
+        app.ClipboardCaptureStatusChanged -= OnClipboardCaptureStatusChanged;
+
+        base.OnNavigatedFrom(e);
     }
 
     private async void ProjectDetailPage_Loaded(object sender, RoutedEventArgs e)
@@ -252,6 +267,18 @@ public sealed partial class ProjectDetailPage : Page
             StatusTextBlock.Text = undoneCapture is null
                 ? "This session has no captures to undo."
                 : $"Capture {undoneCapture.Sequence} was removed from this session.";
+            for (var index = 0; index < _sessions.Count; index++)
+            {
+                if (_sessions[index].Session.Id == item.Session.Id)
+                {
+                    _sessions[index] = _sessions[index] with
+                    {
+                        CaptureCount = Math.Max(0, _sessions[index].CaptureCount - (undoneCapture is null ? 0 : 1)),
+                    };
+                    break;
+                }
+            }
+
             StatusTextBlock.Visibility = Visibility.Visible;
             _logger.LogInformation(
                 "Capture undo completed. SessionId={SessionId}, CaptureSequence={CaptureSequence}, HasCapture={HasCapture}",
@@ -378,18 +405,61 @@ public sealed partial class ProjectDetailPage : Page
                 item.Session,
                 nextState);
 
+            var app = (App)Application.Current;
+            if (updatedSession.State == SessionState.Capturing)
+            {
+                try
+                {
+                    await app.StartClipboardCaptureAsync(_selectedProject, updatedSession);
+                    StatusTextBlock.Text = "Clipboard screenshot capture is active for this session.";
+                    StatusTextBlock.Visibility = Visibility.Visible;
+                }
+                catch (Exception startException)
+                {
+                    _logger.LogError(
+                        "The session started, but the clipboard listener could not be initialized ({ExceptionType}).",
+                        startException.GetType().FullName);
+                    try
+                    {
+                        updatedSession = await _sessionLifecycleService.TransitionAsync(
+                            _selectedProject,
+                            updatedSession,
+                            SessionState.Paused);
+                        StatusTextBlock.Text =
+                            "ShotBinder could not start the clipboard listener, so the session was paused. Reopen the project or try Resume again.";
+                    }
+                    catch (Exception pauseException)
+                    {
+                        _logger.LogError(
+                            "Clipboard listener initialization failed and the session could not be paused ({ExceptionType}).",
+                            pauseException.GetType().FullName);
+                        StatusTextBlock.Text =
+                            "ShotBinder could not start clipboard capture. Reopen the project and verify the session state.";
+                    }
+
+                    StatusTextBlock.Visibility = Visibility.Visible;
+                }
+            }
+            else
+            {
+                await app.StopClipboardCaptureAsync(updatedSession.Id);
+                StatusTextBlock.Text = updatedSession.State == SessionState.Paused
+                    ? "Clipboard capture is paused. No new screenshots will be collected."
+                    : "Session completed. Clipboard capture has stopped.";
+                StatusTextBlock.Visibility = Visibility.Visible;
+            }
+
             for (var index = 0; index < _sessions.Count; index++)
             {
                 if (_sessions[index].Session.Id == updatedSession.Id)
                 {
                     _sessions[index] = CreateSessionListItem(
                         updatedSession,
-                        actionsEnabled: false);
+                        actionsEnabled: false,
+                        captureCount: item.CaptureCount);
                     break;
                 }
             }
-
-            StatusTextBlock.Visibility = Visibility.Collapsed;
         }
         catch (Exception exception)
         {
@@ -563,6 +633,8 @@ public sealed partial class ProjectDetailPage : Page
         try
         {
             var openedProject = await _projectOpeningService.OpenAsync(selectedProject);
+            var captureCounts = await _projectOpeningService.GetCaptureCountsBySessionAsync(
+                openedProject.Project);
             _selectedProject = openedProject.Project;
             _projectLoaded = true;
             SetProjectActionsEnabled(true);
@@ -570,7 +642,9 @@ public sealed partial class ProjectDetailPage : Page
 
             foreach (var session in openedProject.Sessions)
             {
-                _sessions.Add(CreateSessionListItem(session));
+                _sessions.Add(CreateSessionListItem(
+                    session,
+                    captureCount: captureCounts.GetValueOrDefault(session.Id)));
             }
 
             if (_sessions.Count == 0)
@@ -595,6 +669,43 @@ public sealed partial class ProjectDetailPage : Page
                     "The project opened, but ShotBinder could not update its recent-project list.";
                 StatusTextBlock.Visibility = Visibility.Visible;
             }
+
+            try
+            {
+                await ((App)Application.Current).SynchronizeClipboardCaptureAsync(
+                    openedProject.Project,
+                    openedProject.Sessions);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(
+                    "Clipboard capture could not be synchronized with the opened project ({ExceptionType}).",
+                    exception.GetType().FullName);
+
+                var activeSession = openedProject.Sessions.SingleOrDefault(
+                    session => session.State == SessionState.Capturing);
+                if (activeSession is not null)
+                {
+                    try
+                    {
+                        var pausedSession = await _sessionLifecycleService.TransitionAsync(
+                            openedProject.Project,
+                            activeSession,
+                            SessionState.Paused);
+                        ReplaceSessionListItem(pausedSession);
+                    }
+                    catch (Exception pauseException)
+                    {
+                        _logger.LogError(
+                            "The session could not be paused after clipboard listener startup failed ({ExceptionType}).",
+                            pauseException.GetType().FullName);
+                    }
+                }
+
+                StatusTextBlock.Text =
+                    "ShotBinder could not start clipboard capture for this project. The active session was paused when possible. Try Resume after resolving the issue.";
+                StatusTextBlock.Visibility = Visibility.Visible;
+            }
         }
         catch (Exception exception)
         {
@@ -613,14 +724,58 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void OnCaptureCommittedForUi(CaptureItem capture)
+    {
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            if (_sessions[index].Session.Id == capture.SessionId)
+            {
+                _sessions[index] = _sessions[index] with
+                {
+                    CaptureCount = Math.Max(_sessions[index].CaptureCount, capture.Sequence),
+                };
+                return;
+            }
+        }
+    }
+
+    private void OnClipboardCaptureStatusChanged(Guid sessionId, string message)
+    {
+        if (_sessions.Any(item => item.Session.Id == sessionId))
+        {
+            StatusTextBlock.Text = message;
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void ReplaceSessionListItem(Session updatedSession)
+    {
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            if (_sessions[index].Session.Id == updatedSession.Id)
+            {
+                _sessions[index] = CreateSessionListItem(
+                    updatedSession,
+                    actionsEnabled: false,
+                    captureCount: _sessions[index].CaptureCount);
+                return;
+            }
+        }
+    }
+
     private static SessionListItem CreateSessionListItem(
         Session session,
-        bool actionsEnabled = true)
+        bool actionsEnabled = true,
+        int captureCount = 0)
     {
         var startedLabel = session.StartedUtc.ToLocalTime().ToString(
             "g",
             CultureInfo.CurrentCulture);
-        return new SessionListItem(session, $"Started {startedLabel}", actionsEnabled);
+        return new SessionListItem(
+            session,
+            $"Started {startedLabel}",
+            actionsEnabled,
+            captureCount);
     }
 
     private void SetProjectActionsEnabled(bool enabled)
@@ -639,11 +794,24 @@ public sealed partial class ProjectDetailPage : Page
     private sealed record SessionListItem(
         Session Session,
         string StartedLabel,
-        bool ActionsEnabled)
+        bool ActionsEnabled,
+        int CaptureCount)
     {
         public string Name => Session.Name;
 
         public string StateLabel => Session.State.ToString();
+
+        public string CaptureStatusLabel => Session.State switch
+        {
+            SessionState.Capturing => "Listening for screenshots",
+            SessionState.Paused => "Paused",
+            SessionState.Completed => "Completed",
+            _ => "Ready",
+        };
+
+        public string CaptureCountLabel => CaptureCount == 1
+            ? "1 capture"
+            : $"{CaptureCount:N0} captures";
 
         public string PrimaryActionLabel => Session.State switch
         {
