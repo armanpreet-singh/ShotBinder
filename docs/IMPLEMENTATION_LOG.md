@@ -899,3 +899,22 @@ This log records completed implementation chunks and verification evidence. It i
 **Manual acceptance:** No separate interactive app acceptance is required for this host-only chunk. The Windows-targeted Infrastructure tests exercise the native HWND lifecycle and message dispatch. Real clipboard registration/notifications are deliberately deferred to P4-02.
 
 **Next:** P4-02 — Register the clipboard format listener.
+
+
+## 2026-12-26 — P4-02: register the clipboard format listener
+
+**Branch:** `feature/p4-02-register-clipboard-listener`  
+**Status:** Implementation committed; pull request and Windows CI validation pending.
+
+- Added `ClipboardListenerHost.Register()`, which calls the Win32 `AddClipboardFormatListener` API for the existing message-only HWND. Registration is explicit rather than automatic during construction, so creating the host does not begin listening before the capture workflow requests it.
+- Registration is restricted to the HWND's owning thread, is idempotent per host, and updates `IsRegistered` only after the native API succeeds. Native failures are surfaced as `Win32Exception` with the immediately captured Win32 error code.
+- Disposing the host clears its managed registration state after successfully destroying its HWND. Explicit `RemoveClipboardFormatListener` handling remains P4-03.
+- No clipboard data is opened, read, copied, decoded, or persisted. Session-state gating and supported-format inspection remain later tasks.
+
+**Files modified:** `src/ShotBinder.Infrastructure/Capture/ClipboardListenerHost.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardListenerHostTests.cs`; `ROADMAP.md`; `CHANGELOG.md`; `docs/IMPLEMENTATION_LOG.md`; `docs/RESUME_CHECKPOINT.md`; `docs/TESTING.md`; `docs/WINDOWS_INTEGRATION.md`.
+
+**Automated tests added:** Five Windows Infrastructure tests cover native registration success, idempotent repeated calls, owner-thread enforcement, rejection after disposal, and registration-state reset on host disposal.
+
+**Verification:** Windows PR CI pending. No local Windows build or test run is claimed. No real clipboard contents were changed or read.
+
+**Next:** P4-02 — verify PR-head Windows CI, then record the result and close the task.

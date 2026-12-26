@@ -452,3 +452,16 @@ Windows Infrastructure tests for `ClipboardListenerHost` verify:
 The tests send a synthetic `WM_CLIPBOARDUPDATE` message. They do not register the HWND with the system clipboard or change/read the real clipboard. Registration is P4-02 and removal is P4-03. The host must be created and disposed on the application's UI thread so its window shares the WinUI message pump.
 
 P4-01 has no separate interactive UI acceptance gate because the native host lifecycle and message dispatch are exercised by the Windows-targeted Infrastructure tests. The packaged WinUI app is not yet wired to this host; app lifecycle integration remains later scope.
+
+
+## Clipboard format listener registration tests (P4-02)
+
+Windows Infrastructure tests for `ClipboardListenerHost.Register()` verify:
+
+- A valid message-only window can be registered with the Windows clipboard format listener list through `AddClipboardFormatListener`.
+- Registration state changes to true only after the native API reports success.
+- Repeated registration calls on the same host are idempotent.
+- Registration from a thread other than the window's owning thread is rejected without changing registration state.
+- Registration after disposal throws `ObjectDisposedException`, and disposal clears the host's managed registration state.
+
+The tests register only the test window. They do not open, read, replace, or otherwise modify clipboard contents. The registration test exercises the real Windows API on the Windows CI runner. Explicit `RemoveClipboardFormatListener` handling is P4-03; image-format inspection and clipboard data access remain later tasks.

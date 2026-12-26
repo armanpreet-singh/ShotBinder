@@ -9,9 +9,10 @@ namespace ShotBinder.Infrastructure.Capture;
 /// Owns an invisible Win32 message-only window that can receive clipboard update messages.
 /// </summary>
 /// <remarks>
-/// Create and dispose this host on the same thread that owns the application's Windows
-/// message pump. This type does not register with the system clipboard and does not read
-/// clipboard contents. P4-02 adds clipboard-format listener registration separately.
+/// Create, register, and dispose this host on the same thread that owns the application's
+/// Windows message pump. Construction does not register with the system clipboard. Call
+/// <see cref="Register"/> when clipboard notifications are required. This type does not
+/// read clipboard contents.
 /// </remarks>
 public sealed class ClipboardListenerHost : IDisposable
 {
@@ -24,6 +25,7 @@ public sealed class ClipboardListenerHost : IDisposable
     private readonly nint _moduleHandle;
     private readonly string _windowClassName;
     private nint _windowHandle;
+    private bool _isRegistered;
     private bool _disposed;
 
     /// <summary>
@@ -81,18 +83,54 @@ public sealed class ClipboardListenerHost : IDisposable
     /// Raised when the host window receives WM_CLIPBOARDUPDATE.
     /// </summary>
     /// <remarks>
-    /// The event is raised on the window's owning thread. Windows only sends this
-    /// notification after a later task registers the window with AddClipboardFormatListener.
+    /// The event is raised on the window's owning thread after <see cref="Register"/>
+    /// successfully adds this window to the system clipboard format listener list.
     /// </remarks>
     public event EventHandler? ClipboardUpdated;
 
     /// <summary>
-    /// Gets the native handle used by the later clipboard registration task.
+    /// Gets the native handle used for clipboard listener registration.
     /// </summary>
     /// <exception cref="ObjectDisposedException">The host has been disposed.</exception>
     public nint WindowHandle => _windowHandle != nint.Zero
         ? _windowHandle
         : throw new ObjectDisposedException(nameof(ClipboardListenerHost));
+
+    /// <summary>
+    /// Gets whether this host is currently registered with the system clipboard listener list.
+    /// </summary>
+    public bool IsRegistered => _isRegistered;
+
+    /// <summary>
+    /// Registers this host window to receive WM_CLIPBOARDUPDATE notifications.
+    /// </summary>
+    /// <remarks>
+    /// Registration is idempotent for this host. The method must be called on the same
+    /// thread that created the message-only window. It does not open or read clipboard data.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The host has been disposed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The method was called from a thread other than the window's owning thread.
+    /// </exception>
+    /// <exception cref="Win32Exception">Windows could not register the listener.</exception>
+    public void Register()
+    {
+        EnsureOwningThread();
+        var windowHandle = WindowHandle;
+        if (_isRegistered)
+        {
+            return;
+        }
+
+        if (!NativeMethods.AddClipboardFormatListener(windowHandle))
+        {
+            throw new Win32Exception(
+                Marshal.GetLastWin32Error(),
+                "The clipboard listener window could not be registered with Windows.");
+        }
+
+        _isRegistered = true;
+    }
 
     /// <summary>
     /// Destroys the message-only window and unregisters its window class.
@@ -121,6 +159,7 @@ public sealed class ClipboardListenerHost : IDisposable
 
             _ = ActiveHosts.TryRemove(windowHandle, out _);
             _windowHandle = nint.Zero;
+            _isRegistered = false;
         }
 
         if (!NativeMethods.UnregisterClassW(_windowClassName, _moduleHandle))
@@ -217,7 +256,7 @@ public sealed class ClipboardListenerHost : IDisposable
         if (Environment.CurrentManagedThreadId != _owningThreadId)
         {
             throw new InvalidOperationException(
-                "The clipboard listener host must be disposed on the thread that created its window.");
+                "The clipboard listener host must be used on the thread that created its window.");
         }
     }
 
@@ -263,6 +302,10 @@ public sealed class ClipboardListenerHost : IDisposable
             nint menu,
             nint instance,
             nint creationParameter);
+
+        [DllImport("user32.dll", EntryPoint = "AddClipboardFormatListener", ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool AddClipboardFormatListener(nint windowHandle);
 
         [DllImport("user32.dll", EntryPoint = "DefWindowProcW", ExactSpelling = true, SetLastError = true)]
         internal static extern nint DefWindowProcW(nint windowHandle, uint message, nint wParam, nint lParam);
