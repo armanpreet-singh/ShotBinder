@@ -690,3 +690,20 @@ The Windows Infrastructure suite verifies the thumbnail persistence service agai
 - If the capture has already been undone, persistence is rejected and no thumbnail is recreated.
 - A concurrent thumbnail generation and Undo operation share the capture-operation gate. When Undo completes, neither the original nor thumbnail remains and the capture row is absent.
 - Atomic writer verification reads the fully flushed staging file before promotion. A failed verification or write must not replace the existing thumbnail.
+
+
+## Bounded thumbnail cache Infrastructure tests (P5-03)
+
+The Windows Infrastructure suite exercises `ThumbnailBitmapCache` with decoded BGRA8 `SoftwareBitmap` instances:
+
+- The default capacity is 64 MiB and the initial count/decoded-byte usage is zero.
+- Adding a bitmap stores an independent cache-owned copy. Disposing the input or a caller-owned cache-hit copy does not invalidate the resident entry.
+- A cache hit promotes an entry to most-recently-used. Adding another bitmap when the byte budget is full evicts the least-recently-used entry and disposes it.
+- Replacing an existing project/capture key updates the decoded byte accounting and keeps the entry count stable.
+- An individual bitmap larger than the cache capacity is rejected without evicting entries already resident.
+- Project ID and capture ID are both part of the key.
+- Remove and Clear dispose cached bitmaps and reset the byte count.
+- Empty IDs, null inputs, non-BGRA8 formats, and invalid capacities are rejected.
+- Dispose is idempotent, resets memory accounting, and rejects future cache operations.
+
+The cache accounts each resident BGRA8 bitmap as width × height × four bytes. Caller-owned copies returned by `TryGetCopy` are separate allocations and must be disposed by the caller.

@@ -93,6 +93,8 @@ public partial class App : Application
 
     internal CaptureThumbnailPersistenceService CaptureThumbnailPersistence { get; }
 
+    internal ThumbnailBitmapCache ThumbnailCache { get; } = new();
+
     internal event Action<CaptureItem>? CaptureCommittedForUi;
 
     internal event Action<Guid, string>? ClipboardCaptureStatusChanged;
@@ -665,6 +667,8 @@ public partial class App : Application
                 exception,
                 "The thumbnail generation queue did not drain cleanly during application shutdown.");
         }
+
+        ThumbnailCache.Dispose();
 
         if (_captureNotifications is { } captureNotifications)
         {
