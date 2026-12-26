@@ -947,6 +947,67 @@ public sealed class CaptureCommitServiceTests
     }
 
     [Fact]
+    public async Task SerializesThumbnailPersistenceWithUndoSoNoOrphanPreviewRemains()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(
+                workspace,
+                "Thumbnail and undo race",
+                cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var commitService = new CaptureCommitService();
+            var capture = await CommitOneAsync(
+                workspace,
+                commitService,
+                session,
+                image,
+                cancellationToken);
+            var thumbnailService = commitService.CreateThumbnailPersistenceService();
+            var undoService = commitService.CreateUndoService();
+
+            var thumbnailTask = thumbnailService.GenerateAndPersistAsync(
+                workspace.Project,
+                capture,
+                cancellationToken);
+            var undoTask = undoService.UndoLatestAsync(
+                workspace.Project,
+                session,
+                cancellationToken);
+
+            var undone = await undoTask;
+            Assert.NotNull(undone);
+            try
+            {
+                _ = await thumbnailTask;
+            }
+            catch (InvalidDataException)
+            {
+                // Undo may win the shared operation gate. In that case the thumbnail
+                // service rechecks the row and declines to create a preview for a deleted capture.
+            }
+
+            var originalPath = Path.Combine(
+                workspace.Project.RootPath,
+                capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var thumbnailPath = Path.Combine(
+                workspace.Project.RootPath,
+                capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
+            Assert.False(File.Exists(originalPath));
+            Assert.False(File.Exists(thumbnailPath));
+            Assert.Empty(await ListCapturesAsync(workspace, session.Id, cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task HonorsCancellationBeforeOpeningTheProjectDatabase()
     {
         var workspace = await CreateWorkspaceAsync(CancellationToken.None);
