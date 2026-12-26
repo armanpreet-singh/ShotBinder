@@ -1058,7 +1058,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-10: add user-configurable ShotBinder hotkeys
 
 **Branch:** `feature/p4-10-configurable-hotkeys`  
-**Status:** Implemented in open PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47); Windows PR CI pending; interactive Windows acceptance outstanding.
+**Status:** Implemented in open PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47); PR-head Windows CI passed; interactive Windows acceptance outstanding.
 
 - Added `GlobalHotkeyGesture` with supported modifier flags and virtual-key validation. The default is Ctrl + Alt + S. The shortcut must include Ctrl or Alt; unsupported virtual keys and F12 are rejected. Windows-key combinations are not offered because they are reserved for the operating system; Win + Shift + S remains assigned to Windows Snipping Tool.
 - Added `GlobalHotkeyHost`, an invisible message-only HWND that receives `WM_HOTKEY` through the existing UI thread/message pump. `RegisterHotKey` is called with `MOD_NOREPEAT`; registration/unregistration and HWND lifecycle are restricted to the creating thread. A subscriber failure does not escape the native window procedure.
@@ -1071,6 +1071,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`.
 
-**Verification:** Pending Windows PR validation. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed the toolchain checks, PowerShell syntax validation, packaged WinUI 3 deployment probe, restore, formatting, Release build (0 warnings, 0 errors), and 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped). No local Windows build or test run is claimed.
 
 **Next:** P4-11 — add a system tray icon.

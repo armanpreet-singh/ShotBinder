@@ -128,3 +128,5 @@ The implementation uses the Windows SDK's C#/WinRT projections for `Windows.Grap
 
 See Microsoft's [RegisterHotKey](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-registerhotkey), [UnregisterHotKey](https://learn.microsoft.com/en-us/windows/desktop/api/winuser/nf-winuser-unregisterhotkey), and [WM_HOTKEY](https://learn.microsoft.com/en-us/windows/desktop/inputdev/wm-hotkey) API references.
 
+PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed the packaged WinUI probe, formatting, Release build (0 warnings/errors), and 380 tests. Interactive shortcut, conflict, restart, and shutdown checks remain required.
+
