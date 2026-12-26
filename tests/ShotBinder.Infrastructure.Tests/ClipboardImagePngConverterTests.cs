@@ -145,6 +145,14 @@ public sealed class ClipboardImagePngConverterTests
 #pragma warning restore xUnit1051
     }
 
+    internal static async Task<LosslessCaptureImage> CreateValidatedPngImageAsync(
+        CancellationToken cancellationToken)
+    {
+        var source = CopyFromClipboard(ClipboardImageFormat.Png, OnePixelPng);
+        return await new ClipboardImagePngConverter()
+            .ConvertToPngAsync(source, cancellationToken);
+    }
+
     private Task<LosslessCaptureImage> ConvertToPngAsync(ClipboardImageData source)
     {
         return _converter.ConvertToPngAsync(source, TestContext.Current.CancellationToken);

@@ -88,7 +88,7 @@ These patterns define the paths that storage adapters generate. Existing Core mo
 
 ## Implementation status
 
-P2-04 defines the convention only. P2-05 provides a safe filename-component helper for display-derived filenames, but internal storage paths continue to use GUID components. P2-06 implements root `project.json` creation and loading; P2-13 now writes the descriptor through `AtomicFileWriter` and therefore creates `.shotbinder/staging/` for the temporary file. P2-07 through P2-14 implement database and storage behavior. P3-02 adds `ProjectCreationService`, which creates the descriptor and initial SQLite database at the selected project root without creating the final asset directories.
+P2-04 defines the convention only. P2-05 provides a safe filename-component helper for display-derived filenames, but internal storage paths continue to use GUID components. P2-06 implements root `project.json` creation and loading; P2-13 writes the descriptor through `AtomicFileWriter`. P4-08 uses its caller-supplied pre-rename verifier and the `.shotbinder/staging/captures/` category to verify complete PNG bytes before atomically placing them under the canonical `Originals/<session-id-N>/<capture-id-N>.png` path. P2-07 through P2-14 implement database and storage behavior. P3-02 adds `ProjectCreationService`, which creates the descriptor and initial SQLite database at the selected project root without creating the final asset directories.
 
 
 ## Device-local recent-project catalog (P3-03)

@@ -999,7 +999,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-07: convert clipboard image to a lossless PNG capture
 
 **Branch:** `feature/p4-07-convert-clipboard-image-to-png`  
-**Status:** Implementation and PNG integrity correction committed; pull request open; Windows CI validation pending.
+**Status:** Merged in PR [#44](https://github.com/armanpreet-singh/ShotBinder/pull/44) at `a76ed475cfe75a69eefc3883074c77e233b91470`.
 
 - Added `ClipboardImagePngConverter` and `LosslessCaptureImage`. The result contains the complete PNG file payload, source clipboard format, validated pixel dimensions, byte size, MIME type, and canonical extension.
 - PNG clipboard data is checked for a valid signature, chunk ordering, supported critical chunks, complete IDAT/IEND structure, and per-chunk CRC checksums before Windows Graphics Imaging materializes pixel data. Valid source bytes are then preserved byte-for-byte so their original lossless payload, metadata, and color profile are retained.
@@ -1010,6 +1010,26 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files added:** `src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs`; `src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
 
-**Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51931291166](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51931291166) and post-merge integration run [#51931911132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51931911132) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 320 tests (127 Core + 193 Infrastructure, 0 failed, 0 skipped). No local Windows build or test run is claimed.
 
 **Next:** P4-08 — add capture staging and verification.
+
+
+## 2026-12-26 — P4-08: stage and verify original capture files
+
+**Branch:** `feature/p4-08-stage-and-verify-captures`  
+**Status:** Implemented in open PR [#45](https://github.com/armanpreet-singh/ShotBinder/pull/45); PR-head Windows CI passed; awaiting merge and post-merge verification.
+
+- Extended `AtomicFileWriter.WriteAsync` with an optional caller-supplied verifier that receives a read-only stream over the fully flushed temporary file before the destination rename. Verification failure or cancellation leaves no final destination and the temporary file is removed.
+- Added `CaptureFileStager`. It accepts a validated `LosslessCaptureImage`, requires non-empty session/capture IDs, and writes to the canonical `Originals/<session-id-N>/<capture-id-N>.png` relative path. The temporary file is placed below `.shotbinder/staging/captures` on the same project volume.
+- Before promotion, the stager verifies the temporary file length and compares every byte against the validated in-memory PNG. Only then does the atomic writer rename it to Originals. Existing capture files are never overwritten.
+- Added immutable `StagedCaptureFile` output containing session/capture IDs, canonical relative path, source format, dimensions, verified byte size, and MIME type. P4-08 does not create or modify SQLite rows; P4-09 owns metadata commit.
+- Added two `AtomicFileWriter` verifier tests and four `CaptureFileStager` tests for pre-rename verification, failed verification cleanup, canonical path and exact content, duplicate destinations, invalid IDs, and pre-write cancellation.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/CaptureFileStager.cs`; `src/ShotBinder.Infrastructure/Capture/StagedCaptureFile.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureFileStagerTests.cs`.
+
+**Files updated:** `src/ShotBinder.Infrastructure/Storage/AtomicFileWriter.cs`; `tests/ShotBinder.Infrastructure.Tests/AtomicFileWriterTests.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs`.
+
+**Verification:** PR-head Windows run [#51932909017](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51932909017) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 326 tests (127 Core + 199 Infrastructure, 0 failed, 0 skipped). Post-merge verification is pending. No local Windows build or test run is claimed.
+
+**Next:** P4-09 — commit capture metadata.
