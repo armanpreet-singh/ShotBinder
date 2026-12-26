@@ -123,9 +123,13 @@ public sealed class GlobalHotkeyService : IDisposable
                     rollbackException);
             }
 
-            _statusMessage = updateException is Win32Exception
-                ? "Windows could not register that shortcut. It may already be in use; the previous shortcut remains active."
-                : "The shortcut could not be saved. The previous shortcut remains active.";
+            _statusMessage = previousWasRegistered
+                ? updateException is Win32Exception
+                    ? "Windows could not register that shortcut. It may already be in use; the previous shortcut remains active."
+                    : "The shortcut could not be saved. The previous shortcut remains active."
+                : updateException is Win32Exception
+                    ? "Windows could not register that shortcut. It may already be in use. Choose a different combination."
+                    : "The shortcut could not be saved, and no global shortcut is currently registered.";
             throw;
         }
     }

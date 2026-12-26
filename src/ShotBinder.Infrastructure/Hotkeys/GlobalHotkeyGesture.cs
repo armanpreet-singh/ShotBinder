@@ -127,7 +127,7 @@ public sealed record GlobalHotkeyGesture
     {
         if (virtualKey is >= FirstDigitVirtualKey and <= LastDigitVirtualKey)
         {
-            return ((char)virtualKey).ToString(CultureInfo.InvariantCulture);
+            return ((char)virtualKey).ToString();
         }
 
         if (virtualKey is >= FirstLetterVirtualKey and <= LastLetterVirtualKey)
