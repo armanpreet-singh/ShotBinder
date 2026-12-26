@@ -74,7 +74,7 @@ public partial class App : Application
 
     internal CaptureCommitService CaptureCommit { get; } = new();
 
-    internal CaptureUndoService CaptureUndo { get; } = new();
+    internal CaptureUndoService CaptureUndo { get; } = CaptureCommit.CreateUndoService();
 
     internal event Action<CaptureItem>? CaptureCommittedForUi;
 
