@@ -296,8 +296,7 @@ public sealed class ClipboardImagePngConverter
         }
 
         var fileLength = checked(BitmapFileHeaderSize + dibBytes.Length);
-        if (fileLength > ClipboardDataCopier.MaximumImageBytes
-            || fileLength > uint.MaxValue)
+        if (fileLength > ClipboardDataCopier.MaximumImageBytes)
         {
             throw new InvalidDataException("The bitmap container exceeds the supported file size.");
         }
