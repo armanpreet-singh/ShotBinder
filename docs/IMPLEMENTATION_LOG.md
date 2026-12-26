@@ -1058,7 +1058,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-10: add user-configurable ShotBinder hotkeys
 
 **Branch:** `feature/p4-10-configurable-hotkeys`  
-**Status:** Implemented in open PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47); PR-head Windows CI passed; interactive Windows acceptance outstanding.
+**Status:** Merged in PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47) at `9c53817ff3a10aa7dcf4434f0e279ce76d637e7c`. Latest-head Windows CI passed; post-merge integration CI is running; interactive Windows acceptance remains outstanding.
 
 - Added `GlobalHotkeyGesture` with supported modifier flags and virtual-key validation. The default is Ctrl + Alt + S. The shortcut must include Ctrl or Alt; unsupported virtual keys and F12 are rejected. Windows-key combinations are not offered because they are reserved for the operating system; Win + Shift + S remains assigned to Windows Snipping Tool.
 - Added `GlobalHotkeyHost`, an invisible message-only HWND that receives `WM_HOTKEY` through the existing UI thread/message pump. `RegisterHotKey` is called with `MOD_NOREPEAT`; registration/unregistration and HWND lifecycle are restricted to the creating thread. A subscriber failure does not escape the native window procedure.
@@ -1071,6 +1071,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`.
 
-**Verification:** PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed the toolchain checks, PowerShell syntax validation, packaged WinUI 3 deployment probe, restore, formatting, Release build (0 warnings, 0 errors), and 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped). No local Windows build or test run is claimed.
+**Verification:** Latest-head PR Windows run [#51939193882](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939193882) passed toolchain checks, PowerShell syntax validation, packaged WinUI 3 deployment probe, restore, formatting, Release build (0 warnings, 0 errors), and 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51939665946](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939665946) is running. No local Windows build or interactive test is claimed.
 
 **Next:** P4-11 — add a system tray icon.
