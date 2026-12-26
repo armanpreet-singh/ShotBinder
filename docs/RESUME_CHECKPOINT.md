@@ -205,7 +205,7 @@
 - The MSIX manifest contains the matching `windows.toastNotificationActivation` and `windows.comServer` extensions. App notification activation brings the main window forward.
 - `CaptureCommitService.CaptureCommitted` is raised only after successful SQLite commit. A throwing observer is isolated and cannot prevent later observers or change the persisted result.
 - The App-owned commit service dispatches a generic saved-capture notification through the main window dispatcher. Content includes the capture sequence only and omits project/session names, source application, file path, image bytes, and screenshot content.
-- One new Infrastructure observer-isolation test was added, and the existing duplicate-ID rollback test was extended to verify no event is raised for the failed commit. Hosted Windows CI and interactive notification acceptance remain pending. P4-15 still owns composition and end-to-end proof of the clipboard-to-commit pipeline.
+- One new Infrastructure observer-isolation test was added, and the existing duplicate-ID rollback test was extended to verify no event is raised for the failed commit. PR-head and post-merge Windows CI both passed 394 tests and clean Release builds. Live notification activation remains part of the P4-15 interactive acceptance.
 
 
 ### P4-13 — Add Pause/Undo behavior
@@ -241,29 +241,9 @@
 
 - Merged in PR [#51](https://github.com/armanpreet-singh/ShotBinder/pull/51) at `0cc6f5dca0060994f53c3ef07d1376fbccb830a4`.
 - PR-head Windows run [#51946683966](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51946683966) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 406 tests (127 Core + 279 Infrastructure, 0 failed, 0 skipped).
-- Post-merge integration run [#51947031839](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51947031839) is queued.
+- Post-merge integration run [#51947031839](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51947031839) also passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 406 tests (127 Core + 279 Infrastructure, 0 failed, 0 skipped).
 - Manual import supports PNG, JPEG, BMP, GIF, and TIFF through a Windows picker and WIC first-frame decode to PNG. The source file remains unchanged. Imports use the verified stager and commit with `CaptureMethod=ManualImport`.
 - Interactive image-picker acceptance remains outstanding; keep P4-14 unchecked until it is recorded.
-
-
-### P4-15 — Run the 20-screenshot proof of concept
-
-- Current branch: `feature/p4-15-20-screenshot-proof`; pull request and Windows CI verification are pending.
-- The App-owned `ClipboardCapturePipeline` creates its Win32 listener and session gate on the UI thread. It copies clipboard image bytes synchronously, closes the clipboard, then processes payloads sequentially through a bounded two-image queue, WIC PNG normalization, verified staging, and SQLite commit.
-- Pause/Complete stops listener intake, Resume restarts it, tray hiding leaves capture active, project switching pauses the prior session, and explicit Exit pauses and releases the listener before closing.
-- A project can have only one Capturing session. Session cards load persisted per-session capture counts and increment after committed clipboard/manual-import captures.
-- The automated 20-update integration test sends synthetic clipboard notifications to the real hidden HWND with a deterministic clipboard adapter and verifies 20 sequential committed records, original bytes, and hashes. It does not substitute for 20 actual Snipping Tool screenshots.
-- Hosted Windows CI and real Windows acceptance are pending.
-
-
-### P4-15 — Run the 20-screenshot proof of concept
-
-- Merged in PR [#52](https://github.com/armanpreet-singh/ShotBinder/pull/52) at `372c0e687f6e1c5aba5f83e792fdef72f929dd1c`.
-- PR-head Windows run [#51950658782](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51950658782) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped).
-- Post-merge integration run [#51951038914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51951038914) is running.
-- The App-owned capture pipeline copies clipboard bytes on the listener thread and sequentially processes them through a bounded queue, WIC normalization, verified staging, and SQLite commit. Pause/Complete/Exit stop listener intake; tray hiding keeps it active. Capture counts are persisted per session and updated on commit.
-- The synthetic 20-update test uses the real hidden Win32 listener HWND and a deterministic clipboard data adapter to verify 20 original files and metadata records. It does not replace the interactive test with 20 real Snipping Tool screenshots.
-- Keep P4-15 unchecked until the actual Windows manual acceptance is recorded.
 
 
 ### P4-15 — Run the 20-screenshot proof of concept
