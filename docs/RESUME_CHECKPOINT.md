@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p4-14-manual-image-import`
+**Current task branch:** `feature/v1-development`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-14 — Add manual image import. P4-10 shortcut, P4-11 tray/taskbar, and P4-13 Pause/Undo interactive Windows acceptance remain outstanding.
+- **Current task:** P4-15 — Run the 20-screenshot proof of concept. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-13 Pause/Undo, and P4-14 manual image import remains outstanding.
 - **Last merged feature implementation:** P4-13 — Pause/Undo behavior, merged in PR #50 at `953dc2d3d7124590530d53e7f0385580632b74ff`. PR-head Windows run #51944731162 passed 400 tests (127 Core + 273 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build with 0 warnings/errors. Post-merge integration run #51945767581 also passed the packaged WinUI probe, restore, formatting, Release build, and all 400 tests. Interactive Pause/Undo acceptance remains outstanding.
-- **Current implementation task:** P4-14 — Add manual image import. The WIC-backed file importer, session-card file picker action, normalized PNG staging, ManualImport metadata path, and six new/extended Infrastructure tests are implemented on feature/p4-14-manual-image-import; Windows CI and interactive acceptance are pending.
+- **Current implementation task:** P4-15 — Run the 20-screenshot proof of concept. P4-14 is merged with green PR-head CI; its interactive Windows acceptance remains pending.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -235,3 +235,12 @@
 - The WIC-backed importer validates input size and decoded dimensions, normalizes the first frame to PNG, preserves the source file, and tags the image as ImportedFile.
 - The normalized file uses the existing CaptureFileStager and CaptureCommitService pipeline with CaptureMethod=ManualImport.
 - Five importer Infrastructure tests and one manual-import commit test are added. Windows CI and interactive acceptance remain pending.
+
+
+### P4-14 — Add manual image import
+
+- Merged in PR [#51](https://github.com/armanpreet-singh/ShotBinder/pull/51) at `0cc6f5dca0060994f53c3ef07d1376fbccb830a4`.
+- PR-head Windows run [#51946683966](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51946683966) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 406 tests (127 Core + 279 Infrastructure, 0 failed, 0 skipped).
+- Post-merge integration run [#51947031839](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51947031839) is queued.
+- Manual import supports PNG, JPEG, BMP, GIF, and TIFF through a Windows picker and WIC first-frame decode to PNG. The source file remains unchanged. Imports use the verified stager and commit with `CaptureMethod=ManualImport`.
+- Interactive image-picker acceptance remains outstanding; keep P4-14 unchecked until it is recorded.
