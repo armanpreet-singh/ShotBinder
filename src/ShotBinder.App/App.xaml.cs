@@ -40,6 +40,8 @@ public partial class App : Application
 
         InitializeComponent();
 
+        CaptureUndo = CaptureCommit.CreateUndoService();
+
         var localApplicationData = Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData);
         var logDirectory = Path.Combine(localApplicationData, "ShotBinder", "Logs");
@@ -74,7 +76,7 @@ public partial class App : Application
 
     internal CaptureCommitService CaptureCommit { get; } = new();
 
-    internal CaptureUndoService CaptureUndo { get; } = CaptureCommit.CreateUndoService();
+    internal CaptureUndoService CaptureUndo { get; }
 
     internal event Action<CaptureItem>? CaptureCommittedForUi;
 
