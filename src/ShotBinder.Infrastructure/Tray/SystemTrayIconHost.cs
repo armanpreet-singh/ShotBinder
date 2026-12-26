@@ -319,14 +319,38 @@ public sealed class SystemTrayIconHost : IDisposable
 
     private void RestoreTrayIcon()
     {
-        if (_disposed || _iconAdded)
+        if (_disposed)
         {
             return;
         }
 
+        // Explorer has recreated the notification area, so the previous shell
+        // registration no longer exists even though this process still owns its HWND.
+        _iconAdded = false;
         try
         {
-            RegisterTrayIcon();
+            var windowHandle = WindowHandle;
+            if (!_trayApi.AddIcon(
+                windowHandle,
+                TrayCallbackMessage,
+                TrayIconId,
+                _iconHandle,
+                "ShotBinder"))
+            {
+                throw new Win32Exception(
+                    _trayApi.GetLastError(),
+                    "Windows could not restore the ShotBinder notification-area icon.");
+            }
+
+            _iconAdded = true;
+            if (!_trayApi.SetIconVersion(windowHandle, TrayIconId))
+            {
+                _ = _trayApi.DeleteIcon(windowHandle, TrayIconId);
+                _iconAdded = false;
+                throw new Win32Exception(
+                    _trayApi.GetLastError(),
+                    "Windows could not restore the ShotBinder notification-area icon version.");
+            }
         }
         catch (Exception exception)
         {
