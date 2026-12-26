@@ -1211,7 +1211,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P5-02: persist generated thumbnails
 
 **Branch:** `feature/p5-02-persist-thumbnails`  
-**Status:** Implementation in progress; Windows CI pending.
+**Status:** Merged in PR [#55](https://github.com/armanpreet-singh/ShotBinder/pull/55) at `a8745c29a20ad70683b4a49cff4797933309c09d`.
 
 - Added `CaptureThumbnailPersistenceService`, created by the App-owned `CaptureCommitService` so it shares the operation semaphore with capture commits and Undo.
 - The service revalidates project descriptor/database identity, owning session, persisted capture snapshot, canonical original and thumbnail paths, original file size, and original SHA-256.
@@ -1224,6 +1224,28 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Projects/CaptureCommitService.cs`; `src/ShotBinder.App/App.xaml.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs`.
 
-**Verification:** Windows CI pending. No local Windows build or UI test is claimed.
+**Verification:** PR-head run [#51953854814](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51953854814) and post-merge integration run [#51954231859](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51954231859) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 422 tests (127 Core + 295 Infrastructure, 0 failed, 0 skipped). No local Windows build or UI test is claimed.
 
-**Next:** Run P5-02 Windows CI, resolve any WIC/filesystem/formatting issues, then open the PR.
+**Next:** P5-03 — add a bounded thumbnail cache.
+
+
+
+## 2026-12-26 — P5-03: add a bounded thumbnail cache
+
+**Branch:** `feature/p5-03-thumbnail-cache`  
+**Status:** Implementation in progress; Windows CI pending.
+
+- Added `ThumbnailBitmapCache`, an App-owned Infrastructure cache keyed by Project ID and Capture ID.
+- Cache entries are independent BGRA8 `SoftwareBitmap` copies. Decoded memory is charged at four bytes per pixel against a default 64 MiB budget.
+- The LRU list promotes hits to the most-recently-used position. New entries evict least-recently-used bitmaps until the incoming entry fits. A bitmap larger than the full cache capacity is rejected without evicting current entries.
+- Replacement, Remove, Clear, and Dispose release resident SoftwareBitmap resources and update decoded-byte accounting. Cache hits return a caller-owned copy that must be disposed by its consumer.
+- The App owns one cache instance for its lifetime and disposes it during application shutdown. P5-03 does not load gallery items or add UI bindings; P5-04/P5-05 populate the cache for visible/near-visible items.
+- Added nine Infrastructure tests for the default budget, copy ownership, LRU eviction, replacement accounting, oversize rejection, project-scoped keys, remove/clear, invalid input/capacity, and disposal.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ThumbnailBitmapCache.cs`; `tests/ShotBinder.Infrastructure.Tests/ThumbnailBitmapCacheTests.cs`.
+
+**Files updated:** `src/ShotBinder.App/App.xaml.cs`.
+
+**Verification:** Windows CI pending. No local Windows build, gallery UI, or performance measurement is claimed.
+
+**Next:** Run P5-03 Windows CI, resolve any WinRT bitmap/API or formatting issues, then open the PR.
