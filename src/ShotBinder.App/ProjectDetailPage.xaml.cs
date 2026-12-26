@@ -279,9 +279,9 @@ public sealed partial class ProjectDetailPage : Page
     {
         if (sender is not Button { Tag: SessionListItem item }
             || !_projectLoaded
-            || _selectedProject is null
             || _sessionTransitionRunning
-            || item.Session.State != SessionState.Capturing)
+            || item.Session.State != SessionState.Capturing
+            || _selectedProject is not { } selectedProject)
         {
             return;
         }
@@ -321,13 +321,13 @@ public sealed partial class ProjectDetailPage : Page
             }
 
             var image = await new ImageFileImporter().ImportAsync(selectedFile);
-            var stagedCapture = await new CaptureFileStager(_selectedProject.RootPath).StageAsync(
+            var stagedCapture = await new CaptureFileStager(selectedProject.RootPath).StageAsync(
                 item.Session.Id,
                 Guid.NewGuid(),
                 image);
 
             var committedCapture = await _captureCommitService.CommitAsync(
-                _selectedProject,
+                selectedProject,
                 item.Session,
                 stagedCapture,
                 image,
