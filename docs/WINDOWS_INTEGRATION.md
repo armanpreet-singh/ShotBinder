@@ -105,3 +105,11 @@ The implementation uses the Windows SDK's C#/WinRT projections for `Windows.Grap
 - The shared `AtomicFileWriter` places its unique temporary file below `.shotbinder/staging/captures`, flushes it, and invokes the caller's read-only staged-content verifier before moving it to Originals.
 - Verification checks exact file length and compares the staged bytes to the complete validated PNG. Verification failure or cancellation removes the temporary file; the final path is not created. Existing final files are never overwritten.
 - `StagedCaptureFile` reports the verified relative path, IDs, source format, dimensions, byte size, and media type. The service does not write SQLite metadata; P4-09 owns the metadata transaction.
+
+## Capture metadata commit (P4-09)
+
+- Call `CaptureCommitService.CommitAsync` only after P4-08 has returned a `StagedCaptureFile` for the final canonical Originals path. Supply the same `LosslessCaptureImage` used to stage the file and the UTC instant at which the clipboard update was observed.
+- The service validates selected project identity, the project descriptor and database schema, the stored Projects row, and the complete current session snapshot. The session must still be Capturing when re-read inside the insert transaction.
+- The final PNG is opened read-only without write/delete sharing and compared byte-for-byte against the validated in-memory payload while computing `sha256:<lowercase-hex>`. The file handle remains open until the SQLite metadata transaction commits.
+- The service assigns the next one-based sequence per session and inserts the `CaptureItem` through `CaptureRepository` in the same SQLite transaction. It records the canonical original path and reserves `Thumbnails/<session-id-N>/<capture-id-N>.png` as metadata; thumbnail generation is P5-01 scope.
+- A failed metadata insert does not delete the already-placed original. Interrupted-operation recovery and orphan handling remain P11-01 scope.

@@ -547,3 +547,15 @@ Windows Infrastructure tests for `CaptureFileStager` use a PNG image produced by
 - `AtomicFileWriter` invokes its read-only staged-file verifier before the final rename. If verification throws, the final destination remains absent and the temporary file is removed.
 
 The tests use temporary project roots and do not create SQLite records or access the real clipboard. P4-09 owns capture metadata persistence.
+
+## Capture metadata commit tests (P4-09)
+
+Windows Infrastructure tests for `CaptureCommitService` use project roots created in temporary directories, synthetic sessions, a fake clipboard byte source, and the real Windows PNG codec. They verify:
+
+- A validated, staged original is rechecked byte-for-byte before a `CaptureItem` is committed; its SHA-256 fingerprint, UTC timestamp, method, source application, dimensions, byte size, MIME type, and canonical paths round-trip through SQLite.
+- The next sequence is allocated per session and remains one-based; different sessions each start at sequence one.
+- Commits are rejected for Ready/Paused sessions, stale session snapshots, a session from another project, or stale/project-mismatched descriptor/database metadata.
+- Missing originals, altered original bytes, unsupported database schema versions, non-UTC timestamps, and duplicate capture IDs are rejected. A duplicate insert leaves the previously committed row unchanged.
+- Cancellation is honored before database persistence. Tests do not open the real clipboard, create thumbnails, or depend on a local interactive app session.
+
+`CaptureRepository.CreateAsync` has a caller-transaction overload so the session-sequence read and capture insert participate in the same metadata transaction. P4-09 does not delete final original files after a metadata failure; P11-01 owns orphan recovery.
