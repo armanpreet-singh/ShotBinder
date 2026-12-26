@@ -32,12 +32,27 @@ public sealed class CaptureRepository
     /// </summary>
     /// <param name="capture">Capture metadata to persist.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
-    public async Task CreateAsync(CaptureItem capture, CancellationToken cancellationToken = default)
+    public Task CreateAsync(CaptureItem capture, CancellationToken cancellationToken = default)
+    {
+        return CreateAsync(capture, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Inserts capture metadata without replacing an existing row, optionally inside a caller-owned transaction.
+    /// </summary>
+    /// <param name="capture">Capture metadata to persist.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    public async Task CreateAsync(
+        CaptureItem capture,
+        SqliteTransaction? transaction,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(capture);
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             INSERT INTO Captures (
                 Id,
