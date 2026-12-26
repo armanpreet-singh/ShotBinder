@@ -12,12 +12,16 @@ public sealed partial class SettingsPage : Page
 {
     private static readonly string[] ModifierOptions =
     [
+        "Ctrl",
+        "Alt",
         "Ctrl + Alt",
         "Ctrl + Shift",
         "Alt + Shift",
-        "Ctrl + Alt + Shift",
         "Ctrl + Win",
         "Alt + Win",
+        "Ctrl + Alt + Shift",
+        "Ctrl + Shift + Win",
+        "Alt + Shift + Win",
         "Ctrl + Alt + Win",
         "Ctrl + Alt + Shift + Win",
     ];

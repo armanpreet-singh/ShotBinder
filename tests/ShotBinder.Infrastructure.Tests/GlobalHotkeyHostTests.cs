@@ -68,7 +68,7 @@ public sealed class GlobalHotkeyHostTests
         Assert.Throws<InvalidOperationException>(
             () => host.Register(new GlobalHotkeyGesture(
                 GlobalHotkeyModifiers.Control | GlobalHotkeyModifiers.Shift,
-                (uint)'K'));
+                (uint)'K')));
         Assert.Single(api.Registrations);
     }
 

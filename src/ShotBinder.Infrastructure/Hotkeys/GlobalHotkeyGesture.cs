@@ -132,7 +132,7 @@ public sealed record GlobalHotkeyGesture
 
         if (virtualKey is >= FirstLetterVirtualKey and <= LastLetterVirtualKey)
         {
-            return ((char)virtualKey).ToString(CultureInfo.InvariantCulture);
+            return ((char)virtualKey).ToString();
         }
 
         if (virtualKey is >= FirstFunctionVirtualKey and <= LastFunctionVirtualKey)
