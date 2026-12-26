@@ -129,14 +129,30 @@ public sealed class SessionRepository
     /// <param name="projectId">Owning project identifier.</param>
     /// <param name="cancellationToken">Token used to cancel the operation.</param>
     /// <returns>Sessions ordered by SortOrder, StartedUtc, and stable session ID.</returns>
+    public Task<IReadOnlyList<Session>> ListByProjectIdAsync(
+        Guid projectId,
+        CancellationToken cancellationToken = default)
+    {
+        return ListByProjectIdAsync(projectId, transaction: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lists sessions belonging to one project, optionally inside a caller-owned transaction.
+    /// </summary>
+    /// <param name="projectId">Owning project identifier.</param>
+    /// <param name="transaction">Optional transaction created by this repository's connection.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>Sessions ordered by SortOrder, StartedUtc, and stable session ID.</returns>
     public async Task<IReadOnlyList<Session>> ListByProjectIdAsync(
         Guid projectId,
+        SqliteTransaction? transaction,
         CancellationToken cancellationToken = default)
     {
         EnsureIdentifierIsValid(projectId, nameof(projectId));
         EnsureConnectionIsOpen();
 
         await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = """
             SELECT Id, ProjectId, Name, State, StartedUtc, EndedUtc, SortOrder
             FROM Sessions
