@@ -159,9 +159,9 @@
 ### P4-07 — Convert clipboard image to a lossless capture file
 
 - Current implementation branch: `feature/p4-07-convert-clipboard-image-to-png`; Windows CI pending.
-- `ClipboardImagePngConverter` preserves validated PNG clipboard data byte-for-byte and normalizes DIB/DIBV5/CF_BITMAP payloads to lossless PNG using Windows Graphics Imaging.
+- `ClipboardImagePngConverter` fully decodes PNG clipboard pixels for validation, then preserves its original bytes byte-for-byte and normalizes DIB/DIBV5/CF_BITMAP payloads to lossless PNG using Windows Graphics Imaging.
 - The converter validates DIB headers, dimensions, color tables, and pixel-array bounds before decoding. It enforces a 64-million-pixel cap and a 256 MiB input/output cap.
-- Nine Windows Infrastructure tests supply bytes through a fake clipboard API and exercise the real Windows image decoder/encoder. They cover PNG pass-through, DIB/DIBV5/bitmap conversion, malformed inputs, pixel limits, and cancellation.
+- Ten Windows Infrastructure tests supply bytes through a fake clipboard API and exercise the real Windows image decoder/encoder. They cover PNG pass-through and chunk-checksum rejection, DIB/DIBV5/bitmap conversion, malformed inputs, pixel limits, and cancellation.
 - P4-07 returns PNG file contents in memory. P4-08 owns project-local staging and file verification; P4-09 owns metadata commit.
 
 

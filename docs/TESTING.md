@@ -533,3 +533,6 @@ Windows Infrastructure tests for `ClipboardImagePngConverter` use a fake clipboa
 - Cancellation is observed before image decoding and between decode/encode stages.
 
 These tests do not access the real clipboard or write to disk. They validate Windows' built-in bitmap and PNG codecs on the Windows test runner. The converter returns complete PNG file bytes and dimensions in memory; P4-08 owns project-local staging and verification.
+
+
+The PNG pass-through test also verifies that full pixel decoding occurs before preserving source bytes. A payload with a corrupted image-chunk checksum must be rejected rather than accepted based on its header and dimensions alone.
