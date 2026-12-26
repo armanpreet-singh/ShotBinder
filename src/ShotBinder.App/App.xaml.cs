@@ -2,6 +2,8 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Windowing;
+using Microsoft.Windows.AppLifecycle;
+using ShotBinder.Core.Captures;
 using ShotBinder.Infrastructure.Diagnostics;
 using ShotBinder.Infrastructure.Hotkeys;
 using ShotBinder.Infrastructure.Projects;
@@ -19,6 +21,7 @@ public partial class App : Application
     private Window? _window;
     private GlobalHotkeyService? _hotkeys;
     private SystemTrayIconHost? _trayIcon;
+    private WindowsAppNotificationHost? _captureNotifications;
     private bool _exitRequested;
 
     public App()
@@ -44,6 +47,7 @@ public partial class App : Application
 
         AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
         _logger.LogInformation("ShotBinder application instance initialized.");
+        CaptureCommit.CaptureCommitted += OnCaptureCommitted;
     }
 
     internal Window? HostWindow => _window;
@@ -61,6 +65,8 @@ public partial class App : Application
     internal SessionCreationService SessionCreation { get; } = new();
 
     internal SessionLifecycleService SessionLifecycle { get; } = new();
+
+    internal CaptureCommitService CaptureCommit { get; } = new();
 
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
@@ -117,9 +123,90 @@ public partial class App : Application
                 "The ShotBinder tray icon could not be initialized. The application will close normally instead of hiding to the tray.");
         }
 
+        try
+        {
+            _captureNotifications = new WindowsAppNotificationHost();
+            _captureNotifications.NotificationActivated += OnCaptureNotificationActivated;
+            _captureNotifications.Register();
+            logger.LogInformation("Windows app notifications registered.");
+        }
+        catch (Exception exception)
+        {
+            _captureNotifications?.Dispose();
+            _captureNotifications = null;
+            logger.LogWarning(
+                exception,
+                "Windows app notifications could not be registered. Capture intake will remain available without toast notifications.");
+        }
+
+        try
+        {
+            // Register the notification manager before reading activation arguments. Windows
+            // can start this process through the packaged app-notification COM activation path.
+            var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
+            if (activationArgs.Kind == ExtendedActivationKind.AppNotification)
+            {
+                logger.LogInformation("ShotBinder was launched from an app notification.");
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "The application activation arguments could not be read.");
+        }
+
         _window.Activate();
 
         logger.LogInformation("Main window activated.");
+    }
+
+    private void OnCaptureCommitted(CaptureItem capture)
+    {
+        var window = _window;
+        if (window is null)
+        {
+            return;
+        }
+
+        if (!window.DispatcherQueue.TryEnqueue(() =>
+            {
+                try
+                {
+                    _captureNotifications?.ShowCaptureSaved(capture.Sequence);
+                    _logger?.LogInformation(
+                        "Capture notification displayed for committed sequence {CaptureSequence}.",
+                        capture.Sequence);
+                }
+                catch (Exception exception)
+                {
+                    // The capture transaction has already committed. A notification failure
+                    // must never turn a successful capture into an apparent capture failure.
+                    _logger?.LogWarning(
+                        exception,
+                        "Capture sequence {CaptureSequence} was saved, but its notification could not be displayed.",
+                        capture.Sequence);
+                }
+            }))
+        {
+            _logger?.LogWarning(
+                "Capture sequence {CaptureSequence} was saved, but the UI dispatcher was unavailable for its notification.",
+                capture.Sequence);
+        }
+    }
+
+    private void OnCaptureNotificationActivated(object? sender, EventArgs args)
+    {
+        var window = _window;
+        if (window is null)
+        {
+            return;
+        }
+
+        if (!window.DispatcherQueue.TryEnqueue(
+            () => ShowMainWindow("capture notification")))
+        {
+            _logger?.LogWarning(
+                "A capture notification was activated, but the main window dispatcher was unavailable.");
+        }
     }
 
     private void OnShowWindowHotkeyRequested(object? sender, EventArgs args)
@@ -169,6 +256,25 @@ public partial class App : Application
 
     private void DisposeNativeHosts(ILogger logger)
     {
+        CaptureCommit.CaptureCommitted -= OnCaptureCommitted;
+
+        if (_captureNotifications is { } captureNotifications)
+        {
+            captureNotifications.NotificationActivated -= OnCaptureNotificationActivated;
+            try
+            {
+                captureNotifications.Dispose();
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Windows app notification registration could not be removed cleanly.");
+            }
+            finally
+            {
+                _captureNotifications = null;
+            }
+        }
+
         if (_trayIcon is { } trayIcon)
         {
             trayIcon.OpenRequested -= OnTrayOpenRequested;
