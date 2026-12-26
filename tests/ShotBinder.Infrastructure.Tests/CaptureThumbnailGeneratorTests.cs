@@ -27,7 +27,7 @@ public sealed class CaptureThumbnailGeneratorTests
             Assert.Equal(160, thumbnail.Height);
             Assert.Equal("image/png", thumbnail.MimeType);
             Assert.Equal(".png", thumbnail.FileExtension);
-            Assert.InRange(thumbnail.ByteSize, 1, CaptureThumbnailGenerator.MaximumThumbnailBytes);
+            Assert.InRange<long>(thumbnail.ByteSize, 1L, CaptureThumbnailGenerator.MaximumThumbnailBytes);
             Assert.True(thumbnail.PngData.Span.StartsWith(
                 new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }));
             Assert.Equal(originalBytes, await File.ReadAllBytesAsync(originalPath, cancellationToken));
