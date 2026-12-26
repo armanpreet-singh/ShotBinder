@@ -95,13 +95,21 @@ internal sealed class WindowsAppNotificationHost : IDisposable
             return;
         }
 
-        if (_isRegistered)
+        if (!_isRegistered)
         {
-            _manager.NotificationInvoked -= OnNotificationInvoked;
-            _manager.Unregister();
-            _isRegistered = false;
+            _isDisposed = true;
+            return;
         }
 
-        _isDisposed = true;
+        _manager.NotificationInvoked -= OnNotificationInvoked;
+        try
+        {
+            _manager.Unregister();
+        }
+        finally
+        {
+            _isRegistered = false;
+            _isDisposed = true;
+        }
     }
 }
