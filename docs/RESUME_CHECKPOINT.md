@@ -154,7 +154,7 @@
 - Current implementation branch: \`feature/p4-06-copy-clipboard-data-quickly\`; Windows CI pending.
 - \`ClipboardDataCopier\` detects preferred formats only after opening the clipboard, retries open contention three times, copies HGLOBAL bytes into process-owned memory, and closes/unlocks clipboard resources before returning.
 - CF_BITMAP is copied as a top-down 32-bit BI_RGB DIB using \`GetDIBits\`. Clipboard-owned handles are never freed. Payloads are limited to 256 MiB.
-- Twelve fake-API Infrastructure tests cover selected-format copying, fallback, no image, clipboard busy, lock/unlock/close behavior, bitmap conversion, safety limits, and thread affinity.
+- Thirteen fake-API Infrastructure tests cover selected-format copying, fallback, no image, clipboard busy, lock/unlock/close behavior, bitmap conversion, safety limits, and thread affinity.
 - P4-07 owns image decoding/normalization and lossless file output; P4-06 performs no image decoding or disk I/O.
 
 

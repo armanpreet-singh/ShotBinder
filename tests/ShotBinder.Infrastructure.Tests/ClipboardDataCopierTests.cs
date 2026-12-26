@@ -59,7 +59,7 @@ public sealed class ClipboardDataCopierTests
     }
 
     [Fact]
-    public void FallsBackWhenGlobalMemoryCannotBeSizedOrLocked()
+    public void FallsBackWhenGlobalMemoryHasZeroSize()
     {
         using var api = new FakeClipboardDataApi
         {
@@ -74,6 +74,28 @@ public sealed class ClipboardDataCopierTests
         Assert.NotNull(copied);
         Assert.Equal(ClipboardImageFormat.DibV5, copied.Format);
         Assert.Equal(new[] { RegisteredPngFormatId, CfDibV5 }, api.RequestedFormats);
+    }
+
+
+    [Fact]
+    public void FallsBackWhenGlobalMemoryCannotBeLocked()
+    {
+        using var api = new FakeClipboardDataApi
+        {
+            AvailableFormats = [RegisteredPngFormatId, CfDibV5],
+            LockFailureFormats = [RegisteredPngFormatId],
+        };
+        api.GlobalDataByFormat[RegisteredPngFormatId] = [1, 2];
+        api.GlobalDataByFormat[CfDibV5] = [8, 9];
+        var copier = new ClipboardDataCopier(api);
+
+        var copied = copier.TryCopyAvailableImage(OwnerWindow);
+
+        Assert.NotNull(copied);
+        Assert.Equal(ClipboardImageFormat.DibV5, copied.Format);
+        Assert.Equal(new byte[] { 8, 9 }, copied.Data.ToArray());
+        Assert.Equal(2, api.GlobalLockCallCount);
+        Assert.Equal(1, api.GlobalUnlockCallCount);
     }
 
     [Fact]
@@ -162,21 +184,21 @@ public sealed class ClipboardDataCopierTests
     }
 
     [Fact]
-    public void FallsBackWhenBitmapConversionCannotProduceData()
+    public void ReturnsNullWhenBitmapConversionCannotProduceData()
     {
         using var api = new FakeClipboardDataApi
         {
-            AvailableFormats = [CfBitmap, CfDib],
+            AvailableFormats = [CfBitmap],
             BitmapBytes = null,
         };
-        api.GlobalDataByFormat[CfDib] = [20, 21, 22];
         var copier = new ClipboardDataCopier(api);
 
         var copied = copier.TryCopyAvailableImage(OwnerWindow);
 
-        Assert.NotNull(copied);
-        Assert.Equal(ClipboardImageFormat.Dib, copied.Format);
-        Assert.Equal(new byte[] { 20, 21, 22 }, copied.Data.ToArray());
+        Assert.Null(copied);
+        Assert.Equal(1, api.BitmapCopyCallCount);
+        Assert.Equal(0, api.GlobalLockCallCount);
+        Assert.Equal(1, api.CloseCallCount);
     }
 
     [Fact]

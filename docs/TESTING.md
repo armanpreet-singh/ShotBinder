@@ -513,7 +513,7 @@ The production adapter uses `RegisterClipboardFormatW("PNG")` and `IsClipboardFo
 Windows Infrastructure tests for \`ClipboardDataCopier\` use a fake \`IClipboardDataApi\`; they do not open, read, replace, or modify the real clipboard. They verify:
 
 - The copier detects the currently available formats after opening the clipboard and copies the highest-priority retrievable representation.
-- A failed preferred handle, zero-sized or oversized global memory block, failed global lock, or unsuccessful CF_BITMAP conversion falls through to the next available representation.
+- A failed preferred handle, zero-sized or oversized global memory block, or failed global lock falls through to the next available representation. A failed CF_BITMAP conversion returns no image result.
 - HGLOBAL memory is copied into process-owned bytes and unlocked. The clipboard is closed on success, no-image results, and exceptions. Clipboard-owned handles are never freed.
 - Clipboard-open contention is retried a bounded three times; failure to open returns no result without calling CloseClipboard.
 - CF_BITMAP uses the dedicated bitmap-to-DIB adapter path rather than GlobalLock. The returned data is a top-down, 32-bit BI_RGB DIB.
