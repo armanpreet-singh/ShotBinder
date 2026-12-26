@@ -678,3 +678,15 @@ The Windows Infrastructure suite exercises `CaptureThumbnailGenerator` against r
 - A missing original file is rejected and a pre-cancelled operation honors cancellation before opening the source.
 - The P5-01 generator returns only in-memory PNG data. These tests do not write into the project's `Thumbnails/` directory or update capture metadata; those behaviors belong to P5-02.
 
+
+
+## Thumbnail persistence Infrastructure tests (P5-02)
+
+The Windows Infrastructure suite verifies the thumbnail persistence service against a real project database and filesystem:
+
+- A committed capture receives a PNG at the exact `CaptureItem.ThumbnailPath`. The stored file has a valid PNG signature and bounded output size; the original file bytes and the complete capture metadata row remain unchanged.
+- An existing stale/corrupt thumbnail is atomically replaced by a regenerated PNG.
+- If the original file bytes no longer match the SHA-256 recorded in capture metadata, generation is rejected and no thumbnail is created.
+- If the capture has already been undone, persistence is rejected and no thumbnail is recreated.
+- A concurrent thumbnail generation and Undo operation share the capture-operation gate. When Undo completes, neither the original nor thumbnail remains and the capture row is absent.
+- Atomic writer verification reads the fully flushed staging file before promotion. A failed verification or write must not replace the existing thumbnail.

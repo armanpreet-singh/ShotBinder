@@ -49,6 +49,15 @@ public sealed class CaptureCommitService
     }
 
     /// <summary>
+    /// Creates a thumbnail persistence service that shares this instance's capture-operation gate.
+    /// </summary>
+    /// <returns>A thumbnail service serialized with capture commits and undo operations.</returns>
+    public CaptureThumbnailPersistenceService CreateThumbnailPersistenceService()
+    {
+        return new CaptureThumbnailPersistenceService(_descriptorStore, captureOperationGate: _commitGate);
+    }
+
+    /// <summary>
     /// Commits metadata for one verified original PNG capture.
     /// </summary>
     /// <param name="selectedProject">The project identity displayed by the caller.</param>
