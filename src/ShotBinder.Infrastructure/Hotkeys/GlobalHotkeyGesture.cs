@@ -58,6 +58,13 @@ public sealed record GlobalHotkeyGesture
                 nameof(modifiers));
         }
 
+        if (modifiers.HasFlag(GlobalHotkeyModifiers.Windows))
+        {
+            throw new ArgumentException(
+                "Windows-key combinations are reserved for the operating system and cannot be assigned.",
+                nameof(modifiers));
+        }
+
         if (modifiers == GlobalHotkeyModifiers.None
             || (modifiers & (GlobalHotkeyModifiers.Control | GlobalHotkeyModifiers.Alt)) == 0)
         {
@@ -108,11 +115,6 @@ public sealed record GlobalHotkeyGesture
             if (Modifiers.HasFlag(GlobalHotkeyModifiers.Shift))
             {
                 parts.Add("Shift");
-            }
-
-            if (Modifiers.HasFlag(GlobalHotkeyModifiers.Windows))
-            {
-                parts.Add("Win");
             }
 
             parts.Add(GetKeyName(VirtualKey));

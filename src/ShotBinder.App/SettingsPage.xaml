@@ -79,7 +79,7 @@
                             <TextBlock
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 FontSize="12"
-                                Text="Ctrl or Alt is required. F12 is reserved by Windows. Other system or application shortcuts may be unavailable when registered; Win + Shift + S remains assigned to Windows Snipping Tool."
+                                Text="Ctrl or Alt is required. Windows-key combinations are reserved for Windows and are not offered. F12 is reserved for debugging. Win + Shift + S remains assigned to Windows Snipping Tool."
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>

@@ -17,13 +17,12 @@ public sealed class GlobalHotkeyGestureTests
     public void DisplayNameUsesConsistentModifierOrdering()
     {
         var gesture = new GlobalHotkeyGesture(
-            GlobalHotkeyModifiers.Windows
-            | GlobalHotkeyModifiers.Shift
+            GlobalHotkeyModifiers.Shift
             | GlobalHotkeyModifiers.Control
             | GlobalHotkeyModifiers.Alt,
             (uint)'K');
 
-        Assert.Equal("Ctrl + Alt + Shift + Win + K", gesture.DisplayName);
+        Assert.Equal("Ctrl + Alt + Shift + K", gesture.DisplayName);
     }
 
     [Fact]
@@ -44,6 +43,15 @@ public sealed class GlobalHotkeyGestureTests
                 (uint)'S'));
 
         Assert.Contains("Snipping Tool", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RejectsWindowsKeyCombinations()
+    {
+        Assert.Throws<ArgumentException>(
+            () => new GlobalHotkeyGesture(
+                GlobalHotkeyModifiers.Control | GlobalHotkeyModifiers.Windows,
+                (uint)'K'));
     }
 
     [Fact]

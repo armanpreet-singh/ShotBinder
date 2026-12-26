@@ -17,13 +17,7 @@ public sealed partial class SettingsPage : Page
         "Ctrl + Alt",
         "Ctrl + Shift",
         "Alt + Shift",
-        "Ctrl + Win",
-        "Alt + Win",
         "Ctrl + Alt + Shift",
-        "Ctrl + Shift + Win",
-        "Alt + Shift + Win",
-        "Ctrl + Alt + Win",
-        "Ctrl + Alt + Shift + Win",
     ];
 
     private static readonly string[] KeyOptions = BuildKeyOptions();
@@ -102,11 +96,6 @@ public sealed partial class SettingsPage : Page
             parts.Add("Shift");
         }
 
-        if (modifiers.HasFlag(GlobalHotkeyModifiers.Windows))
-        {
-            parts.Add("Win");
-        }
-
         return string.Join(" + ", parts);
     }
 
@@ -120,7 +109,6 @@ public sealed partial class SettingsPage : Page
                 "Ctrl" => GlobalHotkeyModifiers.Control,
                 "Alt" => GlobalHotkeyModifiers.Alt,
                 "Shift" => GlobalHotkeyModifiers.Shift,
-                "Win" => GlobalHotkeyModifiers.Windows,
                 _ => throw new ArgumentException("The modifier selection is not supported.", nameof(label)),
             };
         }
