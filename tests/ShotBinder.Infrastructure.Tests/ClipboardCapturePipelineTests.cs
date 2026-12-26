@@ -208,7 +208,7 @@ public sealed class ClipboardCapturePipelineTests
         public nint GetClipboardData(uint formatId)
         {
             return Registering && formatId == RegisteredPngFormatId
-                ? RegisteredPngFormatId
+                ? (nint)RegisteredPngFormatId
                 : nint.Zero;
         }
 
