@@ -5,8 +5,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using ShotBinder.Core.Projects;
-using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Core.Sessions;
+using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Infrastructure.Projects;
 
 namespace ShotBinder.App;
