@@ -202,10 +202,6 @@ public sealed class CaptureUndoService
             try
             {
                 RestoreMovedFiles(movedFiles);
-                if (undoDirectory is not null && Directory.Exists(undoDirectory))
-                {
-                    Directory.Delete(undoDirectory);
-                }
             }
             catch (Exception restoreException)
             {
@@ -213,6 +209,21 @@ public sealed class CaptureUndoService
                     "Capture undo failed and its original files could not be fully restored from staging.",
                     operationException,
                     restoreException);
+            }
+
+            if (undoDirectory is not null && Directory.Exists(undoDirectory))
+            {
+                try
+                {
+                    Directory.Delete(undoDirectory);
+                }
+                catch (Exception cleanupException)
+                {
+                    // The original files are restored. An empty operation folder is harmless
+                    // and uses a unique ID, so it cannot block a later undo attempt.
+                    Debug.WriteLine(
+                        $"ShotBinder could not clean an empty undo staging folder ({cleanupException.GetType().FullName}).");
+                }
             }
 
             throw;
