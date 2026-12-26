@@ -9,7 +9,7 @@ public sealed class StagedCaptureFile
         Guid sessionId,
         Guid captureId,
         string relativePath,
-        ClipboardImageFormat sourceFormat,
+        CaptureImageSourceFormat sourceFormat,
         int width,
         int height,
         long byteSize,
@@ -34,8 +34,8 @@ public sealed class StagedCaptureFile
     /// <summary>Gets the canonical project-relative original-image path.</summary>
     public string RelativePath { get; }
 
-    /// <summary>Gets the clipboard representation from which the PNG was normalized.</summary>
-    public ClipboardImageFormat SourceFormat { get; }
+    /// <summary>Gets the source representation from which the PNG was normalized.</summary>
+    public CaptureImageSourceFormat SourceFormat { get; }
 
     /// <summary>Gets the image width in pixels.</summary>
     public int Width { get; }
