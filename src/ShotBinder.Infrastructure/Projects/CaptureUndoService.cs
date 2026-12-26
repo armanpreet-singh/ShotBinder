@@ -172,7 +172,7 @@ public sealed class CaptureUndoService
 
             undoDirectory = ResolveProjectPath(
                 projectRootPath,
-                $".shotbinder/staging/undo/{captureToUndo.Id:N}");
+                $".shotbinder/staging/undo/{Guid.NewGuid():N}");
             if (Directory.Exists(undoDirectory) || File.Exists(undoDirectory))
             {
                 throw new IOException("An undo staging entry already exists for the newest capture.");
@@ -224,8 +224,7 @@ public sealed class CaptureUndoService
             {
                 Directory.Delete(undoDirectory, recursive: true);
             }
-            catch (Exception exception) when (
-                exception is IOException or UnauthorizedAccessException)
+            catch (Exception exception)
             {
                 // The metadata transaction has committed. Leave the private staging entry for
                 // the startup-recovery work rather than reporting a failed undo after success.
