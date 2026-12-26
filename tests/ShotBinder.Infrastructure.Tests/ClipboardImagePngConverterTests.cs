@@ -25,7 +25,7 @@ public sealed class ClipboardImagePngConverterTests
         var result = await ConvertToPngAsync(source);
 
         Assert.Equal(OnePixelPng, result.PngData.ToArray());
-        Assert.Equal(ClipboardImageFormat.Png, result.SourceFormat);
+        Assert.Equal(CaptureImageSourceFormat.ClipboardPng, result.SourceFormat);
         Assert.Equal(1, result.Width);
         Assert.Equal(1, result.Height);
         Assert.Equal("image/png", result.MimeType);
@@ -52,7 +52,7 @@ public sealed class ClipboardImagePngConverterTests
         var result = await ConvertToPngAsync(source);
 
         Assert.True(result.PngData.Span.StartsWith(PngSignature));
-        Assert.Equal(ClipboardImageFormat.Dib, result.SourceFormat);
+        Assert.Equal(CaptureImageSourceFormat.ClipboardDib, result.SourceFormat);
         Assert.Equal(2, result.Width);
         Assert.Equal(2, result.Height);
         Assert.Equal("image/png", result.MimeType);
@@ -66,7 +66,7 @@ public sealed class ClipboardImagePngConverterTests
         var result = await ConvertToPngAsync(source);
 
         Assert.True(result.PngData.Span.StartsWith(PngSignature));
-        Assert.Equal(ClipboardImageFormat.DibV5, result.SourceFormat);
+        Assert.Equal(CaptureImageSourceFormat.ClipboardDibV5, result.SourceFormat);
         Assert.Equal(2, result.Width);
         Assert.Equal(2, result.Height);
     }
@@ -82,7 +82,7 @@ public sealed class ClipboardImagePngConverterTests
         var result = await ConvertToPngAsync(source);
 
         Assert.True(result.PngData.Span.StartsWith(PngSignature));
-        Assert.Equal(ClipboardImageFormat.Bitmap, result.SourceFormat);
+        Assert.Equal(CaptureImageSourceFormat.ClipboardBitmap, result.SourceFormat);
         Assert.Equal(2, result.Width);
         Assert.Equal(2, result.Height);
     }
