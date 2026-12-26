@@ -22,7 +22,7 @@ public sealed class ClipboardImagePngConverterTests
     {
         var source = CopyFromClipboard(ClipboardImageFormat.Png, OnePixelPng);
 
-        var result = await _converter.ConvertToPngAsync(source);
+        var result = await ConvertToPngAsync(source);
 
         Assert.Equal(OnePixelPng, result.PngData.ToArray());
         Assert.Equal(ClipboardImageFormat.Png, result.SourceFormat);
@@ -41,7 +41,7 @@ public sealed class ClipboardImagePngConverterTests
         var source = CopyFromClipboard(ClipboardImageFormat.Png, corruptedPng);
 
         await Assert.ThrowsAsync<InvalidDataException>(
-            () => _converter.ConvertToPngAsync(source));
+            () => ConvertToPngAsync(source));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ClipboardImagePngConverterTests
     {
         var source = CopyFromClipboard(ClipboardImageFormat.Dib, CreateDib(40));
 
-        var result = await _converter.ConvertToPngAsync(source);
+        var result = await ConvertToPngAsync(source);
 
         Assert.True(result.PngData.Span.StartsWith(PngSignature));
         Assert.Equal(ClipboardImageFormat.Dib, result.SourceFormat);
@@ -63,7 +63,7 @@ public sealed class ClipboardImagePngConverterTests
     {
         var source = CopyFromClipboard(ClipboardImageFormat.DibV5, CreateDib(124));
 
-        var result = await _converter.ConvertToPngAsync(source);
+        var result = await ConvertToPngAsync(source);
 
         Assert.True(result.PngData.Span.StartsWith(PngSignature));
         Assert.Equal(ClipboardImageFormat.DibV5, result.SourceFormat);
@@ -79,7 +79,7 @@ public sealed class ClipboardImagePngConverterTests
             CreateDib(40),
             useBitmapCopy: true);
 
-        var result = await _converter.ConvertToPngAsync(source);
+        var result = await ConvertToPngAsync(source);
 
         Assert.True(result.PngData.Span.StartsWith(PngSignature));
         Assert.Equal(ClipboardImageFormat.Bitmap, result.SourceFormat);
@@ -95,7 +95,7 @@ public sealed class ClipboardImagePngConverterTests
             new byte[] { 40, 0, 0, 0, 1, 2, 3, 4 });
 
         await Assert.ThrowsAsync<InvalidDataException>(
-            () => _converter.ConvertToPngAsync(source));
+            () => ConvertToPngAsync(source));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class ClipboardImagePngConverterTests
         var source = CopyFromClipboard(ClipboardImageFormat.Dib, dib);
 
         await Assert.ThrowsAsync<InvalidDataException>(
-            () => _converter.ConvertToPngAsync(source));
+            () => ConvertToPngAsync(source));
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class ClipboardImagePngConverterTests
         var source = CopyFromClipboard(ClipboardImageFormat.Dib, dib);
 
         await Assert.ThrowsAsync<InvalidDataException>(
-            () => _converter.ConvertToPngAsync(source));
+            () => ConvertToPngAsync(source));
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class ClipboardImagePngConverterTests
             [137, 80, 78, 71, 1, 2, 3, 4]);
 
         await Assert.ThrowsAsync<InvalidDataException>(
-            () => _converter.ConvertToPngAsync(source));
+            () => ConvertToPngAsync(source));
     }
 
     [Fact]
@@ -139,8 +139,15 @@ public sealed class ClipboardImagePngConverterTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
+#pragma warning disable xUnit1051 // This test must pass an explicitly cancelled token.
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => _converter.ConvertToPngAsync(source, cancellation.Token));
+#pragma warning restore xUnit1051
+    }
+
+    private Task<LosslessCaptureImage> ConvertToPngAsync(ClipboardImageData source)
+    {
+        return _converter.ConvertToPngAsync(source, TestContext.Current.CancellationToken);
     }
 
     private static ClipboardImageData CopyFromClipboard(
