@@ -14,9 +14,9 @@
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-15 — Run the 20-screenshot proof of concept. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-13 Pause/Undo, and P4-14 manual image import remains outstanding.
-- **Last merged feature implementation:** P4-15 — clipboard capture composition and 20-update synthetic proof, merged in PR #52 at `372c0e687f6e1c5aba5f83e792fdef72f929dd1c`. PR-head Windows run #51950658782 passed 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build with 0 warnings/errors. Post-merge integration run #51951038914 is running. Real 20-screenshot Snipping Tool acceptance remains outstanding.
-- **Current implementation task:** P4-15 — Complete the 20-real-screenshot Snipping Tool acceptance. The App-owned clipboard listener, bounded sequential processor, capture-count UI, single-active-session rule, commit/Undo serialization, and synthetic 20-update end-to-end Infrastructure test are merged and PR-head CI passed; post-merge CI is running.
+- **Current task:** P5-01 — Implement thumbnail generation. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-13 Pause/Undo, and P4-14 manual image import remains outstanding.
+- **Last merged feature implementation:** P4-15 — clipboard capture composition and 20-update synthetic proof, merged in PR #52 at `372c0e687f6e1c5aba5f83e792fdef72f929dd1c`. PR-head run #51950658782 and post-merge integration run #51951038914 both passed 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build with 0 warnings/errors. Real 20-screenshot Snipping Tool acceptance remains outstanding.
+- **Current implementation task:** P5-01 — Implement thumbnail generation. P4-15 is merged with green PR-head and post-merge CI; the actual 20-screenshot Snipping Tool and lifecycle/notification acceptance remains outstanding.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -264,3 +264,13 @@
 - The App-owned capture pipeline copies clipboard bytes on the listener thread and sequentially processes them through a bounded queue, WIC normalization, verified staging, and SQLite commit. Pause/Complete/Exit stop listener intake; tray hiding keeps it active. Capture counts are persisted per session and updated on commit.
 - The synthetic 20-update test uses the real hidden Win32 listener HWND and a deterministic clipboard data adapter to verify 20 original files and metadata records. It does not replace the interactive test with 20 real Snipping Tool screenshots.
 - Keep P4-15 unchecked until the actual Windows manual acceptance is recorded.
+
+
+### P4-15 — Run the 20-screenshot proof of concept
+
+- Merged in PR [#52](https://github.com/armanpreet-singh/ShotBinder/pull/52) at `372c0e687f6e1c5aba5f83e792fdef72f929dd1c`.
+- PR-head run [#51950658782](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51950658782) and post-merge integration run [#51951038914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51951038914) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped).
+- The automated test sends 20 synthetic `WM_CLIPBOARDUPDATE` messages to the actual hidden Win32 listener HWND and verifies the end-to-end WIC/staging/SQLite path, sequential capture rows, original file bytes, and SHA-256 metadata.
+- This synthetic test is not a replacement for copying 20 real Snipping Tool screenshots. Pause/Resume/Complete, tray hide, explicit Exit, relaunch, and live notification acceptance also remain to be recorded.
+- Keep P4-15 unchecked until the real Windows smoke test has been recorded.
+
