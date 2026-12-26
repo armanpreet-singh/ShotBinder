@@ -28,6 +28,7 @@ public sealed class GlobalHotkeyService : IDisposable
         }
         catch (Exception exception) when (
             exception is IOException
+            or InvalidDataException
             or UnauthorizedAccessException
             or InvalidOperationException)
         {
