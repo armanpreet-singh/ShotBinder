@@ -56,8 +56,9 @@ public sealed class ImageFileImporterTests
                 "This is not an image.",
                 cancellationToken);
 
+            var selectedFile = await StorageFile.GetFileFromPathAsync(filePath);
             await Assert.ThrowsAsync<InvalidDataException>(
-                () => new ImageFileImporter().ImportAsync(await StorageFile.GetFileFromPathAsync(filePath), cancellationToken));
+                () => new ImageFileImporter().ImportAsync(selectedFile, cancellationToken));
         }
         finally
         {
@@ -76,8 +77,9 @@ public sealed class ImageFileImporterTests
         {
             await File.WriteAllBytesAsync(filePath, [], cancellationToken);
 
+            var selectedFile = await StorageFile.GetFileFromPathAsync(filePath);
             await Assert.ThrowsAsync<InvalidDataException>(
-                () => new ImageFileImporter().ImportAsync(filePath, cancellationToken));
+                () => new ImageFileImporter().ImportAsync(selectedFile, cancellationToken));
         }
         finally
         {
@@ -112,13 +114,24 @@ public sealed class ImageFileImporterTests
     [Fact]
     public async Task HonorsCancellationBeforeOpeningImageFile()
     {
-        using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        var directory = CreateTemporaryDirectory();
+        var filePath = Path.Combine(directory, "cancelled.png");
+        try
+        {
+            await File.WriteAllBytesAsync(filePath, []);
+            var selectedFile = await StorageFile.GetFileFromPathAsync(filePath);
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new ImageFileImporter().ImportAsync(
-                Path.Combine(Path.GetTempPath(), "unused-image.png"),
-                cancellation.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => new ImageFileImporter().ImportAsync(
+                    selectedFile,
+                    cancellation.Token));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(directory);
+        }
     }
 
     private static string CreateTemporaryDirectory()
