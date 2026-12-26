@@ -200,3 +200,12 @@ The App uses one `CaptureCommitService` instance for clipboard captures and manu
 - The generated PNG result is limited to 4 MiB and returned as `GeneratedCaptureThumbnail` in memory.
 - P5-01 does not persist thumbnails or update SQLite. P5-02 owns the staged verification and atomic rename to `Thumbnails/<session-id-N>/<capture-id-N>.png`.
 
+
+
+## Thumbnail persistence (P5-02)
+
+- The App submits each committed clipboard or manual-import capture to a bounded single-reader thumbnail queue with capacity 32. WIC generation and disk persistence run off the clipboard callback and UI notification path.
+- `CaptureThumbnailPersistenceService` revalidates the project descriptor, database version, Project row, owning session, capture row, canonical paths, original byte size, and original SHA-256.
+- It generates the PNG from the read-only original and writes it through `AtomicFileWriter` using `.shotbinder/staging/thumbnails/`. The temporary file is fully flushed and verified byte-for-byte before atomic promotion to the reserved `Thumbnails/<session-id-N>/<capture-id-N>.png` path.
+- Existing preview files can be regenerated through atomic replacement. SQLite is not modified because P4-09 already stores the canonical thumbnail path. Original capture bytes are never changed.
+- The App-owned capture-operation gate is shared with commit and Undo; thumbnail work cannot race latest-capture removal. Thumbnail errors or queue overflow are logged and do not invalidate a committed original. The queue is drained on explicit application shutdown.
