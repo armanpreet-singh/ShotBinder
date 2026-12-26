@@ -320,7 +320,7 @@ public sealed partial class ProjectDetailPage : Page
                 return;
             }
 
-            var image = await new ImageFileImporter().ImportAsync(selectedFile.Path);
+            var image = await new ImageFileImporter().ImportAsync(selectedFile);
             var stagedCapture = await new CaptureFileStager(_selectedProject.RootPath).StageAsync(
                 item.Session.Id,
                 Guid.NewGuid(),
