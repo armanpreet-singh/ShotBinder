@@ -465,3 +465,17 @@ Windows Infrastructure tests for `ClipboardListenerHost.Register()` verify:
 - Registration after disposal throws `ObjectDisposedException`, and disposal clears the host's managed registration state.
 
 The tests register only the test window. They do not open, read, replace, or otherwise modify clipboard contents. The registration test exercises the real Windows API on the Windows CI runner. Explicit `RemoveClipboardFormatListener` handling is P4-03; image-format inspection and clipboard data access remain later tasks.
+
+
+## Clipboard format listener unregistration tests (P4-03)
+
+Windows Infrastructure tests for `ClipboardListenerHost.Unregister()` verify:
+
+- A registered host can be removed from the Windows clipboard format listener list and reports `IsRegistered == false`.
+- Unregistration is idempotent, including calls on a host that was never registered.
+- A host can be registered again after successful unregistration.
+- Unregistration from a thread other than the HWND's owning thread is rejected without changing registration state.
+- Calling unregistration after disposal throws `ObjectDisposedException`.
+- Disposing a registered host unregisters it before destroying its message-only window.
+
+The tests use only their own message-only HWND. They do not open, read, replace, or otherwise modify clipboard contents. The native API reports failure through its Boolean return value and Win32 last-error information. On unregistration failure, `Dispose()` aborts before destroying the HWND, preserves its registered state, and can be retried. The CI runner validates the Win32 registration/removal path; app pause/finish/shutdown wiring remains later integration work.

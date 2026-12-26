@@ -904,7 +904,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-02: register the clipboard format listener
 
 **Branch:** `feature/p4-02-register-clipboard-listener`  
-**Status:** Implementation committed; pull request and Windows CI validation pending.
+**Status:** Merged in PR [#39](https://github.com/armanpreet-singh/ShotBinder/pull/39) at `0df894b5103918b65b5ab8c255b7dc0817c98142`. PR-head Windows CI [#51919194320](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919194320) passed 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped), the packaged WinUI probe, restore, formatting, and Release build with 0 warnings/errors. Post-merge integration run #51919590845 is in progress.
 
 - Added `ClipboardListenerHost.Register()`, which calls the Win32 `AddClipboardFormatListener` API for the existing message-only HWND. Registration is explicit rather than automatic during construction, so creating the host does not begin listening before the capture workflow requests it.
 - Registration is restricted to the HWND's owning thread, is idempotent per host, and updates `IsRegistered` only after the native API succeeds. Native failures are surfaced as `Win32Exception` with the immediately captured Win32 error code.
@@ -918,3 +918,22 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:** Windows PR CI pending. No local Windows build or test run is claimed. No real clipboard contents were changed or read.
 
 **Next:** P4-02 — verify PR-head Windows CI, then record the result and close the task.
+
+
+## 2026-12-26 — P4-03: unregister the clipboard format listener
+
+**Branch:** `feature/p4-03-unregister-clipboard-listener`  
+**Status:** Implementation committed; pull request and Windows CI validation pending.
+
+- Added `ClipboardListenerHost.Unregister()`, which calls Win32 `RemoveClipboardFormatListener` for a registered message-only HWND.
+- Unregistration is owner-thread-only and idempotent. `IsRegistered` becomes false only after the native API succeeds; failures throw `Win32Exception` with the captured Win32 error.
+- `Dispose()` now explicitly unregisters a registered host before destroying its HWND. If native removal fails, disposal aborts before HWND destruction and preserves registration state so cleanup can be retried.
+- Re-registration after successful unregistration is supported. No clipboard contents are opened, read, copied, decoded, or persisted.
+
+**Files modified:** `src/ShotBinder.Infrastructure/Capture/ClipboardListenerHost.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardListenerHostTests.cs`; `ROADMAP.md`; `CHANGELOG.md`; `docs/IMPLEMENTATION_LOG.md`; `docs/RESUME_CHECKPOINT.md`; `docs/TESTING.md`; `docs/WINDOWS_INTEGRATION.md`.
+
+**Automated tests added:** Six Windows Infrastructure tests cover successful unregistration, idempotence, re-registration, owner-thread enforcement, disposed-host rejection, and disposal cleanup of a registered HWND.
+
+**Verification:** Windows PR CI pending. No local Windows build or test run is claimed. No real clipboard contents were changed or read.
+
+**Next:** P4-03 — verify PR-head Windows CI, then record the result and close the task.
