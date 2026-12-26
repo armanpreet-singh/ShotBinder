@@ -427,6 +427,9 @@ public sealed class CaptureCommitServiceTests
             var captureId = Guid.NewGuid();
             var staged = await StageCaptureAsync(workspace, session.Id, captureId, image, cancellationToken);
             var service = new CaptureCommitService();
+            var notificationCount = 0;
+            service.CaptureCommitted += _ => notificationCount++;
+
             var original = await service.CommitAsync(
                 workspace.Project,
                 session,
@@ -447,6 +450,7 @@ public sealed class CaptureCommitServiceTests
             var captures = await ListCapturesAsync(workspace, session.Id, cancellationToken);
             var stored = Assert.Single(captures);
             AssertCaptureEqual(original, stored);
+            Assert.Equal(1, notificationCount);
         }
         finally
         {
@@ -477,6 +481,45 @@ public sealed class CaptureCommitServiceTests
                     cancellationToken: cancellation.Token));
 
             Assert.Empty(await ListCapturesAsync(workspace, session.Id, CancellationToken.None));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task CaptureCommittedObserverFailureDoesNotFailOrUndoCommittedCapture()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(workspace, "Notification observer", cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
+            var staged = await StageCaptureAsync(workspace, session.Id, Guid.NewGuid(), image, cancellationToken);
+            var service = new CaptureCommitService();
+            var laterObserverWasCalled = false;
+
+            service.CaptureCommitted += _ => throw new InvalidOperationException("Observer failure fixture.");
+            service.CaptureCommitted += _ => laterObserverWasCalled = true;
+
+            var committed = await service.CommitAsync(
+                workspace.Project,
+                session,
+                staged,
+                image,
+                DateTimeOffset.UtcNow,
+                cancellationToken: cancellationToken);
+
+            Assert.True(laterObserverWasCalled);
+            Assert.Equal(1, committed.Sequence);
+            var stored = Assert.Single(await ListCapturesAsync(
+                workspace,
+                session.Id,
+                cancellationToken));
+            AssertCaptureEqual(committed, stored);
         }
         finally
         {
