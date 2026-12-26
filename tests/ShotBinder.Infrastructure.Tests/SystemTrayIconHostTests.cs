@@ -82,6 +82,7 @@ public sealed class SystemTrayIconHostTests
 
         Assert.Equal(1, openCount);
         Assert.Equal(1, api.ContextMenuCount);
+        Assert.Single(api.FocusCalls);
     }
 
     [Fact]
@@ -102,6 +103,7 @@ public sealed class SystemTrayIconHostTests
             (nint)WmContextMenu);
 
         Assert.Equal(1, exitCount);
+        Assert.Single(api.FocusCalls);
     }
 
     [Fact]
@@ -239,6 +241,8 @@ public sealed class SystemTrayIconHostTests
 
         public List<(nint WindowHandle, Guid IconId)> DeleteCalls { get; } = [];
 
+        public List<(nint WindowHandle, Guid IconId)> FocusCalls { get; } = [];
+
         public List<string> OperationOrder { get; } = [];
 
         public Queue<bool> AddResults { get; } = new();
@@ -286,6 +290,12 @@ public sealed class SystemTrayIconHostTests
             DeleteCalls.Add((notificationWindow, iconId));
             OperationOrder.Add("delete");
             return DeleteResults.Count == 0 || DeleteResults.Dequeue();
+        }
+
+        public bool SetFocus(nint notificationWindow, Guid iconId)
+        {
+            FocusCalls.Add((notificationWindow, iconId));
+            return true;
         }
 
         public TrayMenuCommand ShowContextMenu(nint ownerWindow)
