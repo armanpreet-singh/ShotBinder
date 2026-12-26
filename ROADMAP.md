@@ -4,8 +4,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p5-01-thumbnail-generation`  
-**Completed:** 37 / 133  
+**Current task branch:** `feature/p5-02-persist-thumbnails`  
+**Completed:** 38 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -81,8 +81,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 5 — Build the gallery and image management
 
-- [ ] **P5-01** — Implement thumbnail generation — Implemented on `feature/p5-01-thumbnail-generation`: `CaptureThumbnailGenerator` reads a committed original without modifying it, validates the 256 MiB source and 64-million-pixel limits, resizes with WIC Fant interpolation to a PNG preview no larger than 320 × 320 (no upscaling), and returns bounded in-memory bytes (`GeneratedCaptureThumbnail`, max 4 MiB). Seven Windows Infrastructure tests cover aspect ratio/resizing, no-upscale behavior, invalid/empty/missing files, source preservation, and cancellation. P5-02 still owns verified atomic persistence under `Thumbnails/`; Windows CI is pending.
-- [ ] **P5-02** — Persist thumbnails to disk
+- [x] **P5-01** — Implement thumbnail generation — Merged in PR [#54](https://github.com/armanpreet-singh/ShotBinder/pull/54) at `e0b72e186b9c1c671414711df1baeda5d8c8f671`. `CaptureThumbnailGenerator` reads a committed original without modifying it, validates the 256 MiB source and 64-million-pixel limits, resizes with WIC Fant interpolation to a PNG preview no larger than 320 × 320 (no upscaling), and returns bounded in-memory bytes (`GeneratedCaptureThumbnail`, max 4 MiB). Seven Windows Infrastructure tests cover aspect ratio/resizing, no-upscale behavior, invalid/empty/missing files, source preservation, and cancellation. PR-head run [#51952286323](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51952286323) and post-merge run [#51952643543](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51952643543) passed 417 tests (127 Core + 290 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build (0 warnings, 0 errors).
+- [ ] **P5-02** — Persist thumbnails to disk — Implemented on `feature/p5-02-persist-thumbnails`: `CaptureThumbnailPersistenceService` revalidates the descriptor, database schema, owning session, capture metadata, original path, and original SHA-256 before generating and atomically writing the PNG to the already-reserved canonical thumbnail path. It uses `.shotbinder/staging/thumbnails`, verifies the flushed PNG byte-for-byte before the same-volume rename, and supports regeneration by atomic replacement. The App queues post-commit thumbnail work in a bounded single-reader background queue (32 items), logs failures without affecting committed captures, and drains the queue on shutdown. The service shares the capture commit/Undo operation gate. Four Infrastructure tests cover persistence, regeneration, tampered originals, removed captures, and Undo serialization. Windows CI is pending.
 - [ ] **P5-03** — Add a bounded thumbnail cache
 - [ ] **P5-04** — Create the screenshot gallery grid
 - [ ] **P5-05** — Virtualize the gallery
