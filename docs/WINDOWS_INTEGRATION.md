@@ -152,3 +152,14 @@ The icon handle is borrowed from the running application's main window (with a s
 - The App-owned commit service is ready for the capture intake composition planned in P4-15. Until that composition is exercised, the end-to-end toast flow and notification activation require interactive Windows acceptance.
 
 See Microsoft's [Windows notifications overview](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/), [App notifications quickstart](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/notifications/app-notifications/app-notifications-quickstart), and [AppNotificationManager.Register](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.windows.appnotifications.appnotificationmanager.register).
+
+
+## Pause and undo latest capture (P4-13)
+
+- The session lifecycle remains persisted by `SessionLifecycleService`. Capturing → Paused unregisters the clipboard listener through `ClipboardSessionGate`; Paused → Capturing registers it again. Undo does not alter the session state and is permitted for Capturing and Paused only.
+- The session card exposes **Undo latest capture** only for Capturing/Paused sessions and asks for confirmation before removing anything.
+- `CaptureUndoService` revalidates the project descriptor, database schema version, Projects row, and full session snapshot. It reads the newest capture inside a SQLite transaction and accepts only the canonical `Originals/<session-id-N>/<capture-id-N>.png` and `Thumbnails/<session-id-N>/<capture-id-N>.png` paths.
+- The original and any existing thumbnail are moved to `.shotbinder/staging/undo/<undo-operation-id-N>/` before the capture metadata row is deleted. Successful commit is followed by staging cleanup. If deletion or commit fails, the files are moved back; foreign-key references from `DerivedAssets` or `Comparisons` therefore prevent destructive partial undo.
+- Undo never cascades into derived assets or comparisons. It removes one newest capture per invocation. An empty session returns a no-op result. Ready/Completed sessions, stale snapshots, non-canonical paths, and missing original files are rejected.
+- If staging cleanup fails after a successful metadata commit, the entry is left for the P11 startup-recovery work; the undo is not falsely reported as failed.
+

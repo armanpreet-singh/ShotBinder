@@ -68,6 +68,8 @@ public partial class App : Application
 
     internal CaptureCommitService CaptureCommit { get; } = new();
 
+    internal CaptureUndoService CaptureUndo { get; } = new();
+
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
         return _loggerFactory?.CreateLogger<TCategory>()

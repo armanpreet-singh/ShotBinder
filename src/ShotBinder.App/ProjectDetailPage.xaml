@@ -176,6 +176,12 @@
                                                     IsEnabled="{Binding ActionsEnabled}"
                                                     Visibility="{Binding PrimaryActionVisibility}" />
                                                 <Button
+                                                    Content="Undo latest capture"
+                                                    Tag="{Binding}"
+                                                    Click="SessionUndoCaptureButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}"
+                                                    Visibility="{Binding UndoActionVisibility}" />
+                                                <Button
                                                     Content="Complete"
                                                     Tag="{Binding}"
                                                     Click="SessionCompleteButton_Click"

@@ -616,3 +616,19 @@ Run on the documented Windows 11 x64 test machine with ShotBinder installed as i
 8. Exit ShotBinder and confirm notification activation registration is removed during shutdown and a later fresh notification can launch the app again.
 
 Record the Windows build, package/app version, app commit, each action, and result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Hosted Windows CI can verify compilation and the post-commit event tests, but it does not replace the interactive notification test. Keep P4-12 unchecked until the end-to-end smoke test is recorded.
+
+
+## Pause and undo latest capture manual Windows smoke test (P4-13)
+
+Run on the documented Windows 11 x64 test machine with a packaged ShotBinder build and a disposable test project.
+
+1. Create a Ready session. Confirm the Undo latest capture action is not shown. Start capture and confirm the action appears.
+2. Capture at least three screenshots. Undo once and confirm only the newest capture metadata and original image are removed; earlier captures remain byte-for-byte intact. Repeat and confirm one capture is removed per invocation.
+3. Pause the session. Confirm the clipboard intake path stops accepting new captures while Paused, but Undo latest capture remains available. Undo the latest saved capture and confirm the session remains Paused.
+4. Resume the session. Confirm clipboard intake resumes and a new capture can be committed and undone.
+5. Complete the session. Confirm Undo latest capture is hidden. Invoke the service-level test for Ready/Completed rejection as part of the test suite.
+6. Add a disposable derived-asset or comparison reference to a capture, then attempt to undo that capture. Confirm the database rejects deletion and ShotBinder restores the original file and leaves capture metadata intact.
+7. Open the project again and confirm the remaining capture rows and original files agree. Confirm the private undo staging directory is empty after successful operations.
+8. Repeat with no captures. Confirm the action reports that there is nothing to undo and changes no project data.
+
+Record the Windows build, app commit, each action, and result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Hosted Windows CI verifies transactional service behavior and rollback; it does not replace the interactive Pause/Resume and confirmation-dialog test. Keep P4-13 unchecked until this acceptance is recorded.
