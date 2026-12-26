@@ -479,3 +479,17 @@ Windows Infrastructure tests for `ClipboardListenerHost.Unregister()` verify:
 - Disposing a registered host unregisters it before destroying its message-only window.
 
 The tests use only their own message-only HWND. They do not open, read, replace, or otherwise modify clipboard contents. The native API reports failure through its Boolean return value and Win32 last-error information. On unregistration failure, `Dispose()` aborts before destroying the HWND, preserves its registered state, and can be retried. The CI runner validates the Win32 registration/removal path; app pause/finish/shutdown wiring remains later integration work.
+
+
+## Session clipboard gate tests (P4-04)
+
+Windows Infrastructure tests for `ClipboardSessionGate` verify:
+
+- A Ready, Paused, or Completed session keeps its dedicated host unregistered and does not forward synthetic `WM_CLIPBOARDUPDATE` messages.
+- A Capturing session registers its host and forwards notifications to gate subscribers.
+- Pausing unregisters the host and suppresses notifications; resuming registers it again. Completing a session unregisters it and suppresses further notifications.
+- Session updates preserve one session/project identity, match immutable metadata, and follow the allowed transitions defined by `SessionStateMachine`.
+- A host that was already registered is disabled when a gate is created for an inactive session.
+- Updating and disposing the gate are restricted to the listener-owning thread. Disposal unregisters the host, detaches subscribers, and is idempotent.
+
+These tests deliver synthetic window messages to the test HWND; they do not open, read, replace, or modify the real clipboard. The gate consumes persisted `Session` snapshots and controls registration/notification forwarding only. It does not inspect clipboard formats or copy image bytes; those remain P4-05/P4-06. The App does not yet compose the gate into its UI lifecycle. The caller must update the gate only with the session snapshot returned after a successful `SessionLifecycleService` transition.

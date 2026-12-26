@@ -5,9 +5,9 @@
 V1 uses Windows Snipping Tool plus event-driven clipboard image intake:
 
 1. The user explicitly starts a ShotBinder session.
-2. ShotBinder registers an HWND with AddClipboardFormatListener.
-3. Windows posts WM_CLIPBOARDUPDATE when clipboard contents change.
-4. ShotBinder verifies that a session is still Capturing and that a supported image format exists.
+2. A per-session `ClipboardSessionGate` receives the persisted session snapshot and registers its dedicated HWND only while the session state is `Capturing`.
+3. Windows posts `WM_CLIPBOARDUPDATE` when clipboard contents change. The gate forwards the notification only while the current session remains `Capturing` and the host is registered.
+4. The capture intake checks for a supported image format.
 5. Image bytes are copied promptly; clipboard access is released before decoding, hashing, or disk I/O.
 6. The image is normalized to PNG, staged below `.shotbinder/staging/captures/`, verified, moved to `Originals/<session-id-N>/<capture-id-N>.png`, and committed with metadata. Store the corresponding thumbnail at `Thumbnails/<session-id-N>/<capture-id-N>.<format>` when it is generated.
 
@@ -15,13 +15,14 @@ The listener is removed on pause, finish, and application shutdown. Text and non
 
 Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). Temporary files remain under the project-local `.shotbinder/staging/` directory so finalization can use same-volume moves; do not expose staging files to the gallery or exports.
 
-## Clipboard listener host (P4-01 / P4-02)
+## Clipboard listener host and session gate (P4-01 through P4-04)
 
 - `ClipboardListenerHost` owns an invisible message-only HWND and dispatches `WM_CLIPBOARDUPDATE` to its managed event on the window's owning thread.
 - Construction creates the host window but does not register it with Windows. The explicit `Register()` method calls `AddClipboardFormatListener`; repeated calls on the same host are idempotent.
 - Registration is restricted to the owning thread and reports native failure through `Win32Exception`. The host does not open or read clipboard contents.
 - `Unregister()` calls `RemoveClipboardFormatListener` on the owning thread, is idempotent, and clears `IsRegistered` only after native success. A registered host is unregistered before `Dispose()` destroys its HWND; native removal failure aborts disposal so the caller can retry.
-- Session-state gating and clipboard format/data inspection remain later tasks.
+- `ClipboardSessionGate` binds one host to one session identity. It registers only when the authoritative session snapshot is `Capturing`; `Ready`, `Paused`, and `Completed` snapshots unregister the listener. It validates state changes through `SessionStateMachine` and forwards clipboard notifications only while intake is enabled. The host must be dedicated to the gate and all gate operations run on the host's owning thread.
+- The gate does not inspect clipboard formats, open/read clipboard data, copy image bytes, or persist captures. Format inspection is P4-05 and byte copying is P4-06.
 
 ## Explicit exclusions and safeguards
 
@@ -58,4 +59,4 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 
 ## Current status
 
-The WinUI 3 main window and primary navigation shell are present. The clipboard listener host and explicit system registration API are implemented in Infrastructure, but the App does not yet compose the host into session lifecycle. Tray icon, image codecs, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.
+The WinUI 3 main window and primary navigation shell are present. Infrastructure now provides the clipboard listener host, explicit registration/removal, and a per-session state gate. The App does not yet compose this gate into its UI lifecycle; that integration will be added alongside the later clipboard intake pipeline. Supported-format inspection, clipboard byte copying, image codecs, tray integration, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.

@@ -904,7 +904,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-02: register the clipboard format listener
 
 **Branch:** `feature/p4-02-register-clipboard-listener`  
-**Status:** Merged in PR [#39](https://github.com/armanpreet-singh/ShotBinder/pull/39) at `0df894b5103918b65b5ab8c255b7dc0817c98142`. PR-head Windows CI [#51919194320](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919194320) passed 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped), the packaged WinUI probe, restore, formatting, and Release build with 0 warnings/errors. Post-merge integration run #51919590845 is in progress.
+**Status:** Merged in PR [#39](https://github.com/armanpreet-singh/ShotBinder/pull/39) at `0df894b5103918b65b5ab8c255b7dc0817c98142`. PR-head Windows CI [#51919194320](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919194320) passed 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped), the packaged WinUI probe, restore, formatting, and Release build with 0 warnings/errors. Post-merge integration run [#51919590845](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919590845) passed 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors.
 
 - Added `ClipboardListenerHost.Register()`, which calls the Win32 `AddClipboardFormatListener` API for the existing message-only HWND. Registration is explicit rather than automatic during construction, so creating the host does not begin listening before the capture workflow requests it.
 - Registration is restricted to the HWND's owning thread, is idempotent per host, and updates `IsRegistered` only after the native API succeeds. Native failures are surfaced as `Win32Exception` with the immediately captured Win32 error code.
@@ -923,7 +923,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-03: unregister the clipboard format listener
 
 **Branch:** `feature/p4-03-unregister-clipboard-listener`  
-**Status:** Implementation committed; pull request and Windows CI validation pending.
+**Status:** Merged in PR [#40](https://github.com/armanpreet-singh/ShotBinder/pull/40) at `b36c8e6f258eba878446d04062a8e96f40ad6fa0`.
 
 - Added `ClipboardListenerHost.Unregister()`, which calls Win32 `RemoveClipboardFormatListener` for a registered message-only HWND.
 - Unregistration is owner-thread-only and idempotent. `IsRegistered` becomes false only after the native API succeeds; failures throw `Win32Exception` with the captured Win32 error.
@@ -934,6 +934,27 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Automated tests added:** Six Windows Infrastructure tests cover successful unregistration, idempotence, re-registration, owner-thread enforcement, disposed-host rejection, and disposal cleanup of a registered HWND.
 
-**Verification:** Windows PR CI pending. No local Windows build or test run is claimed. No real clipboard contents were changed or read.
+**Verification:** PR-head Windows run [#51919832099](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919832099) and post-merge integration run [#51920098023](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51920098023) passed the Windows toolchain checks, packaged WinUI deployment probe, restore, formatting, and Release build with 0 warnings/errors. Both runs passed 127 Core + 151 Infrastructure = 278 tests, 0 failed, 0 skipped. No real clipboard contents were changed or read.
 
-**Next:** P4-03 — verify PR-head Windows CI, then record the result and close the task.
+**Manual acceptance:** No separate interactive UI acceptance gate applies to this Infrastructure host-lifecycle task; actual clipboard data access remains later scope.
+
+**Next:** P4-04 — gate clipboard intake by session state.
+
+
+## 2026-12-26 — P4-04: gate clipboard intake by session state
+
+**Branch:** `feature/p4-04-session-clipboard-gate`  
+**Status:** Implementation committed; pull request and Windows CI validation pending.
+
+- Added `ClipboardSessionGate`, which binds a dedicated `ClipboardListenerHost` to one persisted `Session` identity. The host is registered only for `Capturing`; `Ready`, `Paused`, and `Completed` states unregister it.
+- Session updates are accepted only for the same session/project identity and must match the existing `SessionStateMachine` transition rules and immutable metadata. The gate opens only after native registration succeeds. For pause/completion, the managed event gate closes before native unregistration so queued notifications remain suppressed if removal fails.
+- The gate forwards `ClipboardUpdated` only when the session is `Capturing`, the host remains registered, and disposal has not started. It is owner-thread-only, retries cleanup after a native unregistration failure, and does not own or dispose the supplied host.
+- No WinUI/App composition, schema migration, clipboard format inspection, clipboard data read/copy, image decoding, or file persistence is introduced. The caller must apply session snapshots returned by `SessionLifecycleService`; later Phase 4 work will compose the gate into the capture flow.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/ClipboardSessionGate.cs`; `tests/ShotBinder.Infrastructure.Tests/ClipboardSessionGateTests.cs`.
+
+**Automated tests added:** Windows Infrastructure tests cover inactive initial states, active registration and event forwarding, pause/resume, completion, invalid transitions, session identity, owner-thread enforcement, reconciliation of a pre-registered host, and disposal. All clipboard messages are synthetic; no real clipboard contents are read or changed.
+
+**Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
+
+**Next:** P4-05 — detect supported clipboard image formats.

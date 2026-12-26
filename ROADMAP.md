@@ -4,8 +4,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p4-03-unregister-clipboard-listener`  
-**Completed:** 30 / 133  
+**Current task branch:** `feature/p4-04-session-clipboard-gate`  
+**Completed:** 31 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -64,8 +64,8 @@ This is the repository's authoritative implementation tracker. It contains all 1
 ## Phase 4 — Integrate Windows screenshot capture
 
 - [x] **P4-01** — Create the clipboard listener host — Merged in PR [#38](https://github.com/armanpreet-singh/ShotBinder/pull/38) at `ac3e8baf6fb3fcfff9eabfdae68b06b1eabbed69`. Adds an invisible HWND_MESSAGE host, a managed `WM_CLIPBOARDUPDATE` event, deterministic same-thread disposal, and six Windows Infrastructure tests for creation, message dispatch, subscriber isolation, independent instances, and cleanup. Final PR-head run [#51814283844](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814283844) and post-merge integration run [#51814684585](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814684585) passed 267 tests (127 Core + 140 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Clipboard registration and clipboard data access remain P4-02/P4-05 work.
-- [x] **P4-02** — Register the clipboard format listener — Implemented in PR [#39](https://github.com/armanpreet-singh/ShotBinder/pull/39), merged at `0df894b5103918b65b5ab8c255b7dc0817c98142`. Explicit `AddClipboardFormatListener` registration is owner-thread-only and idempotent; five Windows Infrastructure tests cover registration, thread affinity, disposal, and state. PR-head Windows CI [#51919194320](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919194320) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped). Post-merge integration run #51919590845 is in progress.
-- [ ] **P4-03** — Unregister cleanly
+- [x] **P4-02** — Register the clipboard format listener — Implemented in PR [#39](https://github.com/armanpreet-singh/ShotBinder/pull/39), merged at `0df894b5103918b65b5ab8c255b7dc0817c98142`. Explicit `AddClipboardFormatListener` registration is owner-thread-only and idempotent; five Windows Infrastructure tests cover registration, thread affinity, disposal, and state. PR-head Windows CI [#51919194320](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919194320) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51919590845](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919590845) passed 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors.
+- [x] **P4-03** — Unregister cleanly — Merged in PR [#40](https://github.com/armanpreet-singh/ShotBinder/pull/40) at `b36c8e6f258eba878446d04062a8e96f40ad6fa0`. Adds owner-thread-only, idempotent `RemoveClipboardFormatListener` handling, preserves registration state on native failure, and unregisters before HWND destruction. PR-head run [#51919832099](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919832099) and post-merge run [#51920098023](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51920098023) passed 278 tests (127 Core + 151 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors.
 - [ ] **P4-04** — Gate clipboard intake by session state
 - [ ] **P4-05** — Detect supported clipboard image formats
 - [ ] **P4-06** — Copy clipboard data quickly
