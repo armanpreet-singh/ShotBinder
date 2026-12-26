@@ -5,7 +5,7 @@ namespace ShotBinder.Infrastructure.Tests;
 
 public sealed class ClipboardImageFormatDetectorTests
 {
-    private const uint RegisteredPngFormatId = 0xC123;
+    private const uint DefaultRegisteredPngFormatId = 0xC123;
     private const uint CfBitmap = 2;
     private const uint CfDib = 8;
     private const uint CfDibV5 = 17;
@@ -28,12 +28,13 @@ public sealed class ClipboardImageFormatDetectorTests
         var formats = detector.DetectAvailableFormats();
 
         Assert.Equal(
-            [
+            new[]
+            {
                 new ClipboardImageFormatInfo(ClipboardImageFormat.Png, RegisteredPngFormatId),
                 new ClipboardImageFormatInfo(ClipboardImageFormat.DibV5, CfDibV5),
                 new ClipboardImageFormatInfo(ClipboardImageFormat.Dib, CfDib),
                 new ClipboardImageFormatInfo(ClipboardImageFormat.Bitmap, CfBitmap),
-            ],
+            },
             formats);
         Assert.Equal(ClipboardImageFormatDetector.PngClipboardFormatName, api.RegisteredName);
         Assert.Equal(1, api.RegisterCallCount);
@@ -104,10 +105,10 @@ public sealed class ClipboardImageFormatDetectorTests
         var second = detector.DetectAvailableFormats();
 
         Assert.Equal(
-            [new ClipboardImageFormatInfo(ClipboardImageFormat.Png, RegisteredPngFormatId)],
+            new[] { new ClipboardImageFormatInfo(ClipboardImageFormat.Png, RegisteredPngFormatId) },
             first);
         Assert.Equal(
-            [new ClipboardImageFormatInfo(ClipboardImageFormat.DibV5, CfDibV5)],
+            new[] { new ClipboardImageFormatInfo(ClipboardImageFormat.DibV5, CfDibV5) },
             second);
         Assert.Equal(1, api.RegisterCallCount);
         Assert.Equal(
@@ -135,7 +136,7 @@ public sealed class ClipboardImageFormatDetectorTests
 
         _ = detector.DetectAvailableFormats();
 
-        Assert.Equal([CfDibV5, CfDib, CfBitmap], api.QueriedFormatIds);
+        Assert.Equal(new[] { CfDibV5, CfDib, CfBitmap }, api.QueriedFormatIds);
     }
 
     [Fact]
@@ -147,7 +148,7 @@ public sealed class ClipboardImageFormatDetectorTests
 
     private sealed class FakeClipboardFormatApi : IClipboardFormatApi
     {
-        public uint RegisteredPngFormatId { get; init; } = RegisteredPngFormatId;
+        public uint RegisteredPngFormatId { get; init; } = DefaultRegisteredPngFormatId;
 
         public HashSet<uint> AvailableFormats { get; set; } = [];
 
