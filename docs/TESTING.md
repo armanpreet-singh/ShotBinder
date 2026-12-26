@@ -648,3 +648,20 @@ Run on the documented Windows 11 x64 test machine with a packaged ShotBinder bui
 8. Confirm the selected source file remains unchanged after both successful and failed imports.
 
 Record the Windows build, app commit, selected formats, each action, and result in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md. Hosted Windows CI verifies WIC decoding, staging/commit integration, formatting, and XAML compilation; it does not replace the interactive file-picker and session-state test. Keep P4-14 unchecked until this smoke test is recorded.
+
+
+## Twenty-screenshot clipboard proof manual Windows smoke test (P4-15)
+
+Run on the documented Windows 11 x64 test machine using the installed packaged ShotBinder build and Snipping Tool. Use a disposable project and a standard, non-elevated user account.
+
+1. Open a project and create a new session. Start capture and confirm the card reports **Listening for screenshots**, shows a zero capture count, and exposes the Pause and Import image actions.
+2. Open Snipping Tool. Copy one new screenshot and wait until the session count increments to one. Repeat with 19 additional distinct screenshots, waiting for each count increment before copying the next. Confirm sequences progress from 1 through 20.
+3. Confirm the project contains 20 canonical PNG originals under `Originals/<session-id-N>/`. Compare the metadata count to the number of files. Verify all 20 database records have positive dimensions/byte sizes, `Clipboard` capture method, and SHA-256 hashes. Open a sample of the originals and compare them to the screenshots copied.
+4. Confirm one generic Windows app notification is submitted after each successful metadata commit. Check that notification content does not expose project names, source application names, file paths, or screenshot contents.
+5. Pause the session. Confirm the card reports Paused and a new clipboard screenshot does not change the count. Resume and confirm the listener resumes and the next copied screenshot increments the count.
+6. Complete the session. Confirm the listener stops and the count remains unchanged after subsequent clipboard changes. Confirm the Import image, Pause/Resume, and Undo controls follow their documented state rules.
+7. Start a fresh Capturing session, hide ShotBinder to the system tray, and copy another screenshot. Confirm the count and notification update while the window is hidden. Reopen from the tray.
+8. Exit from the tray menu. Confirm the active session is persisted as Paused before the listener is released. Relaunch ShotBinder, reopen the project, and confirm the persisted count and session state are correct.
+9. Copy an unsupported clipboard payload and a corrupt image payload. Confirm no capture row or original file is created and the failure is reported. Exercise queue-full behavior by copying several screenshots faster than the application can process them; confirm the queue stays bounded and the UI reports that processing is still in progress instead of growing without limit.
+
+Record the Windows version/build, packaged app version, integration commit, the 20 screenshot sequence, file/metadata checks, notification behavior, Pause/Resume/Complete behavior, tray behavior, Exit/relaunch state, and failures in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. The hosted CI test `ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords` uses synthetic clipboard data and proves the native-window-to-database pipeline; it does not replace this real Snipping Tool acceptance. Keep P4-15 unchecked until the Windows run is recorded.
