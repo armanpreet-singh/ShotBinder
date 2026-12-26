@@ -442,10 +442,23 @@ public sealed partial class ProjectDetailPage : Page
             }
             else
             {
-                await app.StopClipboardCaptureAsync(updatedSession.Id);
-                StatusTextBlock.Text = updatedSession.State == SessionState.Paused
-                    ? "Clipboard capture is paused. No new screenshots will be collected."
-                    : "Session completed. Clipboard capture has stopped.";
+                try
+                {
+                    await app.StopClipboardCaptureAsync(updatedSession.Id);
+                    StatusTextBlock.Text = updatedSession.State == SessionState.Paused
+                        ? "Clipboard capture is paused. No new screenshots will be collected."
+                        : "Session completed. Clipboard capture has stopped.";
+                }
+                catch (Exception cleanupException)
+                {
+                    _logger.LogWarning(
+                        "The session state was saved as {SessionState}, but clipboard listener cleanup is pending ({ExceptionType}).",
+                        updatedSession.State,
+                        cleanupException.GetType().FullName);
+                    StatusTextBlock.Text =
+                        $"The session is {updatedSession.State}, but Windows has not yet released the clipboard listener. Reopen the project before resuming capture.";
+                }
+
                 StatusTextBlock.Visibility = Visibility.Visible;
             }
 
