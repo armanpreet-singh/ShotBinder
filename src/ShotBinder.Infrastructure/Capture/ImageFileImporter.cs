@@ -18,22 +18,20 @@ public sealed class ImageFileImporter
     /// <summary>
     /// Imports a selected image file and returns a validated lossless PNG payload.
     /// </summary>
-    /// <param name="filePath">The full path of the file selected by the user.</param>
+    /// <param name="file">The file returned by the Windows file picker.</param>
     /// <param name="cancellationToken">Token checked during decoding and encoding.</param>
     /// <returns>The normalized PNG and its decoded dimensions.</returns>
-    /// <exception cref="ArgumentException">The file path is blank.</exception>
-    /// <exception cref="FileNotFoundException">The selected file no longer exists.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="file"/> is null.</exception>
     /// <exception cref="InvalidDataException">The file is oversized, unsupported, corrupt, or cannot be decoded.</exception>
     public async Task<LosslessCaptureImage> ImportAsync(
-        string filePath,
+        StorageFile file,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentNullException.ThrowIfNull(file);
         cancellationToken.ThrowIfCancellationRequested();
 
         try
         {
-            var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(filePath));
             var properties = await file.GetBasicPropertiesAsync();
             if (properties.Size == 0 || properties.Size > ClipboardDataCopier.MaximumImageBytes)
             {
@@ -95,10 +93,6 @@ public sealed class ImageFileImporter
             throw;
         }
         catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (FileNotFoundException)
         {
             throw;
         }
