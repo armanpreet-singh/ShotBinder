@@ -665,3 +665,16 @@ Run on the documented Windows 11 x64 test machine using the installed packaged S
 9. Copy an unsupported clipboard payload and a corrupt image payload. Confirm no capture row or original file is created and the failure is reported. Exercise queue-full behavior by copying several screenshots faster than the application can process them; confirm the queue stays bounded and the UI reports that processing is still in progress instead of growing without limit.
 
 Record the Windows version/build, packaged app version, integration commit, the 20 screenshot sequence, file/metadata checks, notification behavior, Pause/Resume/Complete behavior, tray behavior, Exit/relaunch state, and failures in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. The hosted CI test `ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords` uses synthetic clipboard data and proves the native-window-to-database pipeline; it does not replace this real Snipping Tool acceptance. Keep P4-15 unchecked until the Windows run is recorded.
+
+
+## Thumbnail generation Infrastructure tests (P5-01)
+
+The Windows Infrastructure suite exercises `CaptureThumbnailGenerator` against real WIC decoding and encoding:
+
+- A 1280 × 640 PNG becomes a 320 × 160 PNG, keeps its aspect ratio, returns the expected MIME type/extension and a bounded encoded size, and leaves the original bytes unchanged.
+- An 80 × 50 PNG remains 80 × 50; the generator never enlarges a small original.
+- A 1000 × 333 source produces dimensions rounded to 320 × 107, with neither side exceeding 320 pixels.
+- Corrupt image content and empty files are rejected.
+- A missing original file is rejected and a pre-cancelled operation honors cancellation before opening the source.
+- The P5-01 generator returns only in-memory PNG data. These tests do not write into the project's `Thumbnails/` directory or update capture metadata; those behaviors belong to P5-02.
+
