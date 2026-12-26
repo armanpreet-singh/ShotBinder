@@ -193,7 +193,7 @@ public partial class App : Application
                 {
                     notifications.ShowCaptureSaved(capture.Sequence);
                     _logger?.LogInformation(
-                        "Capture notification displayed for committed sequence {CaptureSequence}.",
+                        "Capture notification submitted for committed sequence {CaptureSequence}.",
                         capture.Sequence);
                 }
                 catch (Exception exception)
