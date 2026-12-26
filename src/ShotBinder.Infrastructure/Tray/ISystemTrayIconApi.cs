@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace ShotBinder.Infrastructure.Tray;
 
@@ -73,7 +72,6 @@ public sealed class Win32SystemTrayIconApi : ISystemTrayIconApi
     /// <inheritdoc />
     public nint GetWindowIcon(nint windowHandle)
     {
-        ArgumentNullException.ThrowIfNull(windowHandle);
         if (windowHandle == nint.Zero)
         {
             throw new ArgumentException("The owning window handle is required.", nameof(windowHandle));
