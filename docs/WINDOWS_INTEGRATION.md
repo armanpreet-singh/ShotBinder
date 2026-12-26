@@ -190,3 +190,13 @@ See Microsoft's [Windows notifications overview](https://learn.microsoft.com/en-
 ## Capture sequence and undo serialization (P4-15)
 
 The App uses one `CaptureCommitService` instance for clipboard captures and manual image imports. Its asynchronous operation gate serializes file verification and SQLite sequence allocation for these in-process calls. The App creates its `CaptureUndoService` through `CaptureCommitService.CreateUndoService()`, so latest-capture removal shares the same gate. This prevents a manual import, clipboard commit, and Undo operation from racing the session-scoped next-sequence calculation or deleting a capture while its commit is in progress. The database's unique `(SessionId, Sequence)` constraint remains the final integrity boundary.
+
+
+## Thumbnail generation (P5-01)
+
+- `CaptureThumbnailGenerator.GenerateAsync` reads the committed original through a read-only `StorageFile` stream and WIC. It never modifies or replaces the original.
+- Source files are bounded by the 256 MiB capture limit and 64-million-pixel decode limit.
+- PNG is the selected thumbnail format. Fant interpolation resizes the longest side to no more than 320 pixels, preserves aspect ratio, and does not upscale smaller captures.
+- The generated PNG result is limited to 4 MiB and returned as `GeneratedCaptureThumbnail` in memory.
+- P5-01 does not persist thumbnails or update SQLite. P5-02 owns the staged verification and atomic rename to `Thumbnails/<session-id-N>/<capture-id-N>.png`.
+
