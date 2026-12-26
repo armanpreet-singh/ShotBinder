@@ -1079,22 +1079,39 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-11: add a system tray icon
 
 **Branch:** `feature/p4-11-system-tray-icon`  
-**Status:** Implemented in open PR [#48](https://github.com/armanpreet-singh/ShotBinder/pull/48); Windows CI and interactive acceptance pending.
+**Status:** Merged in PR [#48](https://github.com/armanpreet-singh/ShotBinder/pull/48) at `8115b5ae7d194168c5846a19df598e5d9d9c2ad3`.
 
 - Added `SystemTrayIconHost` and `Win32SystemTrayIconApi` for the Windows notification area using `Shell_NotifyIcon`, a stable icon GUID, a tooltip, and a native callback window.
 - The callback window is an invisible top-level Win32 window on the existing WinUI UI thread. It receives the registered `TaskbarCreated` broadcast and re-adds the icon after Windows Explorer restarts. No worker thread or background polling was introduced.
 - The icon's left-click/key selection opens ShotBinder. Its native context menu provides **Open ShotBinder** and **Exit ShotBinder**.
-- The main window's `AppWindow.Closing` event hides the window when tray registration is healthy. Tray Exit permits the window to close, which removes the tray icon and releases the tray and global hotkey hosts. If tray creation fails, the application remains usable and closes normally rather than hiding without a tray icon.
-- The tray host borrows the current main-window icon handle, falling back to the shared Windows application icon. It does not destroy the borrowed icon handle.
-- Native cleanup is owner-thread-only and retryable if shell icon removal fails. If callback-version negotiation is unavailable, the icon remains active using legacy mouse callback messages.
-- Added 13 Windows Infrastructure tests for window creation/visibility, icon registration, click/open routing, context-menu Open/Exit routing, Explorer-restart restoration, icon deletion ordering, add failure cleanup, legacy callback negotiation, delete retry, owner-thread enforcement, subscriber isolation, and invalid owner handles.
+- The main window's `AppWindow.Closing` event hides the window when tray registration is healthy. Tray Exit permits the window to close, which removes the tray icon and releases the tray and global hotkey hosts. If tray startup fails, the application remains usable and closes normally.
+- Added 13 Windows Infrastructure tests for window creation/visibility, icon registration, click/open routing, context-menu actions, Explorer-restart restoration, cleanup ordering, registration failure, legacy callback fallback, delete retry, owner-thread enforcement, subscriber isolation, and invalid owner handles.
+- PR-head Windows run [#51941048167](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51941048167) and post-merge integration run [#51941423526](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51941423526) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 393 tests (127 Core + 266 Infrastructure, 0 failed, 0 skipped).
 
-**Files added:** `src/ShotBinder.Infrastructure/Tray/ISystemTrayIconApi.cs`; `src/ShotBinder.Infrastructure/Tray/SystemTrayIconHost.cs`; `tests/ShotBinder.Infrastructure.Tests/SystemTrayIconHostTests.cs`.
+**Manual acceptance:** The P4-11 smoke test in `docs/TESTING.md` remains outstanding. Keep P4-11 unchecked until the tray icon, Open/Exit, close-to-tray, hotkey restore, Explorer restart, and native cleanup checks are recorded.
 
-**Files updated:** `src/ShotBinder.App/App.xaml.cs`.
+**Next:** P4-12 — add capture notifications.
 
-**Verification:** No Windows CI result is available for the P4-11 branch yet. No local Windows build or interactive shell/taskbar test is claimed. P4-10 PR-head run [#51939193882](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939193882) passed 380 tests, and post-merge integration run [#51939665946](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939665946) passed all Windows CI stages.
 
-**Manual acceptance:** Follow the P4-11 smoke test in `docs/TESTING.md`. Keep P4-11 unchecked until it is recorded.
+## 2026-12-26 — P4-12: add capture notifications
 
-**Next:** Continue P4-11 CI and interactive acceptance before P4-12.
+**Branch:** `feature/p4-12-capture-notifications`  
+**Status:** Implemented on the feature branch; Windows CI and interactive Windows acceptance pending.
+
+- Added `WindowsAppNotificationHost` using the Windows App SDK `AppNotificationManager` and `AppNotificationBuilder`. The host subscribes to notification activation before registration, shows a generic screenshot-saved confirmation with the one-based sequence, and unregisters on app shutdown.
+- Updated `Package.appxmanifest` with the desktop toast-activation extension and matching COM executable registration for packaged MSIX notification activation. The App checks app-notification launch activation after registering its handler.
+- Added a post-commit `CaptureCommitService.CaptureCommitted` event. It fires only after SQLite commits, and each observer is isolated so notification/UI failures cannot misreport or undo saved metadata.
+- Wired the App-owned capture commit service to queue notifications through the main window dispatcher. Notification activation brings ShotBinder forward. Registration and display failures are logged but do not block capture.
+- Notification content is privacy-preserving and generic; it includes neither project/session names, source app names, file paths, image bytes, nor screenshot content.
+- Added two Infrastructure test cases: notification observers are invoked exactly once after a successful commit (not after a duplicate-ID rollback), and a throwing observer does not prevent later observers or persistence.
+- The notification host is ready for the capture-intake composition planned in P4-15. This change does not claim that the clipboard-to-commit pipeline or a live Windows notification has been manually exercised.
+
+**Files added:** `src/ShotBinder.App/WindowsAppNotificationHost.cs`.
+
+**Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/Package.appxmanifest`; `src/ShotBinder.Infrastructure/Projects/CaptureCommitService.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs`.
+
+**Verification:** Windows CI pending. No local Windows build or interactive notification test is claimed.
+
+**Manual acceptance:** Follow the P4-12 smoke test in `docs/TESTING.md` after P4-15 composes the capture pipeline. Keep P4-12 unchecked until it is recorded.
+
+**Next:** Run P4-12 Windows CI, resolve any build/test/manifest issues, and complete interactive acceptance before marking the task done.
