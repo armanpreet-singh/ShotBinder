@@ -176,6 +176,12 @@
                                                     IsEnabled="{Binding ActionsEnabled}"
                                                     Visibility="{Binding PrimaryActionVisibility}" />
                                                 <Button
+                                                    Content="Import image"
+                                                    Tag="{Binding}"
+                                                    Click="SessionImportImageButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}"
+                                                    Visibility="{Binding ImportImageActionVisibility}" />
+                                                <Button
                                                     Content="Undo latest capture"
                                                     Tag="{Binding}"
                                                     Click="SessionUndoCaptureButton_Click"
