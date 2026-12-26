@@ -1192,7 +1192,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P5-01: implement thumbnail generation
 
 **Branch:** `feature/p5-01-thumbnail-generation`  
-**Status:** Implementation in progress; Windows CI pending.
+**Status:** Merged in PR [#54](https://github.com/armanpreet-singh/ShotBinder/pull/54) at `e0b72e186b9c1c671414711df1baeda5d8c8f671`.
 
 - Added `CaptureThumbnailGenerator`. It reads a committed original by file path through a read-only `StorageFile` stream and WIC, verifies the source size and decoded dimensions against the 256 MiB and 64-million-pixel limits, and resizes with Fant interpolation.
 - Selected PNG as the thumbnail encoding. The longest output side is capped at 320 pixels, aspect ratio is preserved by nearest-pixel rounding, and small source images are not enlarged. Generated PNG output is capped at 4 MiB.
@@ -1202,6 +1202,28 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files added:** `src/ShotBinder.Infrastructure/Capture/CaptureThumbnailGenerator.cs`; `src/ShotBinder.Infrastructure/Capture/GeneratedCaptureThumbnail.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureThumbnailGeneratorTests.cs`.
 
+**Verification:** PR-head run [#51952286323](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51952286323) and post-merge integration run [#51952643543](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51952643543) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 417 tests (127 Core + 290 Infrastructure, 0 failed, 0 skipped). No local Windows build or UI test is claimed.
+
+**Next:** P5-02 — persist generated thumbnails atomically to disk. P4-15 real Snipping Tool acceptance remains outstanding.
+
+
+
+## 2026-12-26 — P5-02: persist generated thumbnails
+
+**Branch:** `feature/p5-02-persist-thumbnails`  
+**Status:** Implementation in progress; Windows CI pending.
+
+- Added `CaptureThumbnailPersistenceService`, created by the App-owned `CaptureCommitService` so it shares the operation semaphore with capture commits and Undo.
+- The service revalidates project descriptor/database identity, owning session, persisted capture snapshot, canonical original and thumbnail paths, original file size, and original SHA-256.
+- It uses `CaptureThumbnailGenerator` to produce a PNG and persists it through `AtomicFileWriter` with a private `.shotbinder/staging/thumbnails/` directory and byte-for-byte verification of the fully flushed temporary file before atomic promotion.
+- Existing/stale preview files may be atomically replaced. SQLite is not updated because P4-09 already stores the canonical PNG thumbnail path in `CaptureItem.ThumbnailPath`.
+- The App queues committed clipboard and manual-import captures to a bounded 32-item single-reader worker. Thumbnail processing is off the clipboard callback/UI notification path, errors are logged without affecting committed originals, and the queue drains during shutdown. Queue overflow drops only the regenerable thumbnail.
+- Added four Infrastructure tests for successful persistence/original and metadata preservation, atomic regeneration, original SHA-256 mismatch, and rejection after Undo. Added a concurrency test proving the shared operation gate prevents orphan thumbnails after an Undo racing persistence.
+
+**Files added:** `src/ShotBinder.Infrastructure/Projects/CaptureThumbnailPersistenceService.cs`.
+
+**Files updated:** `src/ShotBinder.Infrastructure/Projects/CaptureCommitService.cs`; `src/ShotBinder.App/App.xaml.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs`.
+
 **Verification:** Windows CI pending. No local Windows build or UI test is claimed.
 
-**Next:** Run P5-01 Windows CI, resolve any WIC/API/formatting issues, then open the PR. P4-15 real Snipping Tool acceptance remains outstanding.
+**Next:** Run P5-02 Windows CI, resolve any WIC/filesystem/formatting issues, then open the PR.
