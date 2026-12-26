@@ -111,7 +111,7 @@ public sealed class CaptureThumbnailPersistenceService
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,
-            Mode = SqliteOpenMode.ReadWrite,
+            Mode = SqliteOpenMode.ReadOnly,
             ForeignKeys = true,
             Pooling = false,
         }.ToString();
