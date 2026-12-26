@@ -249,4 +249,13 @@ The notification-area icon is owned by an Infrastructure Win32 host and is regis
 
 The tray icon exposes two actions: **Open ShotBinder** and **Exit ShotBinder**. A left click/key selection opens and activates the main window. Closing the main window through its system affordance hides it rather than terminating the process while tray registration is healthy. Explicit Exit bypasses close-to-tray, removes the icon, disposes the tray host and global hotkey service, and lets the application terminate. If tray initialization fails, the application remains usable and window closing falls back to the normal close behavior.
 
-P4-11 does not add startup-on-login, capture controls, notifications, a background service, or project/session behavior. Tray and window lifecycle actions execute on the UI thread.
+P4-11 does not add startup-on-login, capture controls, or project/session behavior. Tray and window lifecycle actions execute on the UI thread. Capture notifications are implemented separately in P4-12.
+
+
+## Capture notifications (P4-12)
+
+The packaged WinUI 3 app uses the Windows App SDK `AppNotificationManager` and `AppNotificationBuilder`. `WindowsAppNotificationHost` subscribes to `NotificationInvoked` before calling `Register()`, unregisters during application shutdown, and returns the main window to the foreground when a notification is activated. The package manifest declares the matching toast-activation CLSID and out-of-process COM executable registration required for MSIX notification activation.
+
+`CaptureCommitService` raises `CaptureCommitted` only after the SQLite metadata transaction succeeds. Event subscribers are isolated individually; a subscriber exception cannot undo a committed capture or turn a successful commit into a reported failure. The App marshals notification display to the WinUI window dispatcher. If notification registration, dispatch, or display fails, ShotBinder logs the failure and preserves the successful capture.
+
+Notification content is deliberately generic: it identifies a screenshot capture and its session-local sequence only. It does not include project names, source application names, filesystem paths, image bytes, or other screenshot content. The host is connected to the App-owned capture commit service; P4-15 still owns the end-to-end clipboard intake composition and proof run. Elevated/admin execution does not provide the supported app-notification experience, so notification absence must not block capture.
