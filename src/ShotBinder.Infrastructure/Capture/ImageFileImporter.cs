@@ -33,7 +33,7 @@ public sealed class ImageFileImporter
         try
         {
             var properties = await file.GetBasicPropertiesAsync();
-            if (properties.Size == 0 || properties.Size > ClipboardDataCopier.MaximumImageBytes)
+            if (properties.Size == 0 || properties.Size > (ulong)ClipboardDataCopier.MaximumImageBytes)
             {
                 throw new InvalidDataException(
                     "The selected image is empty or exceeds the supported file size limit.");
