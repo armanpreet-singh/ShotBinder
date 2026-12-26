@@ -130,29 +130,34 @@ public partial class App : Application
 
         if (_clipboardCapturePipeline is { } existingPipeline)
         {
-            if (existingPipeline.SessionId == session.Id
-                && _activeCaptureProject?.Id == project.Id)
+            var sameTarget = existingPipeline.SessionId == session.Id
+                && _activeCaptureProject?.Id == project.Id;
+            if (sameTarget && existingPipeline.IsListening)
             {
                 return;
             }
 
-            if (_activeCaptureProject is not { } previousProject
-                || _activeCaptureSession is not { } previousSession)
+            if (!sameTarget)
             {
-                throw new InvalidOperationException(
-                    "Another clipboard capture pipeline is active and cannot be safely reassigned.");
+                if (_activeCaptureProject is not { } previousProject
+                    || _activeCaptureSession is not { } previousSession)
+                {
+                    throw new InvalidOperationException(
+                        "Another clipboard capture pipeline is active and cannot be safely reassigned.");
+                }
+
+                // Persist Pause before removing the old listener. A clipboard update racing this
+                // transaction is still protected by CaptureCommitService's in-transaction state check.
+                var pausedPreviousSession = await SessionLifecycle.TransitionAsync(
+                    previousProject,
+                    previousSession,
+                    SessionState.Paused);
+                _logger?.LogInformation(
+                    "Previous clipboard capture session was paused before activating another project/session. SessionId={SessionId}",
+                    pausedPreviousSession.Id);
             }
 
-            // Persist Pause before removing the old listener. A clipboard update racing this
-            // transaction is still protected by CaptureCommitService's in-transaction state check.
-            var pausedPreviousSession = await SessionLifecycle.TransitionAsync(
-                previousProject,
-                previousSession,
-                SessionState.Paused);
             await StopCurrentClipboardCapturePipelineAsync();
-            _logger?.LogInformation(
-                "Previous clipboard capture session was paused before activating another project/session. SessionId={SessionId}",
-                pausedPreviousSession.Id);
         }
 
         var pipeline = new ClipboardCapturePipeline(
