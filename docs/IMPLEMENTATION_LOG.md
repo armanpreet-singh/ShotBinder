@@ -1181,8 +1181,27 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`; `src/ShotBinder.Infrastructure/Projects/ProjectOpeningService.cs`; `src/ShotBinder.Infrastructure/Projects/SessionLifecycleService.cs`; `src/ShotBinder.Infrastructure/Storage/SessionRepository.cs`; `tests/ShotBinder.Infrastructure.Tests/ProjectOpeningServiceTests.cs`; `tests/ShotBinder.Infrastructure.Tests/SessionLifecycleServiceTests.cs`.
 
-**Verification:** PR-head Windows run [#51950658782](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51950658782) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51951038914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51951038914) also passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped). No local Windows build or actual Snipping Tool acceptance is claimed.
+**Verification:** PR-head Windows run [#51950658782](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51950658782) and post-merge integration run [#51951038914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51951038914) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped). No local Windows build or actual Snipping Tool acceptance is claimed.
 
 **Manual acceptance:** Follow the P4-15 twenty-screenshot clipboard proof in `docs/TESTING.md`. Keep P4-15 unchecked until 20 real screenshots, original files, metadata counts/hashes, notifications, Pause/Resume/Complete, tray hide, explicit Exit, and restart consistency are recorded.
 
-**Next:** Complete the interactive Windows 20-screenshot acceptance. Keep P4-15 unchecked until the real Snipping Tool run, notification, Pause/Resume/Complete, tray, Exit, and restart checks are recorded.
+**Next:** P5-01 — implement thumbnail generation. Keep P4-15 unchecked until the real Snipping Tool run, notification, Pause/Resume/Complete, tray, Exit, and restart checks are recorded.
+
+
+
+## 2026-12-26 — P5-01: implement thumbnail generation
+
+**Branch:** `feature/p5-01-thumbnail-generation`  
+**Status:** Implementation in progress; Windows CI pending.
+
+- Added `CaptureThumbnailGenerator`. It reads a committed original by file path through a read-only `StorageFile` stream and WIC, verifies the source size and decoded dimensions against the 256 MiB and 64-million-pixel limits, and resizes with Fant interpolation.
+- Selected PNG as the thumbnail encoding. The longest output side is capped at 320 pixels, aspect ratio is preserved by nearest-pixel rounding, and small source images are not enlarged. Generated PNG output is capped at 4 MiB.
+- Added `GeneratedCaptureThumbnail`, an in-memory result containing PNG bytes, output width/height, byte size, MIME type, and extension.
+- P5-01 does not persist the thumbnail, update `CaptureItem.ThumbnailPath`, or change SQLite metadata. P5-02 owns verified atomic persistence to the canonical Thumbnails path.
+- Added seven Infrastructure tests covering 1280 × 640 resize to 320 × 160, no-upscale behavior for small inputs, non-integral aspect ratio rounding, corrupt and empty sources, missing originals, and pre-cancelled operations. The resize test verifies the original bytes remain unchanged.
+
+**Files added:** `src/ShotBinder.Infrastructure/Capture/CaptureThumbnailGenerator.cs`; `src/ShotBinder.Infrastructure/Capture/GeneratedCaptureThumbnail.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureThumbnailGeneratorTests.cs`.
+
+**Verification:** Windows CI pending. No local Windows build or UI test is claimed.
+
+**Next:** Run P5-01 Windows CI, resolve any WIC/API/formatting issues, then open the PR. P4-15 real Snipping Tool acceptance remains outstanding.
