@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/p4-01-clipboard-listener-host`  
+**Current task branch:** `feature/p4-02-register-clipboard-listener`  
 **Completed:** 29 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 

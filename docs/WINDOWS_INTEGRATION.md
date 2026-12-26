@@ -15,6 +15,13 @@ The listener is removed on pause, finish, and application shutdown. Text and non
 
 Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER_LAYOUT.md](PROJECT_FOLDER_LAYOUT.md). Temporary files remain under the project-local `.shotbinder/staging/` directory so finalization can use same-volume moves; do not expose staging files to the gallery or exports.
 
+## Clipboard listener host (P4-01 / P4-02)
+
+- `ClipboardListenerHost` owns an invisible message-only HWND and dispatches `WM_CLIPBOARDUPDATE` to its managed event on the window's owning thread.
+- Construction creates the host window but does not register it with Windows. The explicit `Register()` method calls `AddClipboardFormatListener`; repeated calls on the same host are idempotent.
+- Registration is restricted to the owning thread and reports native failure through `Win32Exception`. The host does not open or read clipboard contents.
+- P4-03 adds explicit `RemoveClipboardFormatListener` handling. Session-state gating and clipboard format/data inspection remain later tasks.
+
 ## Explicit exclusions and safeguards
 
 - Do not register or override Win + Shift + S; it belongs to Windows Snipping Tool.
@@ -50,4 +57,4 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 
 ## Current status
 
-The WinUI 3 main window and primary navigation shell are present. Clipboard listener, tray icon, image codecs, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.
+The WinUI 3 main window and primary navigation shell are present. The clipboard listener host and explicit system registration API are implemented in Infrastructure, but the App does not yet compose the host into session lifecycle. Tray icon, image codecs, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.

@@ -112,6 +112,79 @@ public sealed class ClipboardListenerHostTests
         Assert.False(NativeMethods.IsWindow(handle));
     }
 
+    [Fact]
+    public void RegistersTheWindowWithTheSystemClipboardListenerList()
+    {
+        using var host = new ClipboardListenerHost();
+
+        Assert.False(host.IsRegistered);
+
+        host.Register();
+
+        Assert.True(host.IsRegistered);
+    }
+
+    [Fact]
+    public void RegisterIsIdempotent()
+    {
+        using var host = new ClipboardListenerHost();
+
+        host.Register();
+        host.Register();
+
+        Assert.True(host.IsRegistered);
+    }
+
+    [Fact]
+    public void RegisterMustRunOnTheOwningThread()
+    {
+        using var host = new ClipboardListenerHost();
+        Exception? registerException = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                host.Register();
+            }
+            catch (Exception exception)
+            {
+                registerException = exception;
+            }
+        });
+
+        thread.Start();
+        thread.Join();
+
+        Assert.IsType<InvalidOperationException>(registerException);
+        Assert.False(host.IsRegistered);
+
+        host.Register();
+        Assert.True(host.IsRegistered);
+    }
+
+    [Fact]
+    public void RegisterAfterDisposalThrowsObjectDisposedException()
+    {
+        var host = new ClipboardListenerHost();
+        host.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(host.Register);
+        Assert.False(host.IsRegistered);
+    }
+
+    [Fact]
+    public void DisposalClearsRegistrationState()
+    {
+        var host = new ClipboardListenerHost();
+        host.Register();
+
+        Assert.True(host.IsRegistered);
+
+        host.Dispose();
+
+        Assert.False(host.IsRegistered);
+    }
+
     private static class NativeMethods
     {
         [DllImport("user32.dll", EntryPoint = "IsWindow", ExactSpelling = true)]
