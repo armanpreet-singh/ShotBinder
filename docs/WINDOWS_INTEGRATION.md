@@ -97,3 +97,11 @@ The detector uses `IsClipboardFormatAvailable` and does not open the clipboard o
 - P4-07 returns the PNG file payload in memory only. It does not create a project directory, write into staging, move files to Originals, hash the data, or commit capture metadata. P4-08 owns staging and file verification; P4-09 owns capture metadata.
 
 The implementation uses the Windows SDK's C#/WinRT projections for `Windows.Graphics.Imaging` and the Windows bitmap/PNG codecs. The Windows SDK-targeted TFM supplies the SDK projections and runtime assemblies. See Microsoft's [C#/WinRT projection guidance](https://learn.microsoft.com/en-us/windows/apps/develop/platform/csharp-winrt/), [BitmapDecoder](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.bitmapdecoder), and [BitmapEncoder](https://learn.microsoft.com/en-us/uwp/api/windows.graphics.imaging.bitmapencoder) documentation. The decoder supports BMP and PNG, and the encoder provides a built-in PNG encoder.
+
+## Capture file staging and verification (P4-08)
+
+- `CaptureFileStager` accepts only the validated `LosslessCaptureImage` abstraction from P4-07, after clipboard closure and PNG normalization.
+- The canonical final path is `Originals/<session-id-N>/<capture-id-N>.png`; path components are stable GUIDs in lowercase .NET `N` format, not display names.
+- The shared `AtomicFileWriter` places its unique temporary file below `.shotbinder/staging/captures`, flushes it, and invokes the caller's read-only staged-content verifier before moving it to Originals.
+- Verification checks exact file length and compares the staged bytes to the complete validated PNG. Verification failure or cancellation removes the temporary file; the final path is not created. Existing final files are never overwritten.
+- `StagedCaptureFile` reports the verified relative path, IDs, source format, dimensions, byte size, and media type. The service does not write SQLite metadata; P4-09 owns the metadata transaction.

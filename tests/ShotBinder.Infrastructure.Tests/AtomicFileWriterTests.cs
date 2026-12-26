@@ -289,6 +289,80 @@ public sealed class AtomicFileWriterTests
     }
 
     [Fact]
+    public async Task VerifiesFlushedTemporaryFileBeforeFinalRename()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = CreateTemporaryDirectory();
+
+        try
+        {
+            var writer = new AtomicFileWriter(temporaryDirectory);
+            var destinationPath = Path.Combine(temporaryDirectory, "Originals", "session", "capture.png");
+            const string content = "complete staged image bytes";
+            var verifierInvoked = false;
+
+            await writer.WriteAsync(
+                "Originals/session/capture.png",
+                (stream, token) => stream.WriteAsync(Encoding.UTF8.GetBytes(content), token).AsTask(),
+                cancellationToken,
+                stagingDirectoryRelativePath: ".shotbinder/staging/captures",
+                verifyStagedContentAsync: async (stagedStream, token) =>
+                {
+                    verifierInvoked = true;
+                    Assert.False(File.Exists(destinationPath));
+                    Assert.True(stagedStream.CanRead);
+                    Assert.False(stagedStream.CanWrite);
+                    Assert.True(stagedStream.CanSeek);
+
+                    using var reader = new StreamReader(stagedStream, Encoding.UTF8, leaveOpen: true);
+                    Assert.Equal(content, await reader.ReadToEndAsync(token));
+                });
+
+            Assert.True(verifierInvoked);
+            Assert.Equal(content, await File.ReadAllTextAsync(destinationPath, cancellationToken));
+            Assert.Empty(Directory.GetFiles(
+                Path.Combine(temporaryDirectory, ".shotbinder", "staging"),
+                "*",
+                SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
+    [Fact]
+    public async Task DoesNotCommitDestinationWhenStagedFileVerificationFails()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = CreateTemporaryDirectory();
+
+        try
+        {
+            var writer = new AtomicFileWriter(temporaryDirectory);
+            var destinationPath = Path.Combine(temporaryDirectory, "Originals", "session", "capture.png");
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => writer.WriteAsync(
+                "Originals/session/capture.png",
+                (stream, token) => stream.WriteAsync(new byte[] { 1, 2, 3 }, token).AsTask(),
+                cancellationToken,
+                stagingDirectoryRelativePath: ".shotbinder/staging/captures",
+                verifyStagedContentAsync: (stagedStream, token) =>
+                    throw new InvalidDataException("synthetic staged-file verification failure")));
+
+            Assert.False(File.Exists(destinationPath));
+            Assert.Empty(Directory.GetFiles(
+                Path.Combine(temporaryDirectory, ".shotbinder", "staging"),
+                "*",
+                SearchOption.AllDirectories));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
+    [Fact]
     public async Task ConcurrentCreateOnlyWritesOneCompleteDestination()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

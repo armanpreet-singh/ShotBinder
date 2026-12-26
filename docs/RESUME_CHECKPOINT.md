@@ -8,14 +8,14 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p4-07-convert-clipboard-image-to-png`
+**Current task branch:** `feature/p4-08-stage-and-verify-captures`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-07 — Convert clipboard image to a lossless capture file (PR #44 open and unmerged; PNG integrity correction committed; Windows CI pending).
-- **Last completed feature task:** P4-06 — Copy clipboard data quickly, merged in PR #43 at `55e6923bedaebf6e03fbd803e1ec2d3eba6bd19b`; PR-head run #51926084559 and post-merge run #51926976013 both passed 310 tests (127 Core + 183 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
+- **Current task:** P4-08 — Add capture staging and verification (implementation committed on `feature/p4-08-stage-and-verify-captures`; Windows PR CI pending).
+- **Last completed feature task:** P4-07 — Convert clipboard image to a lossless capture file, merged in PR #44 at `a76ed475cfe75a69eefc3883074c77e233b91470`; PR-head run #51931291166 and post-merge run #51931911132 both passed 320 tests (127 Core + 193 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
 - **Next feature task after P4-07:** P4-08 — Add capture staging and verification.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
@@ -158,11 +158,19 @@
 
 ### P4-07 — Convert clipboard image to a lossless capture file
 
-- Current implementation branch: `feature/p4-07-convert-clipboard-image-to-png`; PR #44 open and unmerged; corrected PNG integrity validation awaiting Windows CI.
+- Merged in PR [#44](https://github.com/armanpreet-singh/ShotBinder/pull/44) at `a76ed475cfe75a69eefc3883074c77e233b91470`; PR-head run [#51931291166](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51931291166) and post-merge run [#51931911132](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51931911132) both passed 320 tests (127 Core + 193 Infrastructure, 0 failed, 0 skipped) and 0 Release warnings/errors.
 - `ClipboardImagePngConverter` validates PNG signature, chunk ordering, critical chunks, IDAT/IEND structure, and per-chunk CRCs, then fully decodes pixels and preserves valid PNG bytes byte-for-byte. It normalizes DIB/DIBV5/CF_BITMAP payloads to lossless PNG using Windows Graphics Imaging.
 - The converter validates DIB headers, dimensions, color tables, and pixel-array bounds before decoding. It enforces a 64-million-pixel cap and a 256 MiB input/output cap.
 - Ten Windows Infrastructure tests supply bytes through a fake clipboard API and exercise the real Windows image decoder/encoder. They cover PNG pass-through and corrupted IDAT data with a stale CRC, DIB/DIBV5/bitmap conversion, malformed inputs, pixel limits, and cancellation.
-- P4-07 returns PNG file contents in memory. P4-08 owns project-local staging and file verification; P4-09 owns metadata commit.
+- P4-07 returns PNG file contents in memory only. P4-08 stages and verifies the original PNG file under the project root before P4-09 commits capture metadata.
+
+### P4-08 — Add capture staging and verification
+
+- Current task branch: `feature/p4-08-stage-and-verify-captures`; implementation committed; Windows CI pending.
+- `AtomicFileWriter` accepts an optional read-only staged-file verifier that runs after flush and before the final rename. Failed verification cleans the temporary file and never creates the destination.
+- `CaptureFileStager` writes validated PNG payloads through `.shotbinder/staging/captures`, verifies the staged file byte-for-byte, and atomically places it at `Originals/<session-id-N>/<capture-id-N>.png` without overwriting existing files.
+- `StagedCaptureFile` exposes the stable IDs, relative path, source format, dimensions, verified size, and MIME type. It does not write capture metadata; P4-09 owns that transaction.
+- Two AtomicFileWriter verifier tests and four stager tests cover verification ordering/failure cleanup, canonical path and bytes, duplicate destinations, invalid IDs, and cancellation.
 
 
 ## Important implementation decisions for resuming

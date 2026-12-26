@@ -536,3 +536,14 @@ These tests do not access the real clipboard or write to disk. They validate Win
 
 
 The PNG tests verify that chunk integrity is checked independently of the WIC decoder: changing compressed IDAT data without updating that chunk's CRC is rejected. Full pixel decoding still occurs before preserving valid source bytes.
+
+## Capture file staging tests (P4-08)
+
+Windows Infrastructure tests for `CaptureFileStager` use a PNG image produced by the P4-07 converter and a temporary project root. They verify:
+
+- The PNG is written through `.shotbinder/staging/captures`, read back byte-for-byte before promotion, and atomically placed at `Originals/<session-id-N>/<capture-id-N>.png`.
+- Returned `StagedCaptureFile` metadata matches the verified path, source format, dimensions, byte size, and MIME type.
+- An existing capture destination is not overwritten; invalid empty IDs are rejected before creating project files; cancellation before writing leaves the project root untouched.
+- `AtomicFileWriter` invokes its read-only staged-file verifier before the final rename. If verification throws, the final destination remains absent and the temporary file is removed.
+
+The tests use temporary project roots and do not create SQLite records or access the real clipboard. P4-09 owns capture metadata persistence.

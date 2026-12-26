@@ -222,3 +222,9 @@ These values are intentionally static presentation placeholders. They are not de
 The window procedure translates `WM_CLIPBOARDUPDATE` into the managed `ClipboardUpdated` event. Subscribers run on the window's owning thread; exceptions from one subscriber are isolated so they do not escape across the unmanaged window-procedure boundary or prevent later subscribers from running.
 
 P4-01 creates the window host only. It does not call `AddClipboardFormatListener`, so no system clipboard notifications are subscribed yet, and it does not open or read clipboard data. P4-02 adds registration; P4-03 owns clean unregistration. Application lifecycle composition and session-state gating remain later tasks.
+
+## Capture file staging and verification (P4-08)
+
+`CaptureFileStager` accepts the validated `LosslessCaptureImage` produced by P4-07 after clipboard access has ended. It writes the PNG to a unique temporary file below `.shotbinder/staging/captures` using the shared `AtomicFileWriter`. The writer flushes the temporary file, then invokes the optional caller-supplied verifier over a read-only stream before the final rename. The capture verifier checks file length and compares every byte against the validated in-memory PNG. A failed verification or cancellation removes the temporary file and never exposes a final asset path.
+
+A successful verification atomically moves the file to `Originals/<session-id-N>/<capture-id-N>.png`. Existing destinations are not overwritten. The immutable `StagedCaptureFile` result contains the stable session/capture IDs, canonical project-relative path, source clipboard format, dimensions, verified byte size, and MIME type. P4-08 does not update SQLite or commit a `CaptureItem`; P4-09 owns the metadata transaction after the original file exists.

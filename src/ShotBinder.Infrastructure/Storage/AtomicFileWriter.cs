@@ -6,7 +6,8 @@ namespace ShotBinder.Infrastructure.Storage;
 /// <remarks>
 /// Temporary files are placed below <c>.shotbinder/staging</c>, never beside final assets.
 /// The project root and staging directory must remain on the same volume as destination files.
-/// The writer does not own project metadata or validate the contents being written.
+/// The writer does not own project metadata or impose content rules. A caller may provide a verifier
+/// that inspects the flushed temporary file before it is promoted to the final path.
 /// </remarks>
 public sealed class AtomicFileWriter
 {
@@ -44,6 +45,10 @@ public sealed class AtomicFileWriter
     /// <param name="stagingDirectoryRelativePath">
     /// Optional staging directory below <c>.shotbinder/staging</c>. Defaults to that directory.
     /// </param>
+    /// <param name="verifyStagedContentAsync">
+    /// Optional verifier invoked with a read-only stream over the fully flushed temporary file.
+    /// It runs before the final rename; throwing prevents the destination from being created.
+    /// </param>
     /// <remarks>
     /// Cancellation is honored while producing and flushing the temporary file. Once the final
     /// rename begins, the commit is completed synchronously so cancellation cannot leave an
@@ -54,7 +59,8 @@ public sealed class AtomicFileWriter
         Func<Stream, CancellationToken, Task> writeContentAsync,
         CancellationToken cancellationToken = default,
         bool overwriteExisting = false,
-        string? stagingDirectoryRelativePath = null)
+        string? stagingDirectoryRelativePath = null,
+        Func<Stream, CancellationToken, Task>? verifyStagedContentAsync = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
         ArgumentNullException.ThrowIfNull(writeContentAsync);
@@ -96,6 +102,21 @@ public sealed class AtomicFileWriter
                 await writeContentAsync(stream, cancellationToken).ConfigureAwait(false);
                 await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
                 stream.Flush(flushToDisk: true);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (verifyStagedContentAsync is not null)
+            {
+                await using var verificationStream = new FileStream(
+                    temporaryPath,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.Read,
+                    BufferSize,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan);
+                await verifyStagedContentAsync(verificationStream, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             cancellationToken.ThrowIfCancellationRequested();
