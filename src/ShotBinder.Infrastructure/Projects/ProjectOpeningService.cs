@@ -83,6 +83,47 @@ public sealed class ProjectOpeningService
         return new ProjectCounts(sessionCount, captureCount);
     }
 
+    /// <summary>
+    /// Reads the persisted capture count for each session in one project.
+    /// </summary>
+    /// <param name="selectedProject">The project currently displayed by the caller.</param>
+    /// <param name="cancellationToken">Token used to cancel database reads.</param>
+    /// <returns>Capture counts keyed by stable session ID, including sessions with zero captures.</returns>
+    public async Task<IReadOnlyDictionary<Guid, int>> GetCaptureCountsBySessionAsync(
+        Project selectedProject,
+        CancellationToken cancellationToken = default)
+    {
+        var validated = await OpenValidatedConnectionAsync(selectedProject, cancellationToken)
+            .ConfigureAwait(false);
+        await using var connection = validated.Connection;
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT sessions.Id, COUNT(captures.Id)
+            FROM Sessions AS sessions
+            LEFT JOIN Captures AS captures ON captures.SessionId = sessions.Id
+            WHERE sessions.ProjectId = $projectId
+            GROUP BY sessions.Id;
+            """;
+        command.Parameters.AddWithValue("$projectId", validated.Project.Id.ToString("N"));
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var counts = new Dictionary<Guid, int>();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var sessionId = Guid.ParseExact(reader.GetString(0), "N");
+            var count = reader.GetInt64(1);
+            if (count < 0 || count > int.MaxValue)
+            {
+                throw new InvalidDataException("A session capture count exceeds the supported range.");
+            }
+
+            counts.Add(sessionId, checked((int)count));
+        }
+
+        return counts;
+    }
+
     private async Task<ValidatedProjectConnection> OpenValidatedConnectionAsync(
         Project selectedProject,
         CancellationToken cancellationToken)
