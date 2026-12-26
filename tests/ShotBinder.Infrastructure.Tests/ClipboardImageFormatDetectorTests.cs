@@ -151,7 +151,7 @@ public sealed class ClipboardImageFormatDetectorTests
 
     private sealed class FakeClipboardFormatApi : IClipboardFormatApi
     {
-        public uint PngFormatId { get; init; } = RegisteredPngFormatId;
+        public uint PngFormatId { get; init; } = ClipboardImageFormatDetectorTests.RegisteredPngFormatId;
 
         public HashSet<uint> AvailableFormats { get; set; } = [];
 
