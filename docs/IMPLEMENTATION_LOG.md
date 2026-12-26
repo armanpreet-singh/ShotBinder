@@ -1038,7 +1038,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-09: commit capture metadata
 
 **Branch:** `feature/p4-09-commit-capture-metadata`  
-**Status:** Implementation committed; Windows PR CI pending.
+**Status:** Implemented in open PR [#46](https://github.com/armanpreet-singh/ShotBinder/pull/46); PR-head Windows CI passed; awaiting merge and post-merge verification.
 
 - Added `CaptureCommitService` to validate the selected project against its current root descriptor and supported SQLite database, then re-read the session inside the capture transaction. The expected session must still be Capturing and must match the caller's complete session snapshot; commits after Pause/Complete or a stale session are rejected.
 - The service accepts the `StagedCaptureFile` returned by P4-08 and the exact `LosslessCaptureImage` used to produce it. It checks canonical GUID-derived Originals path and staged metadata, opens the final PNG without write/delete sharing, verifies byte size and every byte against the validated source, and computes a lowercase `sha256:<hex>` fingerprint while streaming.
@@ -1050,6 +1050,6 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Storage/CaptureRepository.cs`.
 
-**Verification:** Windows PR CI pending. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped). Post-merge verification is pending. No local Windows build or test run is claimed.
 
 **Next:** P4-10 — add user-configurable ShotBinder hotkeys.

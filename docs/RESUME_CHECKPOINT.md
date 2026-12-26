@@ -14,7 +14,7 @@
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-09 — Commit capture metadata (implementation committed on `feature/p4-09-commit-capture-metadata`; Windows PR CI pending).
+- **Current task:** P4-09 — Commit capture metadata (PR #46 open; PR-head Windows run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed 339 tests; awaiting merge and post-merge verification).
 - **Last completed feature task:** P4-08 — Add capture staging and verification, merged in PR #45 at `2c4f80835c2198122f783ecb697e4ed7273eb49c`; PR-head run #51932909017 and post-merge run #51933785985 both passed 326 tests (127 Core + 199 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
 - **Next feature task after P4-08:** P4-09 — Commit capture metadata.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
@@ -174,7 +174,7 @@
 
 ### P4-09 — Commit capture metadata
 
-- Current task branch: `feature/p4-09-commit-capture-metadata`; implementation committed; Windows CI pending.
+- Current task branch: `feature/p4-09-commit-capture-metadata`; PR #46 open and unmerged; PR-head run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed 339 tests and 0 Release warnings/errors; post-merge validation pending.
 - `CaptureCommitService` revalidates project descriptor/database and the current Capturing session, then transactionally inserts one immutable `CaptureItem` with the next session-scoped sequence.
 - The service verifies the staged original still matches the validated `LosslessCaptureImage` byte-for-byte while computing the SHA-256 content fingerprint. The file remains open without write/delete sharing until the metadata transaction commits.
 - Capture metadata records UTC capture time, method, canonical original and reserved thumbnail paths, dimensions, size, MIME type, hash, and optional source application name. Thumbnail creation is deferred; orphan cleanup after metadata failure remains P11-01.
