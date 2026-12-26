@@ -632,3 +632,19 @@ Run on the documented Windows 11 x64 test machine with a packaged ShotBinder bui
 8. Repeat with no captures. Confirm the action reports that there is nothing to undo and changes no project data.
 
 Record the Windows build, app commit, each action, and result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Hosted Windows CI verifies transactional service behavior and rollback; it does not replace the interactive Pause/Resume and confirmation-dialog test. Keep P4-13 unchecked until this acceptance is recorded.
+
+
+## Manual image import manual Windows smoke test (P4-14)
+
+Run on the documented Windows 11 x64 test machine with a packaged ShotBinder build and a disposable project.
+
+1. Open a project with Ready, Capturing, Paused, and Completed sessions. Confirm **Import image** is visible only on the Capturing session.
+2. Start with a valid PNG file. Choose Import image, select the file in the Windows picker, and confirm the capture appears as the next session sequence. Confirm the source file remains at its original path with identical bytes.
+3. Repeat with JPEG, BMP, GIF, and TIFF images. Confirm each accepted image is normalized to a PNG in the project's canonical Originals path and its capture metadata uses ManualImport.
+4. Confirm GIF import uses the first frame. Confirm large images above the documented 64-million-pixel limit are rejected without committing a capture.
+5. Select a corrupt or non-image file with an image extension. Confirm import fails with a clear error and no capture metadata row or final original file is created.
+6. Open the picker and cancel. Confirm no capture or metadata change occurs. Confirm an import attempt cannot proceed when the session is Paused or Completed.
+7. After a successful import, reopen the project and confirm capture metadata and original bytes remain consistent. Confirm the generic post-commit capture notification follows the normal notification path.
+8. Confirm the selected source file remains unchanged after both successful and failed imports.
+
+Record the Windows build, app commit, selected formats, each action, and result in docs/IMPLEMENTATION_LOG.md and docs/RESUME_CHECKPOINT.md. Hosted Windows CI verifies WIC decoding, staging/commit integration, formatting, and XAML compilation; it does not replace the interactive file-picker and session-state test. Keep P4-14 unchecked until this smoke test is recorded.
