@@ -1,4 +1,5 @@
 using ShotBinder.Infrastructure.Capture;
+using Windows.Storage;
 using Xunit;
 
 namespace ShotBinder.Infrastructure.Tests;
@@ -22,8 +23,9 @@ public sealed class ImageFileImporterTests
                 cancellationToken);
             var originalBytes = await File.ReadAllBytesAsync(filePath, cancellationToken);
 
+            var selectedFile = await StorageFile.GetFileFromPathAsync(filePath);
             var imported = await new ImageFileImporter().ImportAsync(
-                filePath,
+                selectedFile,
                 cancellationToken);
 
             Assert.Equal(CaptureImageSourceFormat.ImportedFile, imported.SourceFormat);
@@ -55,7 +57,7 @@ public sealed class ImageFileImporterTests
                 cancellationToken);
 
             await Assert.ThrowsAsync<InvalidDataException>(
-                () => new ImageFileImporter().ImportAsync(filePath, cancellationToken));
+                () => new ImageFileImporter().ImportAsync(await StorageFile.GetFileFromPathAsync(filePath), cancellationToken));
         }
         finally
         {
@@ -84,22 +86,27 @@ public sealed class ImageFileImporterTests
     }
 
     [Fact]
-    public async Task RejectsMissingImageFile()
+    public async Task RejectsAFileThatWasRemovedAfterSelection()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var filePath = Path.Combine(
-            Path.GetTempPath(),
-            $"ShotBinder-Missing-Image-{Guid.NewGuid():N}.png");
+        var directory = CreateTemporaryDirectory();
+        var filePath = Path.Combine(directory, "removed-after-selection.png");
 
-        await Assert.ThrowsAsync<FileNotFoundException>(
-            () => new ImageFileImporter().ImportAsync(filePath, cancellationToken));
-    }
+        try
+        {
+            var sourceImage = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            await File.WriteAllBytesAsync(filePath, sourceImage.PngData.ToArray(), cancellationToken);
+            var selectedFile = await StorageFile.GetFileFromPathAsync(filePath);
+            File.Delete(filePath);
 
-    [Fact]
-    public async Task RejectsBlankImagePath()
-    {
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => new ImageFileImporter().ImportAsync(" "));
+            await Assert.ThrowsAsync<InvalidDataException>(
+                () => new ImageFileImporter().ImportAsync(selectedFile, cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(directory);
+        }
     }
 
     [Fact]
