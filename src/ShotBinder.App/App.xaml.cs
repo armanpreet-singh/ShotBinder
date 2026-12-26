@@ -169,9 +169,15 @@ public partial class App : Application
 
         if (!window.DispatcherQueue.TryEnqueue(() =>
             {
+                var notifications = _captureNotifications;
+                if (notifications is null)
+                {
+                    return;
+                }
+
                 try
                 {
-                    _captureNotifications?.ShowCaptureSaved(capture.Sequence);
+                    notifications.ShowCaptureSaved(capture.Sequence);
                     _logger?.LogInformation(
                         "Capture notification displayed for committed sequence {CaptureSequence}.",
                         capture.Sequence);
