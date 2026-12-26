@@ -18,14 +18,20 @@ namespace ShotBinder.Infrastructure.Projects;
 public sealed class CaptureUndoService
 {
     private readonly ProjectDescriptorStore _descriptorStore;
+    private readonly SemaphoreSlim _captureOperationGate;
+
 
     /// <summary>
     /// Creates a capture undo service.
     /// </summary>
     /// <param name="descriptorStore">Optional project descriptor store.</param>
-    public CaptureUndoService(ProjectDescriptorStore? descriptorStore = null)
+    /// <param name="captureOperationGate">Optional gate shared with the capture commit service.</param>
+    public CaptureUndoService(
+        ProjectDescriptorStore? descriptorStore = null,
+        SemaphoreSlim? captureOperationGate = null)
     {
         _descriptorStore = descriptorStore ?? new ProjectDescriptorStore();
+        _captureOperationGate = captureOperationGate ?? new SemaphoreSlim(1, 1);
     }
 
     /// <summary>
@@ -39,6 +45,25 @@ public sealed class CaptureUndoService
         Project selectedProject,
         Session expectedSession,
         CancellationToken cancellationToken = default)
+    {
+        await _captureOperationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await UndoLatestCoreAsync(
+                selectedProject,
+                expectedSession,
+                cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _captureOperationGate.Release();
+        }
+    }
+
+    private async Task<CaptureItem?> UndoLatestCoreAsync(
+        Project selectedProject,
+        Session expectedSession,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(selectedProject);
         ArgumentNullException.ThrowIfNull(expectedSession);

@@ -22,6 +22,7 @@ namespace ShotBinder.Infrastructure.Projects;
 public sealed class CaptureCommitService
 {
     private readonly ProjectDescriptorStore _descriptorStore;
+    private readonly SemaphoreSlim _commitGate = new(1, 1);
 
     /// <summary>
     /// Raised after the capture metadata transaction has committed successfully.
@@ -36,6 +37,15 @@ public sealed class CaptureCommitService
     public CaptureCommitService(ProjectDescriptorStore? descriptorStore = null)
     {
         _descriptorStore = descriptorStore ?? new ProjectDescriptorStore();
+    }
+
+    /// <summary>
+    /// Creates an undo service that shares this instance's capture-operation gate.
+    /// </summary>
+    /// <returns>An undo service serialized with commits made by this service.</returns>
+    public CaptureUndoService CreateUndoService()
+    {
+        return new CaptureUndoService(_descriptorStore, _commitGate);
     }
 
     /// <summary>
@@ -59,6 +69,35 @@ public sealed class CaptureCommitService
         string captureMethod = "Clipboard",
         string? sourceAppName = null,
         CancellationToken cancellationToken = default)
+    {
+        await _commitGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await CommitCoreAsync(
+                selectedProject,
+                expectedSession,
+                stagedCapture,
+                image,
+                capturedUtc,
+                captureMethod,
+                sourceAppName,
+                cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _commitGate.Release();
+        }
+    }
+
+    private async Task<CaptureItem> CommitCoreAsync(
+        Project selectedProject,
+        Session expectedSession,
+        StagedCaptureFile stagedCapture,
+        LosslessCaptureImage image,
+        DateTimeOffset capturedUtc,
+        string captureMethod,
+        string? sourceAppName,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(selectedProject);
         ArgumentNullException.ThrowIfNull(expectedSession);

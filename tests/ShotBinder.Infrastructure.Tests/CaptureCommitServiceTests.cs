@@ -69,12 +69,22 @@ public sealed class CaptureCommitServiceTests
         try
         {
             var firstSession = await CreateCapturingSessionAsync(workspace, "First session", cancellationToken);
-            var secondSession = await CreateCapturingSessionAsync(workspace, "Second session", cancellationToken);
+            var secondReadySession = await CreateSessionAsync(workspace, "Second session", cancellationToken);
             var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
             var service = new CaptureCommitService();
 
             var first = await CommitOneAsync(workspace, service, firstSession, image, cancellationToken);
             var second = await CommitOneAsync(workspace, service, firstSession, image, cancellationToken);
+            _ = await new SessionLifecycleService().TransitionAsync(
+                workspace.Project,
+                firstSession,
+                SessionState.Paused,
+                cancellationToken);
+            var secondSession = await new SessionLifecycleService().TransitionAsync(
+                workspace.Project,
+                secondReadySession,
+                SessionState.Capturing,
+                cancellationToken);
             var otherSession = await CommitOneAsync(workspace, service, secondSession, image, cancellationToken);
 
             Assert.Equal(1, first.Sequence);
@@ -175,7 +185,7 @@ public sealed class CaptureCommitServiceTests
         try
         {
             var expectedSession = await CreateCapturingSessionAsync(workspace, "Expected session", cancellationToken);
-            var otherSession = await CreateCapturingSessionAsync(workspace, "Other session", cancellationToken);
+            var otherSession = await CreateSessionAsync(workspace, "Other session", cancellationToken);
             var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
             var staged = await StageCaptureAsync(
                 workspace,
@@ -504,6 +514,53 @@ public sealed class CaptureCommitServiceTests
             Assert.Equal(sourceBytes, await File.ReadAllBytesAsync(sourceFilePath, cancellationToken));
             var stored = await LoadCaptureAsync(workspace, committed.Id, cancellationToken);
             AssertCaptureEqual(committed, stored);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task SerializesConcurrentCaptureCommitsAndAssignsUniqueSequences()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(
+                workspace,
+                "Concurrent clipboard and import",
+                cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var service = new CaptureCommitService();
+
+            var pendingCommits = Enumerable.Range(0, 5)
+                .Select(_ => CommitOneAsync(
+                    workspace,
+                    service,
+                    session,
+                    image,
+                    cancellationToken))
+                .ToArray();
+
+            var committed = await Task.WhenAll(pendingCommits);
+            Assert.Equal(5, committed.Length);
+            Assert.Equal(
+                Enumerable.Range(1, 5),
+                committed.Select(capture => capture.Sequence).Order());
+
+            var stored = await ListCapturesAsync(
+                workspace,
+                session.Id,
+                cancellationToken);
+            Assert.Equal(5, stored.Count);
+            Assert.Equal(
+                Enumerable.Range(1, 5),
+                stored.Select(capture => capture.Sequence));
+            Assert.Equal(5, stored.Select(capture => capture.Id).Distinct().Count());
         }
         finally
         {

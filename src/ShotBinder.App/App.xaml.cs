@@ -4,6 +4,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Windowing;
 using Microsoft.Windows.AppLifecycle;
 using ShotBinder.Core.Captures;
+using ShotBinder.Core.Projects;
+using ShotBinder.Core.Sessions;
+using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Infrastructure.Diagnostics;
 using ShotBinder.Infrastructure.Hotkeys;
 using ShotBinder.Infrastructure.Projects;
@@ -22,6 +25,9 @@ public partial class App : Application
     private GlobalHotkeyService? _hotkeys;
     private SystemTrayIconHost? _trayIcon;
     private WindowsAppNotificationHost? _captureNotifications;
+    private ClipboardCapturePipeline? _clipboardCapturePipeline;
+    private Project? _activeCaptureProject;
+    private Session? _activeCaptureSession;
     private bool _exitRequested;
 
     public App()
@@ -33,6 +39,8 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         InitializeComponent();
+
+        CaptureUndo = CaptureCommit.CreateUndoService();
 
         var localApplicationData = Environment.GetFolderPath(
             Environment.SpecialFolder.LocalApplicationData);
@@ -68,7 +76,236 @@ public partial class App : Application
 
     internal CaptureCommitService CaptureCommit { get; } = new();
 
-    internal CaptureUndoService CaptureUndo { get; } = new();
+    internal CaptureUndoService CaptureUndo { get; }
+
+    internal event Action<CaptureItem>? CaptureCommittedForUi;
+
+    internal event Action<Guid, string>? ClipboardCaptureStatusChanged;
+
+    internal async Task SynchronizeClipboardCaptureAsync(
+        Project project,
+        IReadOnlyList<Session> sessions)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(sessions);
+
+        if (_clipboardCapturePipeline is not null
+            && _activeCaptureProject?.Id != project.Id)
+        {
+            try
+            {
+                if (_activeCaptureProject is { } previousProject
+                    && _activeCaptureSession is { State: SessionState.Capturing } previousSession)
+                {
+                    _ = await SessionLifecycle.TransitionAsync(
+                        previousProject,
+                        previousSession,
+                        SessionState.Paused);
+                }
+            }
+            finally
+            {
+                // Never leave a listener targeting the previous project after the user
+                // has navigated into a different project, even when persisting Pause fails.
+                await StopCurrentClipboardCapturePipelineAsync();
+            }
+        }
+
+        var capturingSessions = sessions
+            .Where(session => session.State == SessionState.Capturing)
+            .ToArray();
+
+        if (capturingSessions.Length > 1)
+        {
+            if (_clipboardCapturePipeline is { } existingPipeline
+                && _activeCaptureSession is { } activeSession
+                && capturingSessions.Any(session => session.Id == existingPipeline.SessionId))
+            {
+                try
+                {
+                    var pausedSession = await SessionLifecycle.TransitionAsync(
+                        project,
+                        activeSession,
+                        SessionState.Paused);
+                    _logger?.LogWarning(
+                        "A legacy multiple-Capturing state was detected. The previously active session was paused. SessionId={SessionId}",
+                        pausedSession.Id);
+                }
+                finally
+                {
+                    await StopCurrentClipboardCapturePipelineAsync();
+                }
+            }
+
+            throw new InvalidOperationException(
+                "This project has more than one Capturing session. Pause all but one session before enabling clipboard capture.");
+        }
+
+        if (capturingSessions.Length == 1)
+        {
+            await StartClipboardCaptureAsync(project, capturingSessions[0]);
+            return;
+        }
+
+        if (_clipboardCapturePipeline is { } pipeline)
+        {
+            var activeSession = sessions.FirstOrDefault(session => session.Id == pipeline.SessionId);
+            if (activeSession?.State != SessionState.Capturing)
+            {
+                await StopCurrentClipboardCapturePipelineAsync();
+            }
+        }
+    }
+
+    internal async Task StartClipboardCaptureAsync(Project project, Session session)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(session);
+        if (_window is null)
+        {
+            throw new InvalidOperationException("The main window is unavailable for clipboard capture.");
+        }
+
+        if (session.State != SessionState.Capturing)
+        {
+            throw new InvalidOperationException("Clipboard capture requires a Capturing session.");
+        }
+
+        if (_clipboardCapturePipeline is { } existingPipeline)
+        {
+            var sameTarget = existingPipeline.SessionId == session.Id
+                && _activeCaptureProject?.Id == project.Id;
+            if (sameTarget && existingPipeline.IsListening)
+            {
+                return;
+            }
+
+            if (!sameTarget)
+            {
+                if (_activeCaptureProject is not { } previousProject
+                    || _activeCaptureSession is not { } previousSession)
+                {
+                    throw new InvalidOperationException(
+                        "Another clipboard capture pipeline is active and cannot be safely reassigned.");
+                }
+
+                // Persist Pause before removing the old listener. A clipboard update racing this
+                // transaction is still protected by CaptureCommitService's in-transaction state check.
+                try
+                {
+                    var pausedPreviousSession = await SessionLifecycle.TransitionAsync(
+                        previousProject,
+                        previousSession,
+                        SessionState.Paused);
+                    _logger?.LogInformation(
+                        "Previous clipboard capture session was paused before activating another project/session. SessionId={SessionId}",
+                        pausedPreviousSession.Id);
+                }
+                finally
+                {
+                    await StopCurrentClipboardCapturePipelineAsync();
+                }
+            }
+            else
+            {
+                await StopCurrentClipboardCapturePipelineAsync();
+            }
+        }
+
+        var pipeline = new ClipboardCapturePipeline(
+            project,
+            session,
+            CaptureCommit);
+        pipeline.CaptureFailed += OnClipboardCaptureFailed;
+        pipeline.QueueFull += OnClipboardCaptureQueueFull;
+
+        _clipboardCapturePipeline = pipeline;
+        _activeCaptureProject = project;
+        _activeCaptureSession = session;
+        _logger?.LogInformation(
+            "Clipboard capture pipeline started. ProjectId={ProjectId}, SessionId={SessionId}",
+            project.Id,
+            session.Id);
+    }
+
+    internal async Task StopClipboardCaptureAsync(Guid sessionId)
+    {
+        if (_clipboardCapturePipeline?.SessionId != sessionId)
+        {
+            return;
+        }
+
+        await StopCurrentClipboardCapturePipelineAsync();
+    }
+
+    private async Task StopCurrentClipboardCapturePipelineAsync()
+    {
+        if (_clipboardCapturePipeline is not { } pipeline)
+        {
+            return;
+        }
+
+        pipeline.CaptureFailed -= OnClipboardCaptureFailed;
+        pipeline.QueueFull -= OnClipboardCaptureQueueFull;
+        await pipeline.DisposeAsync();
+        _clipboardCapturePipeline = null;
+        _activeCaptureProject = null;
+        _activeCaptureSession = null;
+        _logger?.LogInformation(
+            "Clipboard capture pipeline stopped. SessionId={SessionId}",
+            pipeline.SessionId);
+    }
+
+    private void OnClipboardCaptureFailed(
+        object? sender,
+        ClipboardCaptureFailedEventArgs args)
+    {
+        var sessionId = _activeCaptureSession?.Id;
+        var window = _window;
+        if (sessionId is null || window is null)
+        {
+            return;
+        }
+
+        if (!window.DispatcherQueue.TryEnqueue(() =>
+            {
+                _logger?.LogWarning(
+                    args.Exception,
+                    "A clipboard image could not be committed for session {SessionId}.",
+                    sessionId.Value);
+                ClipboardCaptureStatusChanged?.Invoke(
+                    sessionId.Value,
+                    "A clipboard image could not be captured. Copy a supported screenshot and try again.");
+            }))
+        {
+            _logger?.LogWarning(
+                "A clipboard capture failure could not be reported because the UI dispatcher is unavailable.");
+        }
+    }
+
+    private void OnClipboardCaptureQueueFull(object? sender, EventArgs args)
+    {
+        var sessionId = _activeCaptureSession?.Id;
+        var window = _window;
+        if (sessionId is null || window is null)
+        {
+            return;
+        }
+
+        if (!window.DispatcherQueue.TryEnqueue(() =>
+            {
+                _logger?.LogWarning(
+                    "Clipboard capture queue is full for session {SessionId}; the newest clipboard update was not queued.",
+                    sessionId.Value);
+                ClipboardCaptureStatusChanged?.Invoke(
+                    sessionId.Value,
+                    "ShotBinder is still processing previous screenshots. Wait before copying another one.");
+            }))
+        {
+            _logger?.LogWarning(
+                "Clipboard capture queue overflow could not be reported because the UI dispatcher is unavailable.");
+        }
+    }
 
     internal ILogger<TCategory> CreateLogger<TCategory>()
     {
@@ -84,10 +321,10 @@ public partial class App : Application
 
         _window = new MainWindow();
         _window.AppWindow.Closing += OnMainWindowClosing;
-        _window.Closed += (_, _) =>
+        _window.Closed += async (_, _) =>
         {
             logger.LogInformation("Main window closed.");
-            DisposeNativeHosts(logger);
+            await DisposeNativeHostsAsync(logger);
         };
 
         try
@@ -185,27 +422,42 @@ public partial class App : Application
 
         if (!window.DispatcherQueue.TryEnqueue(() =>
             {
-                var notifications = _captureNotifications;
-                if (notifications is null)
+                if (_captureNotifications is { } notifications)
                 {
-                    return;
+                    try
+                    {
+                        notifications.ShowCaptureSaved(capture.Sequence);
+                        _logger?.LogInformation(
+                            "Capture notification submitted for committed sequence {CaptureSequence}.",
+                            capture.Sequence);
+                    }
+                    catch (Exception exception)
+                    {
+                        // The capture transaction has already committed. A notification failure
+                        // must never turn a successful capture into an apparent capture failure.
+                        _logger?.LogWarning(
+                            exception,
+                            "Capture sequence {CaptureSequence} was saved, but its notification could not be displayed.",
+                            capture.Sequence);
+                    }
                 }
 
-                try
+                if (CaptureCommittedForUi is { } handlers)
                 {
-                    notifications.ShowCaptureSaved(capture.Sequence);
-                    _logger?.LogInformation(
-                        "Capture notification submitted for committed sequence {CaptureSequence}.",
-                        capture.Sequence);
-                }
-                catch (Exception exception)
-                {
-                    // The capture transaction has already committed. A notification failure
-                    // must never turn a successful capture into an apparent capture failure.
-                    _logger?.LogWarning(
-                        exception,
-                        "Capture sequence {CaptureSequence} was saved, but its notification could not be displayed.",
-                        capture.Sequence);
+                    foreach (Action<CaptureItem> handler in handlers.GetInvocationList())
+                    {
+                        try
+                        {
+                            handler(capture);
+                        }
+                        catch (Exception exception)
+                        {
+                            _logger?.LogWarning(
+                                exception,
+                                "A capture-count UI observer failed for sequence {CaptureSequence}.",
+                                capture.Sequence);
+                        }
+                    }
                 }
             }))
         {
@@ -241,28 +493,91 @@ public partial class App : Application
         ShowMainWindow("notification-area icon");
     }
 
-    private void OnTrayExitRequested(object? sender, EventArgs args)
+    private async void OnTrayExitRequested(object? sender, EventArgs args)
     {
         _exitRequested = true;
-        if (_window is { } window)
+        if (_window is not { } window)
         {
-            window.Close();
+            _logger?.LogError("A tray Exit command was received without an active main window.");
             return;
         }
 
-        _logger?.LogError("A tray Exit command was received without an active main window.");
+        await PauseAndStopClipboardCaptureAsync();
+        window.Close();
     }
 
     private void OnMainWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_exitRequested || _trayIcon?.IsRegistered != true)
+        if (_exitRequested)
         {
             return;
         }
 
+        if (_trayIcon?.IsRegistered == true)
+        {
+            args.Cancel = true;
+            sender.Hide();
+            _logger?.LogInformation("Main window hidden to the notification area. Clipboard capture continues.");
+            return;
+        }
+
+        if (_clipboardCapturePipeline is null)
+        {
+            return;
+        }
+
+        // When the tray is unavailable, complete the asynchronous Pause and native cleanup
+        // before allowing the last application window to close.
         args.Cancel = true;
-        sender.Hide();
-        _logger?.LogInformation("Main window hidden to the notification area.");
+        _exitRequested = true;
+        _ = CloseAfterClipboardCaptureStopsAsync();
+    }
+
+    private async Task CloseAfterClipboardCaptureStopsAsync()
+    {
+        await PauseAndStopClipboardCaptureAsync();
+        _window?.Close();
+    }
+
+    private async Task PauseAndStopClipboardCaptureAsync()
+    {
+        if (_clipboardCapturePipeline is null)
+        {
+            return;
+        }
+
+        if (_activeCaptureProject is { } activeProject
+            && _activeCaptureSession is { State: SessionState.Capturing } activeSession)
+        {
+            try
+            {
+                var pausedSession = await SessionLifecycle.TransitionAsync(
+                    activeProject,
+                    activeSession,
+                    SessionState.Paused);
+                _activeCaptureSession = pausedSession;
+                _logger?.LogInformation(
+                    "The active clipboard session was paused before capture shutdown. SessionId={SessionId}",
+                    pausedSession.Id);
+            }
+            catch (Exception exception)
+            {
+                _logger?.LogWarning(
+                    exception,
+                    "The active clipboard session could not be paused before capture shutdown.");
+            }
+        }
+
+        try
+        {
+            await StopCurrentClipboardCapturePipelineAsync();
+        }
+        catch (Exception exception)
+        {
+            _logger?.LogError(
+                exception,
+                "The clipboard capture pipeline could not be stopped cleanly.");
+        }
     }
 
     private void ShowMainWindow(string activationSource)
@@ -276,8 +591,10 @@ public partial class App : Application
         _logger?.LogDebug("ShotBinder window shown from {ActivationSource}.", activationSource);
     }
 
-    private void DisposeNativeHosts(ILogger logger)
+    private async Task DisposeNativeHostsAsync(ILogger logger)
     {
+        await PauseAndStopClipboardCaptureAsync();
+
         CaptureCommit.CaptureCommitted -= OnCaptureCommitted;
 
         if (_captureNotifications is { } captureNotifications)

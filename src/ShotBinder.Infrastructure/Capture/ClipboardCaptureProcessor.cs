@@ -1,0 +1,95 @@
+using ShotBinder.Core.Captures;
+using ShotBinder.Core.Projects;
+using ShotBinder.Core.Sessions;
+using ShotBinder.Infrastructure.Projects;
+
+namespace ShotBinder.Infrastructure.Capture;
+
+/// <summary>
+/// Converts one copied clipboard image into a verified original file and committed capture record.
+/// </summary>
+/// <remarks>
+/// The clipboard is already closed before this processor is invoked. Conversion, file staging,
+/// and metadata persistence are performed asynchronously. The commit service rechecks the
+/// persisted session state before inserting a capture.
+/// </remarks>
+public sealed class ClipboardCaptureProcessor
+{
+    private readonly Project _project;
+    private readonly Session _session;
+    private readonly ClipboardImagePngConverter _converter;
+    private readonly CaptureFileStager _stager;
+    private readonly CaptureCommitService _commitService;
+
+    /// <summary>
+    /// Creates a clipboard capture processor for one Capturing session.
+    /// </summary>
+    public ClipboardCaptureProcessor(
+        Project project,
+        Session session,
+        CaptureCommitService? commitService = null,
+        ClipboardImagePngConverter? converter = null)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(session);
+        if (session.ProjectId != project.Id)
+        {
+            throw new InvalidDataException("The capture session does not belong to the selected project.");
+        }
+
+        if (session.State != SessionState.Capturing)
+        {
+            throw new InvalidOperationException("Clipboard capture requires a session in the Capturing state.");
+        }
+
+        _project = project;
+        _session = session;
+        _converter = converter ?? new ClipboardImagePngConverter();
+        _stager = new CaptureFileStager(project.RootPath);
+        _commitService = commitService ?? new CaptureCommitService();
+    }
+
+    /// <summary>
+    /// Converts, stages, and commits one process-owned clipboard image copy.
+    /// </summary>
+    /// <param name="clipboardImage">The copied image data, independent of the live clipboard.</param>
+    /// <param name="capturedUtc">The UTC instant when the clipboard bytes were copied.</param>
+    /// <param name="cancellationToken">Token used to cancel conversion and persistence.</param>
+    /// <returns>The committed capture metadata.</returns>
+    public async Task<CaptureItem> ProcessAsync(
+        ClipboardImageData clipboardImage,
+        DateTimeOffset capturedUtc,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(clipboardImage);
+        if (capturedUtc.Offset != TimeSpan.Zero)
+        {
+            throw new ArgumentException(
+                "The clipboard capture timestamp must use the UTC offset.",
+                nameof(capturedUtc));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var image = await _converter.ConvertToPngAsync(
+                clipboardImage,
+                cancellationToken)
+            .ConfigureAwait(false);
+        var stagedCapture = await _stager.StageAsync(
+                _session.Id,
+                Guid.NewGuid(),
+                image,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return await _commitService.CommitAsync(
+                _project,
+                _session,
+                stagedCapture,
+                image,
+                capturedUtc,
+                captureMethod: "Clipboard",
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+    }
+}

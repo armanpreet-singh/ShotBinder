@@ -174,3 +174,19 @@ See Microsoft's [Windows notifications overview](https://learn.microsoft.com/en-
 - The normalized PNG is tagged CaptureImageSourceFormat.ImportedFile, passed to CaptureFileStager, then committed by CaptureCommitService using CaptureMethod=ManualImport. The original source application's name is null.
 - The existing commit transaction revalidates the session's Capturing state. A stale UI snapshot cannot commit an import after another actor pauses or completes the session. The normal post-commit notification event runs after successful persistence.
 
+
+
+## End-to-end clipboard capture composition (P4-15)
+
+- The App owns one active `ClipboardCapturePipeline` per process. The pipeline creates its native listener on the UI thread and forwards clipboard notifications only when the persisted session is Capturing.
+- The native callback copies supported clipboard bytes and closes the clipboard before queueing. It never performs WIC decoding, filesystem writes, or SQLite work.
+- A bounded channel holds at most two copied image payloads waiting for conversion. A single worker processes them sequentially through WIC PNG conversion, `CaptureFileStager` byte verification/atomic Originals promotion, and `CaptureCommitService` metadata commit. Queue-full and capture-failure signals are surfaced in the UI and logs.
+- Only one session per project may be Capturing. Pause/Complete persists state before the listener is stopped. Resume creates a new pipeline. Switching projects pauses and stops the prior project's active session before retargeting. Hiding the main window to the tray leaves capture active. Explicit Exit and a real close without a working tray pause the session and release the listener before closing.
+- The UI loads per-session capture counts from SQLite on project open, then increments them after each committed capture. Manual imports and clipboard captures use the same post-commit count/notification event.
+- Automated proof: `ClipboardCapturePipelineTests.ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords` sends 20 synthetic `WM_CLIPBOARDUPDATE` messages to the real hidden Win32 listener window while an injected clipboard API supplies deterministic PNG data. It verifies 20 original files, 20 sequential metadata rows, and SHA-256 hashes. This is not manual Snipping Tool acceptance.
+
+
+
+## Capture sequence and undo serialization (P4-15)
+
+The App uses one `CaptureCommitService` instance for clipboard captures and manual image imports. Its asynchronous operation gate serializes file verification and SQLite sequence allocation for these in-process calls. The App creates its `CaptureUndoService` through `CaptureCommitService.CreateUndoService()`, so latest-capture removal shares the same gate. This prevents a manual import, clipboard commit, and Undo operation from racing the session-scoped next-sequence calculation or deleting a capture while its commit is in progress. The database's unique `(SessionId, Sequence)` constraint remains the final integrity boundary.
