@@ -66,7 +66,6 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
         }
 
         _owningThreadId = Environment.CurrentManagedThreadId;
-        _listenerHost = listenerHost ?? new ClipboardListenerHost();
         _dataCopier = clipboardApi is null
             ? new ClipboardDataCopier()
             : new ClipboardDataCopier(clipboardApi);
@@ -79,6 +78,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
                 SingleReader = true,
                 SingleWriter = true,
             });
+        _listenerHost = listenerHost ?? new ClipboardListenerHost();
 
         try
         {
