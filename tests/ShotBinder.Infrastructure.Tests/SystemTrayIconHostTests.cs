@@ -9,7 +9,6 @@ namespace ShotBinder.Infrastructure.Tests;
 public sealed class SystemTrayIconHostTests
 {
     private const uint TrayCallbackMessage = 0x804A;
-    private const uint TaskbarCreatedMessage = 0x8000;
     private const uint NinSelect = 0x0400;
     private const uint WmContextMenu = 0x007B;
 
