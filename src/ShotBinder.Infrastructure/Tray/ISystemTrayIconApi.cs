@@ -31,6 +31,8 @@ public interface ISystemTrayIconApi
 
     bool DeleteIcon(nint notificationWindow, Guid iconId);
 
+    bool SetFocus(nint notificationWindow, Guid iconId);
+
     TrayMenuCommand ShowContextMenu(nint ownerWindow);
 
     int GetLastError();
@@ -43,6 +45,7 @@ public sealed class Win32SystemTrayIconApi : ISystemTrayIconApi
 {
     private const uint NimAdd = 0x00000000;
     private const uint NimDelete = 0x00000002;
+    private const uint NimSetFocus = 0x00000003;
     private const uint NimSetVersion = 0x00000004;
 
     private const uint NifMessage = 0x00000001;
@@ -145,6 +148,14 @@ public sealed class Win32SystemTrayIconApi : ISystemTrayIconApi
         var data = CreateNotifyIconData(notificationWindow, iconId);
         data.Flags = NifGuid;
         return NativeMethods.ShellNotifyIconW(NimDelete, ref data);
+    }
+
+    /// <inheritdoc />
+    public bool SetFocus(nint notificationWindow, Guid iconId)
+    {
+        var data = CreateNotifyIconData(notificationWindow, iconId);
+        data.Flags = NifGuid;
+        return NativeMethods.ShellNotifyIconW(NimSetFocus, ref data);
     }
 
     /// <inheritdoc />
