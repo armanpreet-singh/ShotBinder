@@ -69,12 +69,22 @@ public sealed class CaptureCommitServiceTests
         try
         {
             var firstSession = await CreateCapturingSessionAsync(workspace, "First session", cancellationToken);
-            var secondSession = await CreateCapturingSessionAsync(workspace, "Second session", cancellationToken);
+            var secondReadySession = await CreateSessionAsync(workspace, "Second session", cancellationToken);
             var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
             var service = new CaptureCommitService();
 
             var first = await CommitOneAsync(workspace, service, firstSession, image, cancellationToken);
             var second = await CommitOneAsync(workspace, service, firstSession, image, cancellationToken);
+            var pausedFirstSession = await new SessionLifecycleService().TransitionAsync(
+                workspace.Project,
+                firstSession,
+                SessionState.Paused,
+                cancellationToken);
+            var secondSession = await new SessionLifecycleService().TransitionAsync(
+                workspace.Project,
+                secondReadySession,
+                SessionState.Capturing,
+                cancellationToken);
             var otherSession = await CommitOneAsync(workspace, service, secondSession, image, cancellationToken);
 
             Assert.Equal(1, first.Sequence);
@@ -175,7 +185,7 @@ public sealed class CaptureCommitServiceTests
         try
         {
             var expectedSession = await CreateCapturingSessionAsync(workspace, "Expected session", cancellationToken);
-            var otherSession = await CreateCapturingSessionAsync(workspace, "Other session", cancellationToken);
+            var otherSession = await CreateSessionAsync(workspace, "Other session", cancellationToken);
             var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
             var staged = await StageCaptureAsync(
                 workspace,
