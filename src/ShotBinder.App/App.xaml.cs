@@ -132,7 +132,21 @@ public partial class App : Application
         }
         catch (Exception exception)
         {
-            _captureNotifications?.Dispose();
+            if (_captureNotifications is { } notificationHost)
+            {
+                notificationHost.NotificationActivated -= OnCaptureNotificationActivated;
+                try
+                {
+                    notificationHost.Dispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    logger.LogWarning(
+                        cleanupException,
+                        "Windows app notification cleanup after registration failure was incomplete.");
+                }
+            }
+
             _captureNotifications = null;
             logger.LogWarning(
                 exception,
