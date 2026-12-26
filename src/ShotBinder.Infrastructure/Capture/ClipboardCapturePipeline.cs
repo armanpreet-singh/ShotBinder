@@ -19,7 +19,7 @@ namespace ShotBinder.Infrastructure.Capture;
 /// </remarks>
 public sealed class ClipboardCapturePipeline : IAsyncDisposable
 {
-    private const int DefaultQueueCapacity = 4;
+    private const int DefaultQueueCapacity = 2;
 
     private readonly ClipboardListenerHost _listenerHost;
     private readonly ClipboardSessionGate _sessionGate;
@@ -119,10 +119,6 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     public bool IsListening => !_disposed && _sessionGate.IsIntakeEnabled;
 
     /// <summary>
-    /// Gets the number of images currently waiting for processing.
-    /// </summary>
-    public int PendingImageCount => _queue.Reader.Count;
-
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
