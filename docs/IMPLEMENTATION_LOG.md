@@ -1134,8 +1134,31 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Storage/CaptureRepository.cs`; `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`.
 
-**Verification:** PR-head Windows run [#51944731162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51944731162) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 400 tests (127 Core + 273 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51945767581](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51945767581) is running. No local Windows build or interactive UI test is claimed.
+**Verification:** PR-head Windows run [#51944731162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51944731162) passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 400 tests (127 Core + 273 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51945767581](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51945767581) also passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 400 tests (127 Core + 273 Infrastructure, 0 failed, 0 skipped). No local Windows build or interactive UI test is claimed.
 
 **Manual acceptance:** Follow the P4-13 Pause/Undo smoke test in `docs/TESTING.md`. Keep P4-13 unchecked until the pause/intake, undo confirmation, newest-only removal, dependency rollback, and restart checks are recorded.
 
 **Next:** P4-14 — add manual image import. P4-13 remains unchecked until interactive Windows acceptance is recorded.
+
+
+
+## 2026-12-26 — P4-14: add manual image import
+
+**Branch:** feature/p4-14-manual-image-import  
+**Status:** Implementation in progress; Windows CI and interactive Windows acceptance pending.
+
+- Added CaptureImageSourceFormat to distinguish clipboard image representations from ImportedFile in the normalized capture pipeline.
+- Added ImageFileImporter, which accepts the StorageFile returned by the WinUI picker, reads it without modification, decodes through Windows Imaging Component, materializes BGRA pixels, and normalizes the first frame to PNG. It rejects empty/oversized input, images over 64 million pixels, invalid/unsupported files, and normalized output over 256 MiB. GIF uses its first frame.
+- Added Import image to the session card only when the authoritative UI snapshot is Capturing. The Windows file picker accepts PNG, JPEG, BMP, GIF, and TIFF. It is initialized with the app window HWND and passes the selected StorageFile to Infrastructure to retain picker-granted access.
+- Manual imports use the existing CaptureFileStager byte verification and atomic Originals promotion, then CaptureCommitService with CaptureMethod=ManualImport. The source app name is null and the original selected file remains unchanged.
+- Added five Infrastructure importer tests for valid PNG, corrupt contents, empty file, file removed after selection, and cancellation; extended capture commit tests with one end-to-end manual import persistence check.
+
+**Files added:** src/ShotBinder.Infrastructure/Capture/CaptureImageSourceFormat.cs; src/ShotBinder.Infrastructure/Capture/ImageFileImporter.cs; tests/ShotBinder.Infrastructure.Tests/ImageFileImporterTests.cs.
+
+**Files updated:** src/ShotBinder.Infrastructure/Capture/LosslessCaptureImage.cs; src/ShotBinder.Infrastructure/Capture/StagedCaptureFile.cs; src/ShotBinder.Infrastructure/Capture/ClipboardImagePngConverter.cs; src/ShotBinder.App/ProjectDetailPage.xaml; src/ShotBinder.App/ProjectDetailPage.xaml.cs; tests/ShotBinder.Infrastructure.Tests/ClipboardImagePngConverterTests.cs; tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs.
+
+**Verification:** Windows CI pending. No local Windows build or interactive file-picker test is claimed.
+
+**Manual acceptance:** Follow the P4-14 manual image import smoke test in docs/TESTING.md. Keep P4-14 unchecked until format support, source-file preservation, invalid/cancel behavior, session-state gating, and reopen consistency are recorded.
+
+**Next:** Run P4-14 Windows CI and complete interactive acceptance before marking the task done.
