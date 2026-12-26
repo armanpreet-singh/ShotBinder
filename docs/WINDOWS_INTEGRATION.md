@@ -35,7 +35,6 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 
 ## Other Windows APIs
 
-- User-configurable ShotBinder shortcuts may use RegisterHotKey; detect conflicts and unregister on exit.
 - Tray integration may use Shell_NotifyIcon.
 - Notifications may use Windows App SDK AppNotificationManager.
 - WIC codecs must be verified for each supported format.
@@ -60,7 +59,7 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 
 ## Current status
 
-The WinUI 3 main window and primary navigation shell are present. Infrastructure now provides the clipboard listener host, explicit registration/removal, and a per-session state gate. The App does not yet compose this gate into its UI lifecycle; that integration will be added alongside the later clipboard intake pipeline. Supported-format inspection, clipboard byte copying, image codecs, tray integration, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.
+The WinUI 3 main window and primary navigation shell are present. The App now owns a user-configurable global hotkey service for the lifetime of its main window; Settings exposes the shortcut preference. Infrastructure provides the clipboard listener host, explicit registration/removal, and a per-session state gate, but the App does not yet compose this gate into its UI lifecycle. Supported-format inspection, clipboard byte copying, image codecs, tray integration, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.
 
 
 ## Clipboard image format detection (P4-05)
@@ -113,3 +112,17 @@ The implementation uses the Windows SDK's C#/WinRT projections for `Windows.Grap
 - The final PNG is opened read-only without write/delete sharing and compared byte-for-byte against the validated in-memory payload while computing `sha256:<lowercase-hex>`. The file handle remains open until the SQLite metadata transaction commits.
 - The service assigns the next one-based sequence per session and inserts the `CaptureItem` through `CaptureRepository` in the same SQLite transaction. It records the canonical original path and reserves `Thumbnails/<session-id-N>/<capture-id-N>.png` as metadata; thumbnail generation is P5-01 scope.
 - A failed metadata insert does not delete the already-placed original. Interrupted-operation recovery and orphan handling remain P11-01 scope.
+
+
+## Global ShotBinder keyboard shortcut (P4-10)
+
+- `GlobalHotkeyHost` owns an invisible message-only HWND created on the WinUI UI thread. The hidden window shares the existing application message pump; no worker thread or separate message loop is created.
+- The host calls Win32 `RegisterHotKey` using the HWND and a stable message ID. It passes `MOD_NOREPEAT` to avoid repeated activation when the user holds the key combination.
+- `WM_HOTKEY` messages are dispatched to the host's managed event. Subscriber exceptions are contained at the native window-procedure boundary.
+- Register, unregister, and dispose operations must occur on the creating thread. Disposal unregisters the hotkey before destroying the HWND and unregistering its window class.
+- The default shortcut is **Ctrl + Alt + S**. Settings allows a user to choose Ctrl/Alt/Shift/Win modifier combinations and an A-Z, 0-9, or supported F-key.
+- A shortcut must include Ctrl or Alt. F12 is excluded. **Win + Shift + S is explicitly rejected** so the Windows Snipping Tool shortcut is not replaced. Other Windows or application reservations are reported as registration conflicts by the native API.
+- The shortcut brings the ShotBinder main window to the foreground. It does not start or pause a capture session and does not invoke undo.
+- The chosen preference is atomically saved outside project data at `%LOCALAPPDATA%/ShotBinder/settings.json`. It is not part of a project, export, or project backup.
+- If the saved shortcut is unavailable at startup, ShotBinder remains usable and Settings displays the registration problem. If a shortcut change fails to register or persist, the service attempts to restore the prior registered shortcut.
+

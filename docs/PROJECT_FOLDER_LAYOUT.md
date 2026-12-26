@@ -52,7 +52,7 @@ This specification defines the canonical layout only. P2-04 does not create dire
 
 Session metadata remains in SQLite. There is deliberately no `Sessions/` directory: stable Session IDs are used as path components under `Originals/` and `Thumbnails/`, so changing a session's display name does not move its files.
 
-Application diagnostics remain in the user's Local Application Data `ShotBinder/Logs` directory, not in the project. User preferences also remain outside project content.
+Application diagnostics remain in the user's Local Application Data `ShotBinder/Logs` directory, not in the project. User preferences also remain outside project content. P4-10 stores the global shortcut preference at `%LOCALAPPDATA%/ShotBinder/settings.json`; this device-level settings file is not copied into projects or exports.
 
 ## Canonical relative paths
 

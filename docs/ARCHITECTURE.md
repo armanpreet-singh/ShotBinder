@@ -45,6 +45,11 @@ Use ShotBinder.* namespaces. Core must not reference WinUI, Windows App SDK, or 
 - Capture files are staged, validated, and moved into Originals before their metadata transaction is committed.
 - Thumbnails are generated on demand or through a bounded queue.
 - WebView2 is initialized only for PDF export and released when no export remains.
+- P4-10 hosts one user-configurable global ShotBinder shortcut behind an Infrastructure Win32 adapter; Settings persists the preference in the user's Local Application Data, never inside a project.
+
+## Global shortcut integration (P4-10)
+
+`GlobalHotkeyService` owns a single `GlobalHotkeyHost` for the lifetime of the main window. The host uses a hidden message-only HWND on the existing WinUI UI thread and the Win32 `RegisterHotKey` / `UnregisterHotKey` APIs with `MOD_NOREPEAT`. It forwards `WM_HOTKEY` notifications through a managed event; the App uses that event to activate the main window. The default gesture is Ctrl + Alt + S. The Settings page changes modifier/key combinations, and `HotkeySettingsStore` atomically saves the selection under `%LOCALAPPDATA%/ShotBinder/settings.json`. The Snipping Tool combination Win + Shift + S is rejected, and F12 is excluded. A registration conflict is reported to the user but does not prevent app startup.
 
 ## Preservation and privacy
 
