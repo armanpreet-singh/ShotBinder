@@ -139,3 +139,16 @@ The tray host uses Win32 `Shell_NotifyIcon` with a stable icon GUID, tooltip, an
 A healthy tray host allows the main window's `AppWindow.Closing` event to cancel a system close and hide the window. Explicit Exit is the only tray action that permits the main window to close. Before termination, the application deletes its notification-area icon and disposes the tray host and global hotkey service on the creating UI thread. If tray creation fails, the application logs the failure and allows normal window-close behavior.
 
 The icon handle is borrowed from the running application's main window (with a shared system-application icon fallback); it is not destroyed by the tray host. The host owns only its notification-area registration and native callback window.
+
+
+## Capture completion notifications (P4-12)
+
+- The packaged WinUI 3 app uses Windows App SDK `Microsoft.Windows.AppNotifications` and `AppNotificationManager.Default`, not the legacy UWP `ToastNotificationManager`.
+- `WindowsAppNotificationHost` subscribes to `NotificationInvoked` before calling `Register()`. It unregisters the manager during app shutdown. The packaged `Package.appxmanifest` declares `windows.toastNotificationActivation` and the matching `windows.comServer` executable activation entry using the same CLSID.
+- `CaptureCommitService` raises its managed `CaptureCommitted` event only after the SQLite transaction commits. Observer exceptions are isolated one by one and cannot affect persisted metadata.
+- The App dispatches display requests to the main WinUI window's `DispatcherQueue`. Notification invocation restores and activates the main window, including when Windows starts the packaged app for an app-notification activation.
+- The message is intentionally generic: **Screenshot captured** and the capture sequence in the active session. It never includes project/session names, source application names, file paths, image bytes, or screenshot contents.
+- Failure to register or show app notifications is non-fatal. The capture commit remains successful even if the UI dispatcher or Windows notification service is unavailable. Windows App Notifications also do not provide the supported experience while the application is running elevated as administrator.
+- The App-owned commit service is ready for the capture intake composition planned in P4-15. Until that composition is exercised, the end-to-end toast flow and notification activation require interactive Windows acceptance.
+
+See Microsoft's [Windows notifications overview](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/), [App notifications quickstart](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/notifications/app-notifications/app-notifications-quickstart), and [AppNotificationManager.Register](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.windows.appnotifications.appnotificationmanager.register).
