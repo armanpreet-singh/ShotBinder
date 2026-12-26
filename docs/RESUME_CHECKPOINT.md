@@ -191,10 +191,11 @@
 
 ### P4-11 — Add a system tray icon
 
-- Current branch: `feature/p4-11-system-tray-icon`; open PR [#48](https://github.com/armanpreet-singh/ShotBinder/pull/48), targeting `feature/v1-development`.
+- Merged in PR [#48](https://github.com/armanpreet-singh/ShotBinder/pull/48) at `8115b5ae7d194168c5846a19df598e5d9d9c2ad3`.
 - The tray host uses `Shell_NotifyIcon`, a stable icon GUID, and an invisible top-level callback window on the existing UI thread. It restores the icon on the Windows `TaskbarCreated` broadcast.
 - Left-click/key selection opens ShotBinder. The context menu contains Open ShotBinder and Exit ShotBinder. Closing the main window hides it to the tray when registration is healthy; explicit Exit removes the icon and disposes tray and hotkey hosts.
-- Thirteen Windows Infrastructure tests were added. Windows CI and interactive acceptance are pending; no local Windows build or shell/taskbar test is claimed.
+- Thirteen Windows Infrastructure tests were added. PR-head run [#51941048167](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51941048167) and post-merge run [#51941423526](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51941423526) both passed 393 tests (127 Core + 266 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build with 0 warnings/errors.
+- Interactive acceptance is still pending. No local Windows build or shell/taskbar test is claimed.
 
 
 ### P4-12 — Add capture notifications
@@ -204,4 +205,4 @@
 - The MSIX manifest contains the matching `windows.toastNotificationActivation` and `windows.comServer` extensions. App notification activation brings the main window forward.
 - `CaptureCommitService.CaptureCommitted` is raised only after successful SQLite commit. A throwing observer is isolated and cannot prevent later observers or change the persisted result.
 - The App-owned commit service dispatches a generic saved-capture notification through the main window dispatcher. Content includes the capture sequence only and omits project/session names, source application, file path, image bytes, and screenshot content.
-- Two Infrastructure event tests were added. Hosted Windows CI and interactive notification acceptance remain pending. P4-15 still owns composition and end-to-end proof of the clipboard-to-commit pipeline.
+- One new Infrastructure observer-isolation test was added, and the existing duplicate-ID rollback test was extended to verify no event is raised for the failed commit. Hosted Windows CI and interactive notification acceptance remain pending. P4-15 still owns composition and end-to-end proof of the clipboard-to-commit pipeline.
