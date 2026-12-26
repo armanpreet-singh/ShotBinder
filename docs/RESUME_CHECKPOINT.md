@@ -8,7 +8,7 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/v1-development`
+**Current task branch:** `feature/p5-01-thumbnail-generation`
 
 ## Recovery snapshot
 
@@ -16,7 +16,7 @@
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
 - **Current task:** P5-01 — Implement thumbnail generation. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-13 Pause/Undo, and P4-14 manual image import remains outstanding.
 - **Last merged feature implementation:** P4-15 — clipboard capture composition and 20-update synthetic proof, merged in PR #52 at `372c0e687f6e1c5aba5f83e792fdef72f929dd1c`. PR-head run #51950658782 and post-merge integration run #51951038914 both passed 410 tests (127 Core + 283 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build with 0 warnings/errors. Real 20-screenshot Snipping Tool acceptance remains outstanding.
-- **Current implementation task:** P5-01 — Implement thumbnail generation. P4-15 is merged with green PR-head and post-merge CI; the actual 20-screenshot Snipping Tool and lifecycle/notification acceptance remains outstanding.
+- **Current implementation task:** P5-01 — Implement thumbnail generation. The WIC generator, in-memory PNG result, 320-pixel bounds, source validation, no-upscale behavior, and seven Infrastructure tests are implemented on `feature/p5-01-thumbnail-generation`; Windows CI is pending. P4-15 real Snipping Tool and lifecycle/notification acceptance remains outstanding.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -274,3 +274,13 @@
 - This synthetic test is not a replacement for copying 20 real Snipping Tool screenshots. Pause/Resume/Complete, tray hide, explicit Exit, relaunch, and live notification acceptance also remain to be recorded.
 - Keep P4-15 unchecked until the real Windows smoke test has been recorded.
 
+
+
+### P5-01 — Implement thumbnail generation
+
+- Current branch: `feature/p5-01-thumbnail-generation`; PR and Windows CI are pending.
+- `CaptureThumbnailGenerator` reads originals without modifying them and uses WIC to generate bounded PNG previews.
+- Maximum longest-side dimension is 320 pixels; aspect ratio is preserved, small sources are not upscaled, and encoded output is capped at 4 MiB. Source files remain bounded by the existing 256 MiB and 64-million-pixel limits.
+- `GeneratedCaptureThumbnail` returns bytes and actual dimensions in memory. P5-02 owns atomic persistence to the canonical Thumbnails path.
+- Seven Infrastructure tests cover resize, aspect ratio, no-upscale, invalid/empty/missing source, original preservation, and cancellation.
+- Windows CI and P5-15-era manual acceptance items remain pending.
