@@ -734,7 +734,7 @@ public sealed partial class ProjectDetailPage : Page
             {
                 _sessions[index] = _sessions[index] with
                 {
-                    CaptureCount = Math.Max(_sessions[index].CaptureCount, capture.Sequence),
+                    CaptureCount = checked(_sessions[index].CaptureCount + 1),
                 };
                 return;
             }
