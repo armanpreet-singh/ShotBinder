@@ -13,8 +13,8 @@
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
-- **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P5-01 — Implement thumbnail generation. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-12 notifications, P4-13 Pause/Undo, P4-14 manual image import, and P4-15 real screenshot proof remains outstanding.
+- **Current milestone:** Phase 5 — Build the gallery and image management (in progress).
+- **Current task:** P5-02 — Persist thumbnails to disk. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-12 notifications, P4-13 Pause/Undo, P4-14 manual image import, and P4-15 real screenshot proof remains outstanding.
 - **Last merged feature implementation:** P5-01 — bounded WIC thumbnail generation, merged in PR #54 at `e0b72e186b9c1c671414711df1baeda5d8c8f671`. PR-head run #51952286323 and post-merge integration run #51952643543 both passed 417 tests (127 Core + 290 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, formatting, and Release build with 0 warnings/errors. P4-15 real 20-screenshot Snipping Tool acceptance remains outstanding.
 - **Current implementation task:** P5-02 — Persist thumbnails to disk. The verified atomic persistence service, original SHA-256 revalidation, shared commit/Undo gate, bounded App background queue, and five new persistence/serialization tests are implemented on `feature/p5-02-persist-thumbnails`; Windows CI is pending. P4-15 real Snipping Tool and lifecycle/notification acceptance remains outstanding.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
