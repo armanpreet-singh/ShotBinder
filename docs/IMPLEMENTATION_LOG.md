@@ -1103,7 +1103,7 @@ This log records completed implementation chunks and verification evidence. It i
 - Added a post-commit `CaptureCommitService.CaptureCommitted` event. It fires only after SQLite commits, and each observer is isolated so notification/UI failures cannot misreport or undo saved metadata.
 - Wired the App-owned capture commit service to queue notifications through the main window dispatcher. Notification activation brings ShotBinder forward. Registration and display failures are logged but do not block capture.
 - Notification content is privacy-preserving and generic; it includes neither project/session names, source app names, file paths, image bytes, nor screenshot content.
-- Added two Infrastructure test cases: notification observers are invoked exactly once after a successful commit (not after a duplicate-ID rollback), and a throwing observer does not prevent later observers or persistence.
+- Added one new Infrastructure observer-isolation test; the existing duplicate-ID rollback test was extended to assert the event is not raised for a failed commit.
 - The notification host is ready for the capture-intake composition planned in P4-15. This change does not claim that the clipboard-to-commit pipeline or a live Windows notification has been manually exercised.
 
 **Files added:** `src/ShotBinder.App/WindowsAppNotificationHost.cs`.
