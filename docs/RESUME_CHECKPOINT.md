@@ -184,7 +184,7 @@
 - Current branch: `feature/p4-10-configurable-hotkeys`; open PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47), targeting `feature/v1-development`.
 - One global shortcut, default Ctrl + Alt + S, brings the ShotBinder main window to the foreground. Settings lets the user change modifier and key selections.
 - `GlobalHotkeyHost` owns an invisible message-only HWND, registers through `RegisterHotKey` with `MOD_NOREPEAT`, dispatches `WM_HOTKEY`, and unregisters before destroying the window. Host operations must remain on the creating UI thread.
-- `HotkeySettingsStore` persists the preference at `%LOCALAPPDATA%/ShotBinder/settings.json`, outside project folders. Failed registration or persistence attempts to restore the previous shortcut; an initial conflict does not block app launch.
+- `HotkeySettingsStore` persists the preference at `%LOCALAPPDATA%/ShotBinder/settings.json`, outside project folders. Failed registration or persistence attempts to restore the previous shortcut; an initial conflict does not block app launch. The service loads preferences before constructing the native message-only window, avoiding a hidden-window leak if local settings initialization fails.
 - Windows-key combinations are not offered because they are reserved by the operating system; Win + Shift + S stays with Windows Snipping Tool. F12 is excluded. This task only binds the shortcut to show ShotBinder, not capture lifecycle or undo actions.
 - Forty-one Windows Infrastructure test cases were added. PR-head Windows run #51937185753 passed 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors. Manual Windows acceptance remains pending.
 
