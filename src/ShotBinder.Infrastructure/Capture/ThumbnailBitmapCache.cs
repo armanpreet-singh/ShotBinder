@@ -97,59 +97,54 @@ public sealed class ThumbnailBitmapCache : IDisposable
         EnsureIdentifierIsValid(captureId, nameof(captureId));
         ArgumentNullException.ThrowIfNull(bitmap);
 
-        if (bitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
+        lock (_sync)
         {
-            throw new ArgumentException(
-                "The thumbnail bitmap must use the BGRA8 pixel format.",
-                nameof(bitmap));
-        }
+            ThrowIfDisposed();
 
-        if (bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0)
-        {
-            throw new ArgumentException(
-                "The thumbnail bitmap must have positive pixel dimensions.",
-                nameof(bitmap));
-        }
-
-        var decodedBytes = checked(
-            (long)bitmap.PixelWidth * bitmap.PixelHeight * BytesPerPixel);
-        if (decodedBytes > _capacityBytes)
-        {
-            return false;
-        }
-
-        SoftwareBitmap? ownedCopy = SoftwareBitmap.Copy(bitmap);
-        try
-        {
-            lock (_sync)
+            if (bitmap.BitmapPixelFormat != BitmapPixelFormat.Bgra8)
             {
-                ThrowIfDisposed();
-
-                var key = new ThumbnailCacheKey(projectId, captureId);
-                if (_entries.TryGetValue(key, out var existing))
-                {
-                    RemoveEntry(existing);
-                }
-
-                while (_cachedBytes + decodedBytes > _capacityBytes)
-                {
-                    var leastRecentlyUsed = _leastRecentlyUsed.Last
-                        ?? throw new InvalidOperationException(
-                            "The thumbnail cache byte count is inconsistent with its entries.");
-                    RemoveEntry(leastRecentlyUsed);
-                }
-
-                var entry = new CacheEntry(key, ownedCopy, decodedBytes);
-                var node = _leastRecentlyUsed.AddFirst(entry);
-                _entries.Add(key, node);
-                _cachedBytes = checked(_cachedBytes + decodedBytes);
-                ownedCopy = null;
-                return true;
+                throw new ArgumentException(
+                    "The thumbnail bitmap must use the BGRA8 pixel format.",
+                    nameof(bitmap));
             }
-        }
-        finally
-        {
-            ownedCopy?.Dispose();
+
+            if (bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0)
+            {
+                throw new ArgumentException(
+                    "The thumbnail bitmap must have positive pixel dimensions.",
+                    nameof(bitmap));
+            }
+
+            var decodedBytes = checked(
+                (long)bitmap.PixelWidth * bitmap.PixelHeight * BytesPerPixel);
+            if (decodedBytes > _capacityBytes)
+            {
+                return false;
+            }
+
+            using var ownedCopy = SoftwareBitmap.Copy(bitmap);
+            var key = new ThumbnailCacheKey(projectId, captureId);
+            if (_entries.TryGetValue(key, out var existing))
+            {
+                RemoveEntry(existing);
+            }
+
+            while (_cachedBytes + decodedBytes > _capacityBytes)
+            {
+                var leastRecentlyUsed = _leastRecentlyUsed.Last
+                    ?? throw new InvalidOperationException(
+                        "The thumbnail cache byte count is inconsistent with its entries.");
+                RemoveEntry(leastRecentlyUsed);
+            }
+
+            // The cache takes ownership of a distinct copy. The local using declaration
+            // would otherwise dispose it, so detach by retaining the copied bitmap in the entry.
+            var cacheOwnedCopy = SoftwareBitmap.Copy(ownedCopy);
+            var entry = new CacheEntry(key, cacheOwnedCopy, decodedBytes);
+            var node = _leastRecentlyUsed.AddFirst(entry);
+            _entries.Add(key, node);
+            _cachedBytes = checked(_cachedBytes + decodedBytes);
+            return true;
         }
     }
 
