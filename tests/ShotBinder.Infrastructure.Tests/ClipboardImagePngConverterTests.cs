@@ -34,6 +34,17 @@ public sealed class ClipboardImagePngConverterTests
     }
 
     [Fact]
+    public async Task RejectsPngWithCorruptImageChunkChecksum()
+    {
+        var corruptedPng = OnePixelPng.ToArray();
+        corruptedPng[^1] ^= 0xFF;
+        var source = CopyFromClipboard(ClipboardImageFormat.Png, corruptedPng);
+
+        await Assert.ThrowsAsync<InvalidDataException>(
+            () => _converter.ConvertToPngAsync(source));
+    }
+
+    [Fact]
     public async Task ConvertsDibToLosslessPngAndPreservesPixelDimensions()
     {
         var source = CopyFromClipboard(ClipboardImageFormat.Dib, CreateDib(40));

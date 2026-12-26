@@ -91,21 +91,24 @@ public sealed class ClipboardImagePngConverter
             ValidateDimensions(width, height);
             cancellationToken.ThrowIfCancellationRequested();
 
+            // Decode all pixel data even for PNG input. CreateAsync validates container
+            // metadata, while GetSoftwareBitmapAsync also forces the image payload to decode.
+            // This prevents a truncated or corrupt IDAT stream from passing validation.
+            using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(
+                BitmapPixelFormat.Bgra8,
+                BitmapAlphaMode.Straight);
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (clipboardImage.Format == ClipboardImageFormat.Png)
             {
                 // Preserve an already lossless PNG exactly, including its metadata and color
-                // profile. Decoding above validates the container and supplies trusted dimensions.
+                // profile. Full pixel decoding above validates the complete image payload.
                 return new LosslessCaptureImage(
                     clipboardImage.Format,
                     sourceBytes,
                     width,
                     height);
             }
-
-            using var softwareBitmap = await decoder.GetSoftwareBitmapAsync(
-                BitmapPixelFormat.Bgra8,
-                BitmapAlphaMode.Straight);
-            cancellationToken.ThrowIfCancellationRequested();
 
             using var outputStream = new InMemoryRandomAccessStream();
             var encoder = await BitmapEncoder.CreateAsync(
