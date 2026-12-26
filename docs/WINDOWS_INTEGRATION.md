@@ -209,3 +209,13 @@ The App uses one `CaptureCommitService` instance for clipboard captures and manu
 - It generates the PNG from the read-only original and writes it through `AtomicFileWriter` using `.shotbinder/staging/thumbnails/`. The temporary file is fully flushed and verified byte-for-byte before atomic promotion to the reserved `Thumbnails/<session-id-N>/<capture-id-N>.png` path.
 - Existing preview files can be regenerated through atomic replacement. SQLite is not modified because P4-09 already stores the canonical thumbnail path. Original capture bytes are never changed.
 - The App-owned capture-operation gate is shared with commit and Undo; thumbnail work cannot race latest-capture removal. Thumbnail errors or queue overflow are logged and do not invalidate a committed original. The queue is drained on explicit application shutdown.
+
+
+## Bounded thumbnail bitmap cache (P5-03)
+
+- The App owns one `ThumbnailBitmapCache` and disposes it during application shutdown.
+- Cache entries are independent BGRA8 `SoftwareBitmap` copies, keyed by Project ID and Capture ID.
+- The default decoded-pixel budget is 64 MiB; an entry costs `PixelWidth × PixelHeight × 4` bytes.
+- The cache uses LRU ordering. Cache hits promote the entry. Inserts evict least-recently-used resident bitmaps until the new item fits. Items larger than the full capacity are rejected without evicting existing entries.
+- Replacement, explicit removal, Clear, and App Dispose dispose resident bitmap resources. `TryGetCopy` returns a caller-owned copy which must be disposed by its consumer.
+- P5-03 provides cache storage and lifetime management. P5-04/P5-05 will populate the cache on demand for visible/near-visible gallery items and connect it to virtualization.
