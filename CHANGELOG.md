@@ -66,6 +66,7 @@ All notable changes to ShotBinder are documented here.
 - Added a read-only environment inventory collector and recorded the Windows 10 and Windows 11 dual-boot environment snapshots. P0-07 is complete; display/DPI validation is deferred to P11-12.
 
 ### Fixed
+- P4-10 initializes and loads the device-local hotkey settings store before creating the native message-only window. A settings-store initialization failure therefore cannot leave an unmanaged hidden window or registered window class behind.
 
 ### Performance
 
