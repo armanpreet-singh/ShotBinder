@@ -122,29 +122,34 @@ public sealed class ThumbnailBitmapCache : IDisposable
                 return false;
             }
 
-            using var ownedCopy = SoftwareBitmap.Copy(bitmap);
-            var key = new ThumbnailCacheKey(projectId, captureId);
-            if (_entries.TryGetValue(key, out var existing))
+            SoftwareBitmap? ownedCopy = SoftwareBitmap.Copy(bitmap);
+            try
             {
-                RemoveEntry(existing);
-            }
+                var key = new ThumbnailCacheKey(projectId, captureId);
+                if (_entries.TryGetValue(key, out var existing))
+                {
+                    RemoveEntry(existing);
+                }
 
-            while (_cachedBytes + decodedBytes > _capacityBytes)
+                while (_cachedBytes + decodedBytes > _capacityBytes)
+                {
+                    var leastRecentlyUsed = _leastRecentlyUsed.Last
+                        ?? throw new InvalidOperationException(
+                            "The thumbnail cache byte count is inconsistent with its entries.");
+                    RemoveEntry(leastRecentlyUsed);
+                }
+
+                var entry = new CacheEntry(key, ownedCopy, decodedBytes);
+                var node = _leastRecentlyUsed.AddFirst(entry);
+                _entries.Add(key, node);
+                _cachedBytes = checked(_cachedBytes + decodedBytes);
+                ownedCopy = null;
+                return true;
+            }
+            finally
             {
-                var leastRecentlyUsed = _leastRecentlyUsed.Last
-                    ?? throw new InvalidOperationException(
-                        "The thumbnail cache byte count is inconsistent with its entries.");
-                RemoveEntry(leastRecentlyUsed);
+                ownedCopy?.Dispose();
             }
-
-            // The cache takes ownership of a distinct copy. The local using declaration
-            // would otherwise dispose it, so detach by retaining the copied bitmap in the entry.
-            var cacheOwnedCopy = SoftwareBitmap.Copy(ownedCopy);
-            var entry = new CacheEntry(key, cacheOwnedCopy, decodedBytes);
-            var node = _leastRecentlyUsed.AddFirst(entry);
-            _entries.Add(key, node);
-            _cachedBytes = checked(_cachedBytes + decodedBytes);
-            return true;
         }
     }
 
