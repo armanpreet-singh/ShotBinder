@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p4-09-commit-capture-metadata`
+**Current task branch:** `feature/p4-10-configurable-hotkeys`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-09 — Commit capture metadata (PR #46 open; PR-head Windows run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed 339 tests; awaiting merge and post-merge verification).
-- **Last completed feature task:** P4-08 — Add capture staging and verification, merged in PR #45 at `2c4f80835c2198122f783ecb697e4ed7273eb49c`; PR-head run #51932909017 and post-merge run #51933785985 both passed 326 tests (127 Core + 199 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
-- **Next feature task after P4-08:** P4-09 — Commit capture metadata.
+- **Current task:** P4-10 — Add user-configurable ShotBinder hotkeys (implemented in open PR #47; PR-head Windows run #51937185753 passed 380 tests with zero failures/skips and zero Release warnings/errors; manual Windows acceptance outstanding).
+- **Last completed feature task:** P4-09 — Commit capture metadata, merged in PR #46 at `abb8aac6208086bbaf3c37f4249c547fa1a3a0d0`. PR-head run #51934567162 and post-merge integration run #51935329931 passed 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors.
+- **Next feature task after P4-09:** P4-10 — Add user-configurable ShotBinder hotkeys.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -26,7 +26,7 @@
 - **PR #36:** Merged P3-09 at `d46d984c7566f251b165202fc2dddec631c50296`. Final-head Windows run [#51809138933](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors; post-merge run [#51809521788](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788) passed.
 - **PR #37:** Merged P3-10 at `752a8785385525d4fd3ad1208acbbb2276154f8f`. PR-head run [#51810787510](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51810787510) and post-merge integration run [#51811588964](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51811588964) passed 261 tests (127 Core + 134 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors. Manual Windows UI acceptance for the placeholders remains outstanding.
 - **PR #38:** P4-01 merged at `ac3e8baf6fb3fcfff9eabfdae68b06b1eabbed69`. Final PR-head Windows run [#51814283844](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814283844) and post-merge integration run [#51814684585](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51814684585) passed 267 tests (127 Core + 140 Infrastructure, 0 failed, 0 skipped) with 0 Release warnings/errors.
-- **Roadmap progress:** 34 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is domain-only and its automated tests passed. P3-10's PR-head and post-merge Windows CI passed, but manual UI acceptance remains outstanding. P4-01, P4-02, and P4-03 are complete after their PR-head and post-merge Windows CI passed.
+- **Roadmap progress:** 37 / 133 task IDs checked. P3-01 through P3-07 and P3-09 remain unchecked until their manual Windows acceptance is recorded. P3-08 is domain-only and its automated tests passed. P3-10 manual UI acceptance remains outstanding. P4-01 through P4-09 are checked after their implementation and Windows CI evidence; P4-10 is implemented in open PR #47; Windows PR run #51937185753 passed 380 tests (127 Core + 253 Infrastructure, 0 failed/skipped, 0 Release warnings/errors), while interactive acceptance remains pending.
 - **Manual acceptance backlog:** P1-07 main-window sizing/resize/close/relaunch; P1-08 navigation destinations/keyboard/resize; P1-09 Windows log-file inspection; P1-10 exception-boundary smoke checks; P3-01 Dashboard layout/theme/keyboard; P3-02 Create Project dialog/folder-picker/validation/no-overwrite; P3-03 Projects list/counts/refresh/persistence/stale-root; P3-04 project open/session order/empty/back-navigation/error/no-database-mutation; P3-05 rename dialog/keyboard/cancel/save/Projects refresh/restart persistence; P3-06 deletion confirmation/cancel/Recycle Bin placement/restore/Projects refresh/error cases; P3-07 session dialog focus/edit/cancel/blank validation/create/Ready state/order/restart persistence/error cases; P3-09 Start/Pause/Resume/Complete control state, persisted transitions, terminal behavior, restart/reopen, and error paths; P3-10 capture placeholder visibility/wording across all session states, relaunch, empty state, themes, keyboard, and minimum-window layout. P3-08 is a Core-only task validated through automated transition tests; P4-01 native host creation/hidden HWND/message dispatch/owner-thread disposal are exercised by its Windows Infrastructure tests.
 - **Outstanding product issues:** Startup crash recovery, missing-file handling, and orphan reconciliation remain P11-01 through P11-03.
 
@@ -174,36 +174,17 @@
 
 ### P4-09 — Commit capture metadata
 
-- Current task branch: `feature/p4-09-commit-capture-metadata`; PR #46 open and unmerged; PR-head run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed 339 tests and 0 Release warnings/errors; post-merge validation pending.
-- `CaptureCommitService` revalidates project descriptor/database and the current Capturing session, then transactionally inserts one immutable `CaptureItem` with the next session-scoped sequence.
-- The service verifies the staged original still matches the validated `LosslessCaptureImage` byte-for-byte while computing the SHA-256 content fingerprint. The file remains open without write/delete sharing until the metadata transaction commits.
-- Capture metadata records UTC capture time, method, canonical original and reserved thumbnail paths, dimensions, size, MIME type, hash, and optional source application name. Thumbnail creation is deferred; orphan cleanup after metadata failure remains P11-01.
-- Thirteen Infrastructure tests cover successful persistence/hash, sequence scope, stale/non-Capturing sessions, project/session mismatch, missing or altered files, database mismatch/schema, timestamps, duplicate insert rollback, and cancellation.
+- Merged in PR [#46](https://github.com/armanpreet-singh/ShotBinder/pull/46) at `abb8aac6208086bbaf3c37f4249c547fa1a3a0d0`.
+- `CaptureCommitService` revalidates the project descriptor/database and current Capturing session, compares the promoted original byte-for-byte to the validated PNG while computing SHA-256, and inserts a one-based session-scoped `CaptureItem` inside one SQLite transaction.
+- Thirteen Infrastructure tests cover successful metadata/hash persistence, sequence scope, stale or inactive sessions, project/session mismatch, changed/missing originals, descriptor/database mismatch, unsupported schema, timestamp validation, duplicate rollback, and cancellation.
+- PR-head Windows run #51934567162 and post-merge run #51935329931 passed 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped), packaged WinUI probe, restore, formatting, and Release build with 0 warnings/errors.
 
+### P4-10 — Add user-configurable ShotBinder hotkeys
 
-## Important implementation decisions for resuming
-
-1. Read this checkpoint first on every continuation, then verify branch heads, PRs, roadmap/task history, source, commits, and Windows Actions.
-2. Official names are `ShotBinder`, repository `shotbinder`, solution `ShotBinder.sln`, main project `ShotBinder.App`, namespaces `ShotBinder.*`, executable `ShotBinder.exe`, and integration branch `feature/v1-development`. Preserve historical references where appropriate.
-3. P3-03 counts are read-only metadata aggregates over Sessions and Captures. Never open image bytes to calculate the counts.
-4. P3-04 opens existing project databases read-only and never initializes, migrates, or writes to the project database.
-5. P3-05 rename changes only the display name; preserve Project ID, CreatedUtc, RootPath, SchemaVersion, sessions, captures, and original screenshot files.
-6. P3-06 moves the complete validated project root to the Windows Recycle Bin only after descriptor and read-only SQLite identity validation. Never call permanent recursive delete for the product deletion action. Refuse volume roots and root reparse points.
-7. Do not remove the recent-project catalog reference when moving a root to Recycle Bin. Listing omits unavailable roots while retaining the reference so restoring the original folder reintroduces the same project identity.
-8. `ProjectDeletionService` must close its read-only SQLite connection before moving the directory. The shell operation is not cancellable once started; honor cancellation beforehand.
-9. After successful deletion, clear the detail page back stack so navigation cannot return to the removed project. Prevent rename/delete overlap.
-10. The packaged WinUI App stays `ShotBinder.App` / namespace `ShotBinder.App`, with assembly `ShotBinder` and manifest executable `ShotBinder.exe`. Preserve package identity and entry point.
-11. P3-10 capture placeholders must remain explicitly pending until real capture integration is implemented; never present a fabricated zero or equate session lifecycle state with a connected capture engine.
-12. Keep roadmap, changelog, implementation log, architecture/testing docs, and this checkpoint synchronized after each implementation chunk.
-
-## Relevant references
-
-- [Roadmap](../ROADMAP.md)
-- [Changelog](../CHANGELOG.md)
-- [Implementation log](IMPLEMENTATION_LOG.md)
-- [Architecture](ARCHITECTURE.md)
-- [Database schema](DATABASE_SCHEMA.md)
-- [Project descriptor](PROJECT_DESCRIPTOR.md)
-- [Project folder layout](PROJECT_FOLDER_LAYOUT.md)
-- [Windows testing guidance](TESTING.md)
+- Current branch: `feature/p4-10-configurable-hotkeys`; open PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47), targeting `feature/v1-development`.
+- One global shortcut, default Ctrl + Alt + S, brings the ShotBinder main window to the foreground. Settings lets the user change modifier and key selections.
+- `GlobalHotkeyHost` owns an invisible message-only HWND, registers through `RegisterHotKey` with `MOD_NOREPEAT`, dispatches `WM_HOTKEY`, and unregisters before destroying the window. Host operations must remain on the creating UI thread.
+- `HotkeySettingsStore` persists the preference at `%LOCALAPPDATA%/ShotBinder/settings.json`, outside project folders. Failed registration or persistence attempts to restore the previous shortcut; an initial conflict does not block app launch. The service loads preferences before constructing the native message-only window, avoiding a hidden-window leak if local settings initialization fails.
+- Windows-key combinations are not offered because they are reserved by the operating system; Win + Shift + S stays with Windows Snipping Tool. F12 is excluded. This task only binds the shortcut to show ShotBinder, not capture lifecycle or undo actions.
+- Forty-one Windows Infrastructure test cases were added. PR-head Windows run #51937185753 passed 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped), with 0 Release warnings/errors. Manual Windows acceptance remains pending.
 

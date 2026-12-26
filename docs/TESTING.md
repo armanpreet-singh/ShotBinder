@@ -559,3 +559,28 @@ Windows Infrastructure tests for `CaptureCommitService` use project roots create
 - Cancellation is honored before database persistence. Tests do not open the real clipboard, create thumbnails, or depend on a local interactive app session.
 
 `CaptureRepository.CreateAsync` has a caller-transaction overload so the session-sequence read and capture insert participate in the same metadata transaction. P4-09 does not delete final original files after a metadata failure; P11-01 owns orphan recovery.
+
+
+## Global shortcut tests (P4-10)
+
+Windows Infrastructure tests cover the configurable shortcut boundary:
+
+- `GlobalHotkeyGesture` validates supported modifier flags, requires Ctrl or Alt, rejects Windows-key modifier combinations, F12, and the Windows Snipping Tool combination, formats shortcut labels deterministically, and parses supported key labels.
+- `HotkeySettingsStore` returns the default when no settings file exists, saves/reloads selections, rejects malformed JSON or invalid stored gestures, and removes temporary files after a completed save.
+- `GlobalHotkeyHost` creates an invisible message-only HWND, registers one gesture with `MOD_NOREPEAT`, is idempotent for the same gesture, requires explicit unregistration before replacement, preserves state on failed unregister, routes the matching `WM_HOTKEY` ID, isolates subscriber failures, enforces owner-thread use, and unregisters before destroying the window. Native registration is supplied by a fake API in tests; HWND creation and window-procedure dispatch use Windows.
+- `GlobalHotkeyService` loads/registers saved preferences, reports startup conflicts without failing service creation, persists updates, restores the previous registration when a new registration or settings save fails, and forwards the event that requests main-window activation.
+
+## Global shortcut manual Windows smoke test (P4-10)
+
+Run on the documented Windows 11 x64 product-test environment:
+
+1. Launch ShotBinder with no existing `%LOCALAPPDATA%/ShotBinder/settings.json`. Confirm the default **Ctrl + Alt + S** registration succeeds and the app remains open.
+2. Open Settings. Confirm the current shortcut is shown and the modifier/key selectors reflect it. Confirm only Ctrl/Alt/Shift modifier combinations are offered and no Windows-key combination is selectable.
+3. Change the shortcut to a different unused combination, save it, and confirm the success status and updated current-shortcut label. Confirm the preference file is created outside all project roots.
+4. Switch to another application and press the configured shortcut. Confirm the ShotBinder window is activated. Hold the combination briefly and confirm it does not repeatedly trigger.
+5. Restart ShotBinder. Confirm the saved combination is loaded and registered without requiring the user to open Settings.
+6. Arrange for another application or test utility to own a candidate combination. Confirm ShotBinder still launches, reports that the shortcut is unavailable, and remains usable. Attempt to change to a conflicting combination and confirm the previous shortcut remains active after the failed change.
+7. Verify Win + Shift + S continues to open Windows Snipping Tool and no Windows-key combination is offered in ShotBinder. Verify F12 is not offered.
+8. Close ShotBinder and confirm the global shortcut is unregistered so another process can claim it.
+
+Record the Windows build, app commit, shortcut tested, conflict fixture, and each result in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Packaged WinUI CI verifies compilation and automated Infrastructure tests exercise the native window/adapter boundary, but neither replaces the interactive test. PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped) and the Release build with 0 warnings/errors. Keep P4-10 unchecked until the interactive manual acceptance above is recorded.

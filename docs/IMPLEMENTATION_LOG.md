@@ -1038,7 +1038,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-09: commit capture metadata
 
 **Branch:** `feature/p4-09-commit-capture-metadata`  
-**Status:** Implemented in open PR [#46](https://github.com/armanpreet-singh/ShotBinder/pull/46); PR-head Windows CI passed; awaiting merge and post-merge verification.
+**Status:** Merged in PR [#46](https://github.com/armanpreet-singh/ShotBinder/pull/46) at `abb8aac6208086bbaf3c37f4249c547fa1a3a0d0`.
 
 - Added `CaptureCommitService` to validate the selected project against its current root descriptor and supported SQLite database, then re-read the session inside the capture transaction. The expected session must still be Capturing and must match the caller's complete session snapshot; commits after Pause/Complete or a stale session are rejected.
 - The service accepts the `StagedCaptureFile` returned by P4-08 and the exact `LosslessCaptureImage` used to produce it. It checks canonical GUID-derived Originals path and staged metadata, opens the final PNG without write/delete sharing, verifies byte size and every byte against the validated source, and computes a lowercase `sha256:<hex>` fingerprint while streaming.
@@ -1050,6 +1050,27 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.Infrastructure/Storage/CaptureRepository.cs`.
 
-**Verification:** PR-head Windows run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) passed toolchain checks, packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped). Post-merge verification is pending. No local Windows build or test run is claimed.
+**Verification:** PR-head Windows run [#51934567162](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51934567162) and post-merge integration run [#51935329931](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51935329931) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped). No local Windows build or test run is claimed.
 
 **Next:** P4-10 — add user-configurable ShotBinder hotkeys.
+
+
+## 2026-12-26 — P4-10: add user-configurable ShotBinder hotkeys
+
+**Branch:** `feature/p4-10-configurable-hotkeys`  
+**Status:** Implemented in open PR [#47](https://github.com/armanpreet-singh/ShotBinder/pull/47); PR-head Windows CI passed; interactive Windows acceptance outstanding.
+
+- Added `GlobalHotkeyGesture` with supported modifier flags and virtual-key validation. The default is Ctrl + Alt + S. The shortcut must include Ctrl or Alt; unsupported virtual keys and F12 are rejected. Windows-key combinations are not offered because they are reserved for the operating system; Win + Shift + S remains assigned to Windows Snipping Tool.
+- Added `GlobalHotkeyHost`, an invisible message-only HWND that receives `WM_HOTKEY` through the existing UI thread/message pump. `RegisterHotKey` is called with `MOD_NOREPEAT`; registration/unregistration and HWND lifecycle are restricted to the creating thread. A subscriber failure does not escape the native window procedure.
+- Added `GlobalHotkeyService` to load/register the saved shortcut, surface registration conflict status without preventing application startup, update the shortcut, and attempt to restore the previous registration if the new shortcut cannot be registered or persisted. It loads the settings store before constructing the native host so a local-settings initialization failure cannot leak the hidden HWND/window class.
+- Added `HotkeySettingsStore` to persist the shortcut atomically outside project content at `%LOCALAPPDATA%/ShotBinder/settings.json`.
+- Wired the app startup/shutdown lifecycle to own the service. The hotkey activates the main window. Settings now exposes modifier and key selection, current shortcut, apply action, and status text. This task does not bind capture, pause, or undo actions.
+- Added 41 Windows Infrastructure test cases for gesture validation/display and parsing, settings persistence and invalid settings, message-only host registration lifecycle/message routing/thread affinity, service startup/conflict behavior, update/persistence rollback, and event routing.
+
+**Files added:** `src/ShotBinder.Infrastructure/Hotkeys/GlobalHotkeyGesture.cs`; `src/ShotBinder.Infrastructure/Hotkeys/IGlobalHotkeyApi.cs`; `src/ShotBinder.Infrastructure/Hotkeys/Win32GlobalHotkeyApi.cs`; `src/ShotBinder.Infrastructure/Hotkeys/GlobalHotkeyHost.cs`; `src/ShotBinder.Infrastructure/Hotkeys/HotkeySettingsStore.cs`; `src/ShotBinder.Infrastructure/Hotkeys/GlobalHotkeyService.cs`; `src/ShotBinder.App/SettingsPage.xaml`; `src/ShotBinder.App/SettingsPage.xaml.cs`; four hotkey test files.
+
+**Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`.
+
+**Verification:** PR-head Windows run [#51937185753](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51937185753) passed the toolchain checks, PowerShell syntax validation, packaged WinUI 3 deployment probe, restore, formatting, Release build (0 warnings, 0 errors), and 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped). No local Windows build or test run is claimed.
+
+**Next:** P4-11 — add a system tray icon.

@@ -58,10 +58,7 @@ public sealed partial class MainPage : Page
         }
         else if (string.Equals(sectionKey, "settings", StringComparison.Ordinal))
         {
-            var destination = new NavigationDestination(
-                "Settings",
-                "Configure ShotBinder preferences. Settings controls will be introduced in a later task.");
-            ContentFrame.Navigate(typeof(NavigationPlaceholderPage), destination);
+            ContentFrame.Navigate(typeof(SettingsPage));
         }
         else
         {
