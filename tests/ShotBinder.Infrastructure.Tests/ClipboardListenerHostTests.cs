@@ -185,6 +185,96 @@ public sealed class ClipboardListenerHostTests
         Assert.False(host.IsRegistered);
     }
 
+    [Fact]
+    public void UnregisterRemovesTheWindowFromTheSystemClipboardListenerList()
+    {
+        using var host = new ClipboardListenerHost();
+
+        host.Register();
+        Assert.True(host.IsRegistered);
+
+        host.Unregister();
+
+        Assert.False(host.IsRegistered);
+    }
+
+    [Fact]
+    public void UnregisterIsIdempotent()
+    {
+        using var host = new ClipboardListenerHost();
+
+        host.Unregister();
+        host.Register();
+        host.Unregister();
+        host.Unregister();
+
+        Assert.False(host.IsRegistered);
+    }
+
+    [Fact]
+    public void UnregisterAllowsTheWindowToBeRegisteredAgain()
+    {
+        using var host = new ClipboardListenerHost();
+
+        host.Register();
+        host.Unregister();
+        host.Register();
+
+        Assert.True(host.IsRegistered);
+    }
+
+    [Fact]
+    public void UnregisterMustRunOnTheOwningThread()
+    {
+        using var host = new ClipboardListenerHost();
+        host.Register();
+        Exception? unregisterException = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                host.Unregister();
+            }
+            catch (Exception exception)
+            {
+                unregisterException = exception;
+            }
+        });
+
+        thread.Start();
+        thread.Join();
+
+        Assert.IsType<InvalidOperationException>(unregisterException);
+        Assert.True(host.IsRegistered);
+
+        host.Unregister();
+        Assert.False(host.IsRegistered);
+    }
+
+    [Fact]
+    public void UnregisterAfterDisposalThrowsObjectDisposedException()
+    {
+        var host = new ClipboardListenerHost();
+        host.Register();
+        host.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(host.Unregister);
+        Assert.False(host.IsRegistered);
+    }
+
+    [Fact]
+    public void DisposalUnregistersBeforeDestroyingARegisteredWindow()
+    {
+        var host = new ClipboardListenerHost();
+        var handle = host.WindowHandle;
+        host.Register();
+
+        host.Dispose();
+
+        Assert.False(host.IsRegistered);
+        Assert.False(NativeMethods.IsWindow(handle));
+    }
+
     private static class NativeMethods
     {
         [DllImport("user32.dll", EntryPoint = "IsWindow", ExactSpelling = true)]

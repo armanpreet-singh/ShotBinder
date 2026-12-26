@@ -133,11 +133,47 @@ public sealed class ClipboardListenerHost : IDisposable
     }
 
     /// <summary>
+    /// Removes this host window from the system clipboard listener list.
+    /// </summary>
+    /// <remarks>
+    /// Unregistration is idempotent for this host and must run on the window's owning thread.
+    /// It does not open or read clipboard data.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The host has been disposed.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The method was called from a thread other than the window's owning thread.
+    /// </exception>
+    /// <exception cref="Win32Exception">Windows could not unregister the listener.</exception>
+    public void Unregister()
+    {
+        EnsureOwningThread();
+        var windowHandle = WindowHandle;
+        if (!_isRegistered)
+        {
+            return;
+        }
+
+        if (!NativeMethods.RemoveClipboardFormatListener(windowHandle))
+        {
+            throw new Win32Exception(
+                Marshal.GetLastWin32Error(),
+                "The clipboard listener window could not be removed from Windows.");
+        }
+
+        _isRegistered = false;
+    }
+
+    /// <summary>
     /// Destroys the message-only window and unregisters its window class.
     /// </summary>
     /// <remarks>
-    /// Disposal must occur on the same thread that created the window.
+    /// Disposal must occur on the same thread that created the window. If the host is
+    /// registered, it is explicitly unregistered before the native window is destroyed.
+    /// A failed unregistration aborts disposal and leaves the window available for retry.
     /// </remarks>
+    /// <exception cref="Win32Exception">
+    /// Windows could not unregister the listener or destroy the message-only window.
+    /// </exception>
     public void Dispose()
     {
         if (_disposed)
@@ -150,6 +186,11 @@ public sealed class ClipboardListenerHost : IDisposable
         if (_windowHandle != nint.Zero)
         {
             var windowHandle = _windowHandle;
+            if (_isRegistered)
+            {
+                Unregister();
+            }
+
             if (!NativeMethods.DestroyWindow(windowHandle))
             {
                 throw new Win32Exception(
@@ -306,6 +347,10 @@ public sealed class ClipboardListenerHost : IDisposable
         [DllImport("user32.dll", EntryPoint = "AddClipboardFormatListener", ExactSpelling = true, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool AddClipboardFormatListener(nint windowHandle);
+
+        [DllImport("user32.dll", EntryPoint = "RemoveClipboardFormatListener", ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool RemoveClipboardFormatListener(nint windowHandle);
 
         [DllImport("user32.dll", EntryPoint = "DefWindowProcW", ExactSpelling = true, SetLastError = true)]
         internal static extern nint DefWindowProcW(nint windowHandle, uint message, nint wParam, nint lParam);

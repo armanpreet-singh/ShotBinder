@@ -20,7 +20,8 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 - `ClipboardListenerHost` owns an invisible message-only HWND and dispatches `WM_CLIPBOARDUPDATE` to its managed event on the window's owning thread.
 - Construction creates the host window but does not register it with Windows. The explicit `Register()` method calls `AddClipboardFormatListener`; repeated calls on the same host are idempotent.
 - Registration is restricted to the owning thread and reports native failure through `Win32Exception`. The host does not open or read clipboard contents.
-- P4-03 adds explicit `RemoveClipboardFormatListener` handling. Session-state gating and clipboard format/data inspection remain later tasks.
+- `Unregister()` calls `RemoveClipboardFormatListener` on the owning thread, is idempotent, and clears `IsRegistered` only after native success. A registered host is unregistered before `Dispose()` destroys its HWND; native removal failure aborts disposal so the caller can retry.
+- Session-state gating and clipboard format/data inspection remain later tasks.
 
 ## Explicit exclusions and safeguards
 

@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p4-02-register-clipboard-listener`
+**Current task branch:** `feature/p4-03-unregister-clipboard-listener`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress).
-- **Current task:** P4-02 — Register the clipboard format listener (implementation committed; PR-head Windows CI pending).
-- **Last completed feature task:** P4-01 — Create the clipboard listener host.
-- **Next feature task after P4-02 verification:** P4-03 — Unregister cleanly.
+- **Current task:** P4-03 — Unregister the clipboard format listener (implementation committed; PR-head Windows CI pending).
+- **Last completed feature task:** P4-02 — Register the clipboard format listener, merged in PR #39.
+- **Next feature task after P4-03 verification:** P4-04 — Gate clipboard intake by session state.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -120,6 +120,20 @@
 - Registration runs only on the HWND's owning thread and is idempotent for a host. `IsRegistered` becomes true only after native success; a native failure throws `Win32Exception` with the captured error code.
 - Five Windows Infrastructure tests cover successful registration, idempotence, thread affinity, disposed-host rejection, and clearing registration state on disposal.
 - No clipboard data is opened or read. Explicit unregistration remains P4-03; session-state gating and format inspection remain later work.
+
+### P4-02 — Register the clipboard format listener
+
+- Merged in PR [#39](https://github.com/armanpreet-singh/ShotBinder/pull/39) at `0df894b5103918b65b5ab8c255b7dc0817c98142`.
+- PR-head Windows CI [#51919194320](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51919194320) passed 272 tests (127 Core + 145 Infrastructure, 0 failed, 0 skipped), the packaged WinUI probe, restore, formatting, and Release build with 0 warnings/errors. Post-merge run #51919590845 is in progress.
+- `ClipboardListenerHost.Register()` explicitly registers the message-only HWND through `AddClipboardFormatListener`. Registration is owner-thread-only and idempotent; construction remains inert. Five Infrastructure tests cover registration and lifecycle state.
+
+### P4-03 — Unregister the clipboard format listener
+
+- Implemented on `feature/p4-03-unregister-clipboard-listener`; PR and Windows CI verification are pending.
+- `Unregister()` explicitly calls `RemoveClipboardFormatListener`, is owner-thread-only and idempotent, and preserves registered state if native removal fails.
+- `Dispose()` unregisters before destroying the HWND. If removal fails, it aborts disposal before destroying the window so the caller can retry.
+- Six Windows Infrastructure tests cover removal, idempotence, re-registration, owner-thread enforcement, disposed-host behavior, and disposal cleanup.
+- No clipboard content is opened or read. Session-state gating and supported-format inspection remain later work.
 
 ## Important implementation decisions for resuming
 
