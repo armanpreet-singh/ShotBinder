@@ -110,7 +110,7 @@ public sealed class ClipboardImagePngConverter
                 // Preserve an already lossless PNG exactly, including its metadata and color
                 // profile. Full pixel decoding above validates the complete image payload.
                 return new LosslessCaptureImage(
-                    clipboardImage.Format,
+                    MapSourceFormat(clipboardImage.Format),
                     sourceBytes,
                     width,
                     height);
@@ -146,7 +146,7 @@ public sealed class ClipboardImagePngConverter
             reader.ReadBytes(pngBytes);
 
             return new LosslessCaptureImage(
-                clipboardImage.Format,
+                MapSourceFormat(clipboardImage.Format),
                 pngBytes,
                 width,
                 height);
@@ -328,6 +328,18 @@ public sealed class ClipboardImagePngConverter
         }
 
         return table;
+    }
+
+    private static CaptureImageSourceFormat MapSourceFormat(ClipboardImageFormat format)
+    {
+        return format switch
+        {
+            ClipboardImageFormat.Png => CaptureImageSourceFormat.ClipboardPng,
+            ClipboardImageFormat.DibV5 => CaptureImageSourceFormat.ClipboardDibV5,
+            ClipboardImageFormat.Dib => CaptureImageSourceFormat.ClipboardDib,
+            ClipboardImageFormat.Bitmap => CaptureImageSourceFormat.ClipboardBitmap,
+            _ => throw new InvalidDataException("The clipboard image format is not supported."),
+        };
     }
 
     private static void ValidateDimensions(int width, int height)

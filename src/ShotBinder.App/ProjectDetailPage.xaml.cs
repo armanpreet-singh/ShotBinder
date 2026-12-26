@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
+using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Infrastructure.Projects;
 
 namespace ShotBinder.App;
@@ -22,6 +23,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly SessionCreationService _sessionCreationService;
     private readonly SessionLifecycleService _sessionLifecycleService;
     private readonly CaptureUndoService _captureUndoService;
+    private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
@@ -40,6 +42,7 @@ public sealed partial class ProjectDetailPage : Page
         _sessionCreationService = app.SessionCreation;
         _sessionLifecycleService = app.SessionLifecycle;
         _captureUndoService = app.CaptureUndo;
+        _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
@@ -263,6 +266,90 @@ public sealed partial class ProjectDetailPage : Page
                 exception.GetType().FullName);
             StatusTextBlock.Text =
                 "ShotBinder could not undo the latest capture. Reopen the project and verify its newest capture before trying again.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _sessionTransitionRunning = false;
+            SetProjectActionsEnabled(_projectLoaded);
+        }
+    }
+
+    private async void SessionImportImageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: SessionListItem item }
+            || !_projectLoaded
+            || _sessionTransitionRunning
+            || item.Session.State != SessionState.Capturing
+            || _selectedProject is not { } selectedProject)
+        {
+            return;
+        }
+
+        var app = (App)Application.Current;
+        if (app.HostWindow is not { } hostWindow)
+        {
+            StatusTextBlock.Text = "ShotBinder cannot open the image picker because its main window is unavailable.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+            return;
+        }
+
+        _sessionTransitionRunning = true;
+        SetProjectActionsEnabled(false);
+
+        try
+        {
+            var picker = new Windows.Storage.Pickers.FileOpenPicker
+            {
+                ViewMode = Windows.Storage.Pickers.PickerViewMode.Thumbnail,
+                SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.PicturesLibrary,
+            };
+            picker.FileTypeFilter.Add(".png");
+            picker.FileTypeFilter.Add(".jpg");
+            picker.FileTypeFilter.Add(".jpeg");
+            picker.FileTypeFilter.Add(".bmp");
+            picker.FileTypeFilter.Add(".gif");
+            picker.FileTypeFilter.Add(".tif");
+            picker.FileTypeFilter.Add(".tiff");
+
+            var windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(hostWindow);
+            WinRT.Interop.InitializeWithWindow.Initialize(picker, windowHandle);
+            var selectedFile = await picker.PickSingleFileAsync();
+            if (selectedFile is null)
+            {
+                return;
+            }
+
+            var image = await new ImageFileImporter().ImportAsync(selectedFile);
+            var stagedCapture = await new CaptureFileStager(selectedProject.RootPath).StageAsync(
+                item.Session.Id,
+                Guid.NewGuid(),
+                image);
+
+            var committedCapture = await _captureCommitService.CommitAsync(
+                selectedProject,
+                item.Session,
+                stagedCapture,
+                image,
+                DateTimeOffset.UtcNow,
+                captureMethod: "ManualImport");
+
+            StatusTextBlock.Text =
+                $"Imported {selectedFile.Name} as capture {committedCapture.Sequence}.";
+            StatusTextBlock.Visibility = Visibility.Visible;
+            _logger.LogInformation(
+                "A manual image import was committed. SessionId={SessionId}, CaptureSequence={CaptureSequence}, SourceFormat={SourceFormat}",
+                item.Session.Id,
+                committedCapture.Sequence,
+                image.SourceFormat);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                "A manual image import failed ({ExceptionType}).",
+                exception.GetType().FullName);
+            StatusTextBlock.Text =
+                "ShotBinder could not import that image. Choose a valid supported image file and confirm the session is still capturing.";
             StatusTextBlock.Visibility = Visibility.Visible;
         }
         finally
@@ -579,6 +666,10 @@ public sealed partial class ProjectDetailPage : Page
             : Visibility.Collapsed;
 
         public Visibility UndoActionVisibility => Session.State is SessionState.Capturing or SessionState.Paused
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        public Visibility ImportImageActionVisibility => Session.State == SessionState.Capturing
             ? Visibility.Visible
             : Visibility.Collapsed;
     }

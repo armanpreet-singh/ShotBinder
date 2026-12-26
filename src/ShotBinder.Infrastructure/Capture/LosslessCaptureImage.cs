@@ -8,7 +8,7 @@ public sealed class LosslessCaptureImage
     private readonly byte[] _pngData;
 
     internal LosslessCaptureImage(
-        ClipboardImageFormat sourceFormat,
+        CaptureImageSourceFormat sourceFormat,
         byte[] pngData,
         int width,
         int height)
@@ -36,9 +36,9 @@ public sealed class LosslessCaptureImage
     }
 
     /// <summary>
-    /// Gets the clipboard representation from which the capture was normalized.
+    /// Gets the representation from which the capture was normalized.
     /// </summary>
-    public ClipboardImageFormat SourceFormat { get; }
+    public CaptureImageSourceFormat SourceFormat { get; }
 
     /// <summary>
     /// Gets the encoded PNG file contents.
