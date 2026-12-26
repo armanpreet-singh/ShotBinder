@@ -1096,7 +1096,7 @@ This log records completed implementation chunks and verification evidence. It i
 ## 2026-12-26 — P4-12: add capture notifications
 
 **Branch:** `feature/p4-12-capture-notifications`  
-**Status:** Implemented on the feature branch; Windows CI and interactive Windows acceptance pending.
+**Status:** Merged in PR [#49](https://github.com/armanpreet-singh/ShotBinder/pull/49) at `b12fc8a2eb44dba872fc06df0151cbe29f523521`.
 
 - Added `WindowsAppNotificationHost` using the Windows App SDK `AppNotificationManager` and `AppNotificationBuilder`. The host subscribes to notification activation before registration, shows a generic screenshot-saved confirmation with the one-based sequence, and unregisters on app shutdown.
 - Updated `Package.appxmanifest` with the desktop toast-activation extension and matching COM executable registration for packaged MSIX notification activation. The App checks app-notification launch activation after registering its handler.
@@ -1110,8 +1110,32 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/Package.appxmanifest`; `src/ShotBinder.Infrastructure/Projects/CaptureCommitService.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureCommitServiceTests.cs`.
 
-**Verification:** Windows CI pending. No local Windows build or interactive notification test is claimed.
+**Verification:** PR-head run [#51942832010](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51942832010) and post-merge integration run [#51943823737](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51943823737) both passed the packaged WinUI probe, restore, formatting, Release build (0 warnings, 0 errors), and 394 tests (127 Core + 267 Infrastructure, 0 failed, 0 skipped). No local Windows build or interactive notification test is claimed.
 
 **Manual acceptance:** Follow the P4-12 smoke test in `docs/TESTING.md` after P4-15 composes the capture pipeline. Keep P4-12 unchecked until it is recorded.
 
-**Next:** Run P4-12 Windows CI, resolve any build/test/manifest issues, and complete interactive acceptance before marking the task done.
+**Next:** P4-13 — add Pause/Undo behavior.
+
+
+
+## 2026-12-26 — P4-13: add Pause/Undo behavior
+
+**Branch:** `feature/p4-13-pause-undo-behavior`  
+**Status:** Implementation in progress; Windows CI and interactive Windows acceptance pending.
+
+- Reused the persisted P3-09 session Pause/Resume transitions and P4-04 clipboard gate. Pausing unregisters clipboard intake; resuming registers it. Undo is allowed while Capturing or Paused and does not change the session state.
+- Added `CaptureUndoService` to revalidate project/session metadata and undo exactly the newest capture from the selected session.
+- The service moves the original and any existing thumbnail to `.shotbinder/staging/undo/<capture-id-N>/`, deletes the capture row inside a caller-owned SQLite transaction, then removes the staged files after commit. If metadata deletion or commit fails, it restores the moved files. Foreign-key references from derived assets and comparisons prevent deletion and trigger file restoration.
+- Added transaction-aware overloads to `CaptureRepository` for session capture listing and capture deletion.
+- Added an explicit confirmation action on each session card. It is visible only for Capturing/Paused; Ready/Completed sessions cannot undo. An empty session reports that no capture is available.
+- Added six Infrastructure tests for newest-only removal, undo while paused, empty sessions, Ready/Completed rejection, stale session snapshots, and rollback/file restoration when a derived asset restricts deletion.
+
+**Files added:** `src/ShotBinder.Infrastructure/Projects/CaptureUndoService.cs`; `tests/ShotBinder.Infrastructure.Tests/CaptureUndoServiceTests.cs`.
+
+**Files updated:** `src/ShotBinder.Infrastructure/Storage/CaptureRepository.cs`; `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/ProjectDetailPage.xaml`; `src/ShotBinder.App/ProjectDetailPage.xaml.cs`.
+
+**Verification:** Windows CI pending. No local Windows build or interactive UI test is claimed.
+
+**Manual acceptance:** Follow the P4-13 Pause/Undo smoke test in `docs/TESTING.md`. Keep P4-13 unchecked until the pause/intake, undo confirmation, newest-only removal, dependency rollback, and restart checks are recorded.
+
+**Next:** Run P4-13 Windows CI, resolve any build/test/formatting issues, and complete interactive acceptance before marking the task done.
