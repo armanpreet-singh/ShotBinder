@@ -290,3 +290,12 @@ Copied images enter a bounded channel with capacity two and a single reader. A w
 The project detail page obtains per-session capture counts from SQLite when a project opens and updates the displayed count after each committed clipboard or manual import capture. Returning to the page reloads authoritative counts from metadata.
 
 The automated 20-update proof uses the actual hidden Win32 listener window and sends synthetic `WM_CLIPBOARDUPDATE` messages. An injected clipboard API supplies a deterministic validated PNG. The real WIC conversion, file stager, project database, capture sequence, and SHA-256 verification path are exercised. This verifies pipeline composition and repeated commits on the Windows CI machine; it does not claim that 20 real Snipping Tool screenshots have been manually copied and inspected.
+
+
+## Thumbnail generation (P5-01)
+
+`CaptureThumbnailGenerator` reads a committed original capture from its project file path using a read-only Windows Storage stream. It checks the encoded source file against the 256 MiB capture limit, decodes its dimensions through Windows Imaging Component, and rejects images above the existing 64-million-pixel safety limit. It does not decode or alter the original file on disk.
+
+The output is a PNG preview. The longest side is at most 320 pixels, the shorter side is calculated from the source aspect ratio and rounded to the nearest pixel, and images already within the bounds are not upscaled. WIC uses Fant interpolation. Encoded output is limited to 4 MiB. The generator returns `GeneratedCaptureThumbnail` containing PNG bytes, actual output dimensions, MIME type, extension, and byte size.
+
+P5-01 ends at in-memory generation. It does not create the `Thumbnails/` directory, write a preview file, update `CaptureItem.ThumbnailPath`, or modify SQLite. P5-02 owns byte verification and atomic persistence to the canonical `Thumbnails/<session-id-N>/<capture-id-N>.png` path. A missing thumbnail must remain a recoverable preview condition and never make the original unavailable.

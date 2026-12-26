@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 4 — Integrate Windows screenshot capture (in progress)  
 **Branch:** feature/v1-development  
-**Current task branch:** `feature/v1-development`  
+**Current task branch:** `feature/p5-01-thumbnail-generation`  
 **Completed:** 37 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
@@ -81,7 +81,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 5 — Build the gallery and image management
 
-- [ ] **P5-01** — Implement thumbnail generation
+- [ ] **P5-01** — Implement thumbnail generation — Implemented on `feature/p5-01-thumbnail-generation`: `CaptureThumbnailGenerator` reads a committed original without modifying it, validates the 256 MiB source and 64-million-pixel limits, resizes with WIC Fant interpolation to a PNG preview no larger than 320 × 320 (no upscaling), and returns bounded in-memory bytes (`GeneratedCaptureThumbnail`, max 4 MiB). Seven Windows Infrastructure tests cover aspect ratio/resizing, no-upscale behavior, invalid/empty/missing files, source preservation, and cancellation. P5-02 still owns verified atomic persistence under `Thumbnails/`; Windows CI is pending.
 - [ ] **P5-02** — Persist thumbnails to disk
 - [ ] **P5-03** — Add a bounded thumbnail cache
 - [ ] **P5-04** — Create the screenshot gallery grid
