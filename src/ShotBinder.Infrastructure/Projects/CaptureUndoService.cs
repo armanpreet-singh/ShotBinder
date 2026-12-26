@@ -25,6 +25,7 @@ public sealed class CaptureUndoService
     /// Creates a capture undo service.
     /// </summary>
     /// <param name="descriptorStore">Optional project descriptor store.</param>
+    /// <param name="captureOperationGate">Optional gate shared with the capture commit service.</param>
     public CaptureUndoService(
         ProjectDescriptorStore? descriptorStore = null,
         SemaphoreSlim? captureOperationGate = null)
