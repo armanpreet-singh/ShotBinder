@@ -702,8 +702,9 @@ public sealed partial class ProjectDetailPage : Page
                     }
                 }
 
-                StatusTextBlock.Text =
-                    "ShotBinder could not start clipboard capture for this project. The active session was paused when possible. Try Resume after resolving the issue.";
+                StatusTextBlock.Text = activeSession is null
+                    ? "This project has multiple Capturing sessions. Pause all but one session before collecting clipboard screenshots."
+                    : "ShotBinder could not start the clipboard listener. The active session was paused when possible. Try Resume after resolving the issue.";
                 StatusTextBlock.Visibility = Visibility.Visible;
             }
 
