@@ -38,7 +38,7 @@ public sealed class CaptureUndoServiceTests
             var remaining = await ListCapturesAsync(workspace, session.Id, cancellationToken);
             var stored = Assert.Single(remaining);
             Assert.Equal(first.Id, stored.Id);
-            Assert.False(Directory.Exists(GetUndoDirectory(workspace, latest.Id)));
+            Assert.False(HasUndoStagingEntries(workspace));
         }
         finally
         {
@@ -225,7 +225,7 @@ public sealed class CaptureUndoServiceTests
 
             Assert.True(File.Exists(GetOriginalPath(workspace, capture)));
             Assert.Single(await ListCapturesAsync(workspace, session.Id, cancellationToken));
-            Assert.False(Directory.Exists(GetUndoDirectory(workspace, capture.Id)));
+            Assert.False(HasUndoStagingEntries(workspace));
         }
         finally
         {
@@ -310,14 +310,14 @@ public sealed class CaptureUndoServiceTests
             $"{capture.Id:N}.png");
     }
 
-    private static string GetUndoDirectory(ProjectWorkspace workspace, Guid captureId)
+    private static bool HasUndoStagingEntries(ProjectWorkspace workspace)
     {
-        return Path.Combine(
+        var undoRoot = Path.Combine(
             workspace.Project.RootPath,
             ".shotbinder",
             "staging",
-            "undo",
-            captureId.ToString("N"));
+            "undo");
+        return Directory.Exists(undoRoot) && Directory.EnumerateFileSystemEntries(undoRoot).Any();
     }
 
     private static async Task<ProjectWorkspace> CreateWorkspaceAsync(CancellationToken cancellationToken)
