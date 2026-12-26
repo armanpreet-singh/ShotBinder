@@ -40,6 +40,15 @@ public sealed class CaptureCommitService
     }
 
     /// <summary>
+    /// Creates an undo service that shares this instance's capture-operation gate.
+    /// </summary>
+    /// <returns>An undo service serialized with commits made by this service.</returns>
+    public CaptureUndoService CreateUndoService()
+    {
+        return new CaptureUndoService(_descriptorStore, _commitGate);
+    }
+
+    /// <summary>
     /// Commits metadata for one verified original PNG capture.
     /// </summary>
     /// <param name="selectedProject">The project identity displayed by the caller.</param>
