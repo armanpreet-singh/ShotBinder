@@ -1071,6 +1071,30 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Files updated:** `src/ShotBinder.App/App.xaml.cs`; `src/ShotBinder.App/MainPage.xaml.cs`.
 
-**Verification:** Latest-head PR Windows run [#51939193882](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939193882) passed toolchain checks, PowerShell syntax validation, packaged WinUI 3 deployment probe, restore, formatting, Release build (0 warnings, 0 errors), and 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51939665946](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939665946) is running. No local Windows build or interactive test is claimed.
+**Verification:** Latest-head PR Windows run [#51939193882](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939193882) passed toolchain checks, PowerShell syntax validation, packaged WinUI 3 deployment probe, restore, formatting, Release build (0 warnings, 0 errors), and 380 tests (127 Core + 253 Infrastructure, 0 failed, 0 skipped). Post-merge integration run [#51939665946](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939665946) passed the packaged WinUI probe, restore, formatting, Release build, and test stages. No local Windows build or interactive test is claimed.
 
 **Next:** P4-11 — add a system tray icon.
+
+
+## 2026-12-26 — P4-11: add a system tray icon
+
+**Branch:** `feature/p4-11-system-tray-icon`  
+**Status:** Implemented in open PR [#48](https://github.com/armanpreet-singh/ShotBinder/pull/48); Windows CI and interactive acceptance pending.
+
+- Added `SystemTrayIconHost` and `Win32SystemTrayIconApi` for the Windows notification area using `Shell_NotifyIcon`, a stable icon GUID, a tooltip, and a native callback window.
+- The callback window is an invisible top-level Win32 window on the existing WinUI UI thread. It receives the registered `TaskbarCreated` broadcast and re-adds the icon after Windows Explorer restarts. No worker thread or background polling was introduced.
+- The icon's left-click/key selection opens ShotBinder. Its native context menu provides **Open ShotBinder** and **Exit ShotBinder**.
+- The main window's `AppWindow.Closing` event hides the window when tray registration is healthy. Tray Exit permits the window to close, which removes the tray icon and releases the tray and global hotkey hosts. If tray creation fails, the application remains usable and closes normally rather than hiding without a tray icon.
+- The tray host borrows the current main-window icon handle, falling back to the shared Windows application icon. It does not destroy the borrowed icon handle.
+- Native cleanup is owner-thread-only and retryable if shell icon removal fails. If callback-version negotiation is unavailable, the icon remains active using legacy mouse callback messages.
+- Added 13 Windows Infrastructure tests for window creation/visibility, icon registration, click/open routing, context-menu Open/Exit routing, Explorer-restart restoration, icon deletion ordering, add failure cleanup, legacy callback negotiation, delete retry, owner-thread enforcement, subscriber isolation, and invalid owner handles.
+
+**Files added:** `src/ShotBinder.Infrastructure/Tray/ISystemTrayIconApi.cs`; `src/ShotBinder.Infrastructure/Tray/SystemTrayIconHost.cs`; `tests/ShotBinder.Infrastructure.Tests/SystemTrayIconHostTests.cs`.
+
+**Files updated:** `src/ShotBinder.App/App.xaml.cs`.
+
+**Verification:** No Windows CI result is available for the P4-11 branch yet. No local Windows build or interactive shell/taskbar test is claimed. P4-10 PR-head run [#51939193882](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939193882) passed 380 tests, and post-merge integration run [#51939665946](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51939665946) passed all Windows CI stages.
+
+**Manual acceptance:** Follow the P4-11 smoke test in `docs/TESTING.md`. Keep P4-11 unchecked until it is recorded.
+
+**Next:** Continue P4-11 CI and interactive acceptance before P4-12.
