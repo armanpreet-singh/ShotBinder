@@ -22,7 +22,8 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 - Registration is restricted to the owning thread and reports native failure through `Win32Exception`. The host does not open or read clipboard contents.
 - `Unregister()` calls `RemoveClipboardFormatListener` on the owning thread, is idempotent, and clears `IsRegistered` only after native success. A registered host is unregistered before `Dispose()` destroys its HWND; native removal failure aborts disposal so the caller can retry.
 - `ClipboardSessionGate` binds one host to one session identity. It registers only when the authoritative session snapshot is `Capturing`; `Ready`, `Paused`, and `Completed` snapshots unregister the listener. It validates state changes through `SessionStateMachine` and forwards clipboard notifications only while intake is enabled. The host must be dedicated to the gate and all gate operations run on the host's owning thread.
-- The gate does not inspect clipboard formats, open/read clipboard data, copy image bytes, or persist captures. Format inspection is P4-05 and byte copying is P4-06.
+- `ClipboardImageFormatDetector` checks registered `PNG`, `CF_DIBV5`, `CF_DIB`, and `CF_BITMAP` in that preference order using `IsClipboardFormatAvailable`. It reports all available supported formats so the later copy step can select the best representation.
+- Format detection does not call `OpenClipboard` or `GetClipboardData`, lock clipboard memory, or copy image bytes. P4-06 owns prompt retrieval/copying; P4-07 owns conversion and file output.
 
 ## Explicit exclusions and safeguards
 
@@ -60,3 +61,17 @@ Capture staging and canonical project-relative paths follow [docs/PROJECT_FOLDER
 ## Current status
 
 The WinUI 3 main window and primary navigation shell are present. Infrastructure now provides the clipboard listener host, explicit registration/removal, and a per-session state gate. The App does not yet compose this gate into its UI lifecycle; that integration will be added alongside the later clipboard intake pipeline. Supported-format inspection, clipboard byte copying, image codecs, tray integration, and document integration remain future tasks. Interactive Windows installation/launch checks remain outstanding.
+
+
+## Clipboard image format detection (P4-05)
+
+The current supported representations are:
+
+1. Registered `PNG` clipboard format, preferred because the image is already losslessly encoded.
+2. `CF_DIBV5`, preserving the version-5 device-independent bitmap header and color-space metadata.
+3. `CF_DIB`, the device-independent bitmap fallback.
+4. `CF_BITMAP`, the device-dependent bitmap fallback.
+
+The detector registers the named `PNG` format once per detector instance and checks availability for each notification. A zero PNG registration ID disables only the PNG candidate; the standard bitmap formats are still checked. Results are returned in preference order and include the native format ID required by the later copy step.
+
+The detector uses `IsClipboardFormatAvailable` and does not open the clipboard or retrieve data. Windows may synthesize some standard bitmap representations from another available bitmap format; detection reports the formats Windows says are available, not necessarily only the formats explicitly placed by the originating application. See the Microsoft references for [IsClipboardFormatAvailable](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-isclipboardformatavailable), [standard clipboard formats](https://learn.microsoft.com/en-us/windows/win32/dataxchg/standard-clipboard-formats), and [clipboard format conversions](https://learn.microsoft.com/en-us/windows/desktop/dataxchg/clipboard-formats).
