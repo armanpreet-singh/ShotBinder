@@ -359,7 +359,13 @@ public sealed class SystemTrayIconHost : IDisposable
     {
         try
         {
-            switch (_trayApi.ShowContextMenu(WindowHandle))
+            var command = _trayApi.ShowContextMenu(WindowHandle);
+            if (!_trayApi.SetFocus(WindowHandle, TrayIconId))
+            {
+                Debug.WriteLine("Windows could not return focus to the ShotBinder notification-area icon.");
+            }
+
+            switch (command)
             {
                 case TrayMenuCommand.Open:
                     RaiseOpenRequested();
