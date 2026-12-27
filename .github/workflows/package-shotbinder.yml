@@ -146,7 +146,7 @@ jobs:
               throw 'The downloaded Windows App Runtime installer is not validly signed by Microsoft.'
             }
             $payloads += 'WindowsAppRuntimeInstall-x64.exe'
-            Write-Host "Included Microsoft Windows App Runtime 2.7.2 x64 installer: $($runtimeInstaller.Length) bytes"
+            Write-Host "Included Microsoft Windows App Runtime 2.7.2 x64 installer: $((Get-Item $runtimeInstaller).Length) bytes"
           }
 
           if ($dependencies | Where-Object { $_.Name -like 'Microsoft.VCLibs*' }) {
