@@ -93,21 +93,23 @@ jobs:
           $publishRoot = Join-Path $artifactRoot 'publish'
           New-Item -ItemType Directory -Force $publishRoot | Out-Null
 
-          dotnet publish $env:APP_PROJECT `
-            --configuration Release `
-            --runtime win-x64 `
-            --self-contained false `
-            -p:Platform=x64 `
-            -p:WindowsPackageType=MSIX `
-            -p:AppxPackageSigningEnabled=false `
-            -p:GenerateAppxPackageOnBuild=true `
-            -p:AppxBundle=Never `
-            -p:AppxPackageDir="$publishRoot\\" `
-            -p:AppxPackageVersion=0.1.0.0 `
-            -p:PublishReadyToRun=false `
-            -p:PublishTrimmed=false `
-            -bl:"$artifactRoot/ShotBinder.Package.binlog" `
-            -v:minimal 2>&1 | Tee-Object -FilePath "$artifactRoot/ShotBinder.Package.log"
+          dotnet msbuild $env:APP_PROJECT `
+            -restore `
+            -target:Publish `
+            -property:Configuration=Release `
+            -property:Platform=x64 `
+            -property:RuntimeIdentifier=win-x64 `
+            -property:SelfContained=false `
+            -property:WindowsPackageType=MSIX `
+            -property:AppxPackageSigningEnabled=false `
+            -property:GenerateAppxPackageOnBuild=true `
+            -property:AppxBundle=Never `
+            -property:AppxPackageDir="$publishRoot\\" `
+            -property:AppxPackageVersion=0.1.0.0 `
+            -property:PublishReadyToRun=false `
+            -property:PublishTrimmed=false `
+            -binaryLogger:"$artifactRoot/ShotBinder.Package.binlog" `
+            -verbosity:minimal 2>&1 | Tee-Object -FilePath "$artifactRoot/ShotBinder.Package.log"
 
           if ($LASTEXITCODE -ne 0) {
             throw "Publishing the actual ShotBinder.App project failed."
