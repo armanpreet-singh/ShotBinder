@@ -279,7 +279,6 @@ public sealed partial class ProjectDetailPage : Page
                     capture => capture.Capture.Id == undoneCapture.Id);
                 if (galleryItem is not null)
                 {
-                    galleryItem.Dispose();
                     item.Captures.Remove(galleryItem);
                 }
             }
@@ -853,17 +852,11 @@ public sealed partial class ProjectDetailPage : Page
                     : string.Empty,
             };
 
+            // Only lightweight capture metadata is materialized here. ItemsRepeater
+            // realizes visible/near-visible cards and starts thumbnail work from ElementPrepared.
             foreach (var capture in captures)
             {
-                var thumbnailSource = await TryLoadThumbnailSourceAsync(project, capture);
-                if (!IsGalleryLoadCurrent(loadVersion, project.Id, sessionId))
-                {
-                    thumbnailSource?.Dispose();
-                    return;
-                }
-
-                _sessions[targetIndex].Captures.Add(
-                    new CaptureGalleryItem(capture, thumbnailSource));
+                _sessions[targetIndex].Captures.Add(new CaptureGalleryItem(capture));
             }
         }
         catch (Exception exception)
@@ -885,15 +878,153 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void GalleryRepeater_ElementPrepared(
+        ItemsRepeater sender,
+        ItemsRepeaterElementPreparedEventArgs args)
+    {
+        if (args.Element is not FrameworkElement element
+            || element.DataContext is not CaptureGalleryItem galleryItem
+            || _selectedProject is not { } project
+            || element.FindName("GalleryThumbnailImage") is not Image image
+            || element.FindName("GalleryThumbnailStatusTextBlock") is not TextBlock statusTextBlock)
+        {
+            return;
+        }
+
+        ReleaseGalleryPreview(element);
+        var request = new GalleryPreviewRequest();
+        image.Tag = request;
+        statusTextBlock.Tag = request;
+        statusTextBlock.Text = "Loading preview...";
+        statusTextBlock.Visibility = Visibility.Visible;
+        _ = LoadGalleryPreviewAsync(project, galleryItem.Capture, image, statusTextBlock, request);
+    }
+
+    private void GalleryRepeater_ElementClearing(
+        ItemsRepeater sender,
+        ItemsRepeaterElementClearingEventArgs args)
+    {
+        if (args.Element is FrameworkElement element)
+        {
+            ReleaseGalleryPreview(element);
+        }
+    }
+
+    private async Task LoadGalleryPreviewAsync(
+        Project project,
+        CaptureItem capture,
+        Image image,
+        TextBlock statusTextBlock,
+        GalleryPreviewRequest request)
+    {
+        var cancellationToken = request.CancellationToken;
+        SoftwareBitmapSource? thumbnailSource = null;
+        try
+        {
+            thumbnailSource = await TryLoadThumbnailSourceAsync(
+                project,
+                capture,
+                cancellationToken);
+
+            if (!IsGalleryPreviewRequestCurrent(
+                project.Id,
+                image,
+                statusTextBlock,
+                request))
+            {
+                return;
+            }
+
+            if (thumbnailSource is null)
+            {
+                statusTextBlock.Text = "Preview unavailable";
+                statusTextBlock.Visibility = Visibility.Visible;
+                return;
+            }
+
+            image.Source = thumbnailSource;
+            image.Visibility = Visibility.Visible;
+            statusTextBlock.Visibility = Visibility.Collapsed;
+            thumbnailSource = null;
+        }
+        catch (OperationCanceledException)
+        {
+            // The element left the viewport and will be recycled. Its request is no longer useful.
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                "A visible thumbnail could not be loaded for capture {CaptureId} ({ExceptionType}).",
+                capture.Id,
+                exception.GetType().FullName);
+
+            if (IsGalleryPreviewRequestCurrent(
+                project.Id,
+                image,
+                statusTextBlock,
+                request))
+            {
+                statusTextBlock.Text = "Preview unavailable";
+                statusTextBlock.Visibility = Visibility.Visible;
+            }
+        }
+        finally
+        {
+            thumbnailSource?.Dispose();
+        }
+    }
+
+    private bool IsGalleryPreviewRequestCurrent(
+        Guid projectId,
+        Image image,
+        TextBlock statusTextBlock,
+        GalleryPreviewRequest request)
+    {
+        return !request.CancellationToken.IsCancellationRequested
+            && ReferenceEquals(image.Tag, request)
+            && ReferenceEquals(statusTextBlock.Tag, request)
+            && _selectedProject?.Id == projectId;
+    }
+
+    private static void ReleaseGalleryPreview(FrameworkElement element)
+    {
+        var image = element.FindName("GalleryThumbnailImage") as Image;
+        var statusTextBlock = element.FindName("GalleryThumbnailStatusTextBlock") as TextBlock;
+        var request = image?.Tag as GalleryPreviewRequest
+            ?? statusTextBlock?.Tag as GalleryPreviewRequest;
+        request?.Cancel();
+
+        if (image is not null)
+        {
+            var source = image.Source as SoftwareBitmapSource;
+            image.Source = null;
+            image.Tag = null;
+            image.Visibility = Visibility.Collapsed;
+            source?.Dispose();
+        }
+
+        if (statusTextBlock is not null)
+        {
+            statusTextBlock.Tag = null;
+            statusTextBlock.Text = "Preview unavailable";
+            statusTextBlock.Visibility = Visibility.Visible;
+        }
+    }
+
     private async Task<SoftwareBitmapSource?> TryLoadThumbnailSourceAsync(
         Project project,
-        CaptureItem capture)
+        CaptureItem capture,
+        CancellationToken cancellationToken)
     {
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (_thumbnailCache.TryGetCopy(project.Id, capture.Id, out var cachedBitmap)
                 && cachedBitmap is not null)
             {
+                // Once a caller-owned bitmap copy exists, let the source factory take
+                // ownership even if the element is being cleared; the caller disposes
+                // the completed source after its request-identity check.
                 return await CreateSoftwareBitmapSourceAsync(cachedBitmap);
             }
 
@@ -903,8 +1034,11 @@ public sealed partial class ProjectDetailPage : Page
                 return null;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             var file = await StorageFile.GetFileFromPathAsync(thumbnailPath);
+            cancellationToken.ThrowIfCancellationRequested();
             using var stream = await file.OpenAsync(FileAccessMode.Read);
+            cancellationToken.ThrowIfCancellationRequested();
             if (stream.Size == 0
                 || stream.Size > CaptureThumbnailGenerator.MaximumThumbnailBytes)
             {
@@ -912,6 +1046,7 @@ public sealed partial class ProjectDetailPage : Page
             }
 
             var decoder = await BitmapDecoder.CreateAsync(stream);
+            cancellationToken.ThrowIfCancellationRequested();
             if (decoder.PixelWidth == 0
                 || decoder.PixelHeight == 0
                 || decoder.PixelWidth > CaptureThumbnailGenerator.MaximumDimension
@@ -923,10 +1058,12 @@ public sealed partial class ProjectDetailPage : Page
             using var decodedBitmap = await decoder.GetSoftwareBitmapAsync(
                 BitmapPixelFormat.Bgra8,
                 BitmapAlphaMode.Premultiplied);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // The cache owns its own copy. A caller-owned copy is then handed to the
             // SoftwareBitmapSource so disposal and cache eviction remain independent.
             _thumbnailCache.TryAdd(project.Id, capture.Id, decodedBitmap);
+            cancellationToken.ThrowIfCancellationRequested();
             if (_thumbnailCache.TryGetCopy(project.Id, capture.Id, out var bitmapCopy)
                 && bitmapCopy is not null)
             {
@@ -1036,11 +1173,8 @@ public sealed partial class ProjectDetailPage : Page
 
     private static void DisposeGalleryItems(SessionListItem item)
     {
-        foreach (var capture in item.Captures)
-        {
-            capture.Dispose();
-        }
-
+        // Clearing the source makes ItemsRepeater raise ElementClearing for realized
+        // cards, where each viewport-owned preview is cancelled and disposed.
         item.Captures.Clear();
     }
 
@@ -1182,38 +1316,35 @@ public sealed partial class ProjectDetailPage : Page
             : Visibility.Collapsed;
     }
 
-    private sealed class CaptureGalleryItem : IDisposable
+    private sealed class CaptureGalleryItem
     {
-        private bool _disposed;
-
-        public CaptureGalleryItem(CaptureItem capture, SoftwareBitmapSource? thumbnailSource)
+        public CaptureGalleryItem(CaptureItem capture)
         {
             Capture = capture ?? throw new ArgumentNullException(nameof(capture));
-            ThumbnailSource = thumbnailSource;
         }
 
         public CaptureItem Capture { get; }
-
-        public SoftwareBitmapSource? ThumbnailSource { get; }
 
         public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
 
         public string FileNameLabel => Path.GetFileName(
             Capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+    }
 
-        public string PreviewStatus => ThumbnailSource is null
-            ? "Preview is not available yet"
-            : string.Empty;
+    private sealed class GalleryPreviewRequest
+    {
+        private readonly CancellationTokenSource _cancellation = new();
+        private readonly CancellationToken _cancellationToken;
+        private bool _disposed;
 
-        public Visibility ThumbnailVisibility => ThumbnailSource is null
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        public GalleryPreviewRequest()
+        {
+            _cancellationToken = _cancellation.Token;
+        }
 
-        public Visibility PreviewStatusVisibility => ThumbnailSource is null
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        public CancellationToken CancellationToken => _cancellationToken;
 
-        public void Dispose()
+        public void Cancel()
         {
             if (_disposed)
             {
@@ -1221,7 +1352,8 @@ public sealed partial class ProjectDetailPage : Page
             }
 
             _disposed = true;
-            ThumbnailSource?.Dispose();
+            _cancellation.Cancel();
+            _cancellation.Dispose();
         }
     }
 }

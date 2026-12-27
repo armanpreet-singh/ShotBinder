@@ -723,3 +723,19 @@ Run the packaged app on the documented Windows 11 x64 test machine using a dispo
 8. Confirm gallery operations remain read-only with respect to capture metadata and never modify original screenshot bytes. Record any missing/corrupt preview as a preview issue, not as a failed original capture.
 
 P5-04 uses a non-virtualized grid. Do not use a 500-capture stress result to claim the P5-05 virtualization acceptance; that task owns visible-item virtualization and the large-gallery test.
+
+
+## Virtualized gallery manual Windows smoke test (P5-05)
+
+Run the packaged app on Windows 11 x64 with a disposable project containing at least 500 committed captures and valid persisted thumbnails:
+
+1. Open the session gallery. Confirm capture metadata appears in sequence order and the nested gallery viewport scrolls independently without expanding the entire outer project page.
+2. Use the WinUI Live Visual Tree/debugger to inspect the `ItemsRepeater`. Confirm only a bounded set of viewport/near-viewport item elements are realized at once; the number of realized elements must not grow to 500 merely because the metadata collection has 500 entries.
+3. Scroll from the first captures to the last captures and back. Confirm cards are recycled, visible previews match their sequence and filename, and no previously visible image remains attached to a different capture after recycling.
+4. Scroll rapidly while previews are decoding. Confirm clearing an element cancels its outstanding request, stale requests cannot assign their result to a recycled element, and no unhandled XAML/WinRT exception occurs.
+5. Collapse the gallery during thumbnail decode, reopen it, use Refresh, and navigate away. Confirm pending requests stop, displayed `SoftwareBitmapSource` objects are released, and reopening safely reloads the visible previews.
+6. Inspect the App-owned `ThumbnailBitmapCache.CachedBytes` and `Count` while scrolling. Confirm resident decoded bytes never exceed the 64 MiB capacity, and that the cache evicts least-recently-used entries as new visible thumbnails are loaded.
+7. Use a disposable copy with missing/corrupt thumbnail files. Confirm only those cards show **Preview unavailable** and other visible images continue loading.
+8. Record Windows build, app commit, fixture size, peak realized element count, maximum `CachedBytes`, and any scrolling/recycling issue in the implementation log and resume checkpoint.
+
+Do not use this manual test to claim a measured process-RAM bound. The 64 MiB figure is the resident decoded-bitmap cache budget; UI framework objects and temporary decode/display copies are separate allocations.
