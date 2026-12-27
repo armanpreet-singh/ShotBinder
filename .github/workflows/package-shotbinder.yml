@@ -176,33 +176,72 @@ jobs:
           $password = ConvertTo-SecureString $passwordText -Force -AsPlainText
           $thumbprint = $null
           try {
-            $certificate = New-SelfSignedCertificate `
-              -Type Custom `
-              -Subject $env:PACKAGE_PUBLISHER `
-              -FriendlyName 'ShotBinder CI ephemeral test certificate' `
-              -CertStoreLocation 'Cert:\CurrentUser\My' `
-              -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 `
-              -KeyUsage DigitalSignature -KeyExportPolicy Exportable `
-              -NotAfter (Get-Date).AddDays(14) `
-              -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+            Write-Host 'Creating the ephemeral package-signing certificate...'
+            $certificateParameters = @{
+              Type = 'Custom'
+              Subject = $env:PACKAGE_PUBLISHER
+              FriendlyName = 'ShotBinder CI ephemeral test certificate'
+              CertStoreLocation = 'Cert:\CurrentUser\My'
+              KeyAlgorithm = 'RSA'
+              KeyLength = 3072
+              HashAlgorithm = 'SHA256'
+              KeyUsage = 'DigitalSignature'
+              KeyExportPolicy = 'Exportable'
+              NotAfter = (Get-Date).AddDays(14)
+              TextExtension = @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+            }
+            $certificate = New-SelfSignedCertificate @certificateParameters
+            Write-Host 'Ephemeral certificate created.'
             $thumbprint = $certificate.Thumbprint
             "SIGNING_THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
             if ($certificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Certificate subject does not match manifest publisher.' }
+            Write-Host 'Exporting private PFX only to runner temp and public CER to artifact folder...'
             Export-PfxCertificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $pfxPath -Password $password | Out-Null
             Export-Certificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $certPath | Out-Null
-            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter SignTool.exe -File -Recurse |
-              Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+            Write-Host 'Certificate exports complete.'
+
+            Write-Host 'Locating x64 SignTool in the installed Windows SDK...'
+            $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+            $sdkBin = Join-Path $programFilesX86 'Windows Kits\10\bin'
+            $signtool = Get-ChildItem -Path (Join-Path $sdkBin '*\x64\signtool.exe') -File |
               Sort-Object FullName -Descending | Select-Object -First 1
             if (-not $signtool) { throw 'x64 SignTool.exe was not found.' }
-            & $signtool.FullName sign /fd SHA256 /f $pfxPath /p $passwordText $env:PACKAGE_PATH
-            if ($LASTEXITCODE -ne 0) { throw 'SignTool failed to sign ShotBinder.msix.' }
+            Write-Host "Using SignTool: $($signtool.FullName)"
+
+            function Invoke-SignToolBounded {
+              param(
+                [Parameter(Mandatory=$true)][string]$Label,
+                [Parameter(Mandatory=$true)][string[]]$Arguments,
+                [int]$TimeoutSeconds = 180
+              )
+              $stdoutPath = Join-Path $env:RUNNER_TEMP "signtool-$Label.stdout.log"
+              $stderrPath = Join-Path $env:RUNNER_TEMP "signtool-$Label.stderr.log"
+              $argumentLine = ($Arguments | ForEach-Object { '"' + $_.Replace('"', '\"') + '"' }) -join ' '
+              Write-Host "Starting SignTool $Label (timeout: $TimeoutSeconds seconds)..."
+              $process = Start-Process -FilePath $signtool.FullName -ArgumentList $argumentLine -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+              if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+                Write-Warning "SignTool $Label exceeded its timeout. Captured output follows."
+                if (Test-Path $stdoutPath) { Get-Content $stdoutPath | ForEach-Object { Write-Host $_ } }
+                if (Test-Path $stderrPath) { Get-Content $stderrPath | ForEach-Object { Write-Host $_ } }
+                & "$env:SystemRoot\System32\taskkill.exe" /PID $process.Id /T /F | Out-Null
+                throw "SignTool $Label timed out after $TimeoutSeconds seconds."
+              }
+              $process.WaitForExit()
+              if (Test-Path $stdoutPath) { Get-Content $stdoutPath | ForEach-Object { Write-Host $_ } }
+              if (Test-Path $stderrPath) { Get-Content $stderrPath | ForEach-Object { Write-Host $_ } }
+              if ($process.ExitCode -ne 0) { throw "SignTool $Label failed with exit code $($process.ExitCode)." }
+              Write-Host "SignTool $Label completed successfully."
+            }
+
+            Invoke-SignToolBounded -Label 'sign' -Arguments @('sign','/fd','SHA256','/f',$pfxPath,'/p',$passwordText,$env:PACKAGE_PATH)
             # SignTool's Authenticode (/pa) chain policy requires the self-signed
             # certificate to be trusted as a root on this isolated runner. The
             # installer's target-machine trust stays in LocalMachine\TrustedPeople.
+            Write-Host 'Importing the public test certificate into the isolated runner trust stores...'
             Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
             Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
-            & $signtool.FullName verify /pa /v $env:PACKAGE_PATH
-            if ($LASTEXITCODE -ne 0) { throw 'SignTool signature verification failed.' }
+            Write-Host 'Runner certificate trust import complete.'
+            Invoke-SignToolBounded -Label 'verify' -Arguments @('verify','/pa','/v',$env:PACKAGE_PATH)
             $signature = Get-AuthenticodeSignature -FilePath $env:PACKAGE_PATH
             if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw "Signature check failed: $($signature.Status)." }
             $publicCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
