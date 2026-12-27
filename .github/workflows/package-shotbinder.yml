@@ -196,6 +196,10 @@ jobs:
             if (-not $signtool) { throw 'x64 SignTool.exe was not found.' }
             & $signtool.FullName sign /fd SHA256 /f $pfxPath /p $passwordText $env:PACKAGE_PATH
             if ($LASTEXITCODE -ne 0) { throw 'SignTool failed to sign ShotBinder.msix.' }
+            # SignTool's Authenticode (/pa) chain policy requires the self-signed
+            # certificate to be trusted as a root on this isolated runner. The
+            # installer's target-machine trust stays in LocalMachine\TrustedPeople.
+            Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
             Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
             & $signtool.FullName verify /pa /v $env:PACKAGE_PATH
             if ($LASTEXITCODE -ne 0) { throw 'SignTool signature verification failed.' }
@@ -327,7 +331,7 @@ jobs:
         shell: pwsh
         run: |
           if ($env:SIGNING_THUMBPRINT) {
-            foreach ($store in @('Cert:\CurrentUser\My','Cert:\CurrentUser\TrustedPeople')) {
+            foreach ($store in @('Cert:\CurrentUser\My','Cert:\CurrentUser\TrustedPeople','Cert:\CurrentUser\Root')) {
               $item = Get-ChildItem $store -ErrorAction SilentlyContinue | Where-Object Thumbprint -eq $env:SIGNING_THUMBPRINT
               if ($item) { Remove-Item "$store\$env:SIGNING_THUMBPRINT" -Force }
             }
