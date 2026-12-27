@@ -1293,8 +1293,33 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests:** The existing Windows CI compiles the WinUI/XAML surface and runs the repository test suites. No new Infrastructure test was appropriate for the ItemsRepeater lifecycle itself; the required 500-capture scroll, recycle, cancellation, and memory checks are documented as manual Windows acceptance.
 
-**Verification:** Windows PR CI pending. No local Windows build, interactive UI test, or numeric performance measurement is claimed from this environment.
+**Verification:** Windows PR Actions run [#52056760152](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52056760152) completed successfully. Toolchain verification, packaged WinUI deployment probe, dependency restore, formatting, Release build, and automated tests all passed. No local Windows build, interactive UI test, or numeric performance measurement is claimed from this environment.
 
 **Manual acceptance:** Pending on Windows 11 x64. Use a disposable 500-capture project with valid thumbnails. Confirm that the repeater realizes only viewport/near-viewport elements, scrolls smoothly to the last capture, releases image sources as cards are recycled, survives rapid scrolling and gallery collapse/reopen without stale images or exceptions, and keeps the cache's `CachedBytes` within the 64 MiB resident budget.
 
-**Next:** P5-06 — Add single selection, after P5-05 CI and manual virtualization acceptance are verified. P5-04 manual gallery acceptance remains outstanding.
+**Merge:** PR [#58](https://github.com/armanpreet-singh/ShotBinder/pull/58) merged at `a1329865e0763a423b04695447b69e3babbc01df` after Windows Actions run [#52056760152](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52056760152) passed all workflow stages.
+
+**Next:** P5-06 — Add single selection. The 500-capture Windows virtualization acceptance for P5-05 and the interactive gallery acceptance for P5-04 remain outstanding.
+
+## 2026-12-27 — P5-06: add single selection to the screenshot gallery
+
+**Branch:** `feature/p5-06-single-selection`  
+**Task ID:** P5-06 — Add single selection  
+**Base:** P5-05 merge commit `a1329865e0763a423b04695447b69e3babbc01df`  
+**Implementation commits:** `49c87426a49a56d543d75e59680c9bb45d6908ee`, `e463ed1a0f737b97449f10fe7513a519e932dd2c`
+
+**Implemented:**
+- Each gallery card is now an accessible `ToggleButton` with a descriptive automation name and a visible accent outline while selected.
+- The gallery enforces one selected capture at a time. Selecting a different card clears the previous card's checked state and selection outline.
+- Selection is stored on the lightweight gallery item by capture identity, not on a realized element. `ElementPrepared` reapplies the model's checked/selected state, so virtualization and element recycling do not transfer selection to a different capture.
+- Refresh preserves the selected capture if it is still present in the refreshed metadata. If it no longer exists, the selection resets.
+- The gallery status label reports the selected sequence. Collapsing the gallery, switching sessions, navigating away, or undoing the selected capture clears selection.
+- Selection is presentation-only. It does not write to SQLite, touch original screenshots, or load full-resolution images.
+
+**Tests:** No new automated UI test project exists for the WinUI interaction surface. Windows PR CI is required for XAML compilation and regression coverage; the documented manual test verifies pointer/keyboard behavior, single-selection exclusivity, refresh, virtualization recycling, and lifecycle clearing.
+
+**Verification:** Windows PR CI pending. No local Windows build or interactive UI acceptance is claimed from this environment.
+
+**Manual acceptance:** Pending on Windows 11 x64. Follow the P5-06 test in `docs/TESTING.md`. Keep the task unchecked until the pointer/keyboard, single-selection, virtualization, refresh, clear/reset, and read-only checks are recorded.
+
+**Next:** P5-07 — Add multi-selection, after P5-06 Windows CI and manual acceptance are verified. P5-04 and P5-05 manual acceptance remains outstanding.
