@@ -1371,3 +1371,13 @@ This log records completed implementation chunks and verification evidence. It i
 - The installer now accepts PowerShell's `UnknownError` only when the embedded signer exists and matches the supplied public certificate thumbprint. `Add-AppxPackage` performs the authoritative Windows package verification after the exact certificate is trusted in `LocalMachine\TrustedPeople`.
 - The workflow's runtime-installer size output now measures the file bytes rather than the path string length.
 - No installable artifact, valid SignTool verification, or local installation/launch is claimed yet. A new PR and package run are required.
+
+
+### 2026-12-27 — Remove certificate dependency from CI test packaging
+
+- Repeated hosted-runner hangs were traced to certificate-store import commands after the actual MSIX had already been built and signed. The final diagnostic run timed out in Import-Certificate to Cert:\CurrentUser\Root; the MSIX signing operation itself reported success.
+- The repository's current tester baseline is Windows 11 build 26200. Microsoft documents unsigned MSIX packages for Windows 11 local testing using the reserved publisher OID OID.2.25.311729368913984317654407730594956997722=1 and Add-AppxPackage -AllowUnsigned.
+- Switching the package workflow to unsigned test mode removes certificate creation, signing, trust-store mutation, PFX cleanup, and CER distribution. CI changes the publisher only in its temporary runner checkout before building; the repository manifest retains the normal publisher CN=ShotBinder Development.
+- Installer validation checks the unsigned manifest identity, absence of AppxSignature.p7x, Windows 11 x64, admin elevation, .NET 10, and the exact framework dependencies declared by the generated AppX manifest. Installation uses Add-AppxPackage -AllowUnsigned.
+- This is strictly a test installation path. Production distribution must remove the reserved OID and use a trusted package-signing identity.
+- No claim of successful local installation or launch is made until the tester runs the artifact on Windows 11. P5-04/05/06 manual acceptance remains pending; P5-07 remains unstarted.
