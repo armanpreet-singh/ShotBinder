@@ -232,57 +232,69 @@
                                                     Text="{Binding GalleryStatusLabel}"
                                                     TextWrapping="Wrap"
                                                     Visibility="{Binding GalleryStatusVisibility}" />
-                                                <ItemsControl ItemsSource="{Binding Captures}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <WrapGrid
-                                                                MaximumRowsOrColumns="4"
-                                                                Orientation="Horizontal" />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <StackPanel
-                                                                Width="196"
-                                                                Margin="0,0,12,12"
-                                                                Spacing="6">
-                                                                <Border
-                                                                    Width="184"
-                                                                    Height="120"
-                                                                    Padding="4"
-                                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                                    BorderThickness="1"
-                                                                    CornerRadius="6">
-                                                                    <Grid>
-                                                                        <Image
-                                                                            Source="{Binding ThumbnailSource}"
-                                                                            Stretch="Uniform"
-                                                                            Visibility="{Binding ThumbnailVisibility}" />
-                                                                        <TextBlock
-                                                                            HorizontalAlignment="Center"
-                                                                            VerticalAlignment="Center"
-                                                                            FontSize="12"
-                                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                            Text="{Binding PreviewStatus}"
-                                                                            TextAlignment="Center"
-                                                                            TextWrapping="Wrap"
-                                                                            Visibility="{Binding PreviewStatusVisibility}" />
-                                                                    </Grid>
-                                                                </Border>
-                                                                <TextBlock
-                                                                    FontWeight="SemiBold"
-                                                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                                                    Text="{Binding SequenceLabel}" />
-                                                                <TextBlock
-                                                                    FontSize="12"
-                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                    Text="{Binding FileNameLabel}"
-                                                                    TextTrimming="CharacterEllipsis" />
-                                                            </StackPanel>
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
+                                                <ScrollViewer
+                                                    Height="420"
+                                                    HorizontalScrollMode="Disabled"
+                                                    HorizontalScrollBarVisibility="Disabled"
+                                                    VerticalScrollMode="Enabled"
+                                                    VerticalScrollBarVisibility="Auto"
+                                                    ZoomMode="Disabled">
+                                                    <ItemsRepeater
+                                                        ItemsSource="{Binding Captures}"
+                                                        ElementPrepared="GalleryRepeater_ElementPrepared"
+                                                        ElementClearing="GalleryRepeater_ElementClearing">
+                                                        <ItemsRepeater.Layout>
+                                                            <UniformGridLayout
+                                                                Orientation="Horizontal"
+                                                                MinItemWidth="196"
+                                                                MinItemHeight="180"
+                                                                MinColumnSpacing="12"
+                                                                MinRowSpacing="12"
+                                                                ItemsStretch="Fill" />
+                                                        </ItemsRepeater.Layout>
+                                                        <ItemsRepeater.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel
+                                                                    HorizontalAlignment="Stretch"
+                                                                    Margin="0,0,12,12"
+                                                                    Spacing="6">
+                                                                    <Border
+                                                                        Height="120"
+                                                                        Padding="4"
+                                                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                                        BorderThickness="1"
+                                                                        CornerRadius="6">
+                                                                        <Grid>
+                                                                            <Image
+                                                                                x:Name="GalleryThumbnailImage"
+                                                                                Stretch="Uniform"
+                                                                                Visibility="Collapsed" />
+                                                                            <TextBlock
+                                                                                x:Name="GalleryThumbnailStatusTextBlock"
+                                                                                HorizontalAlignment="Center"
+                                                                                VerticalAlignment="Center"
+                                                                                FontSize="12"
+                                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                                Text="Loading preview..."
+                                                                                TextAlignment="Center"
+                                                                                TextWrapping="Wrap" />
+                                                                        </Grid>
+                                                                    </Border>
+                                                                    <TextBlock
+                                                                        FontWeight="SemiBold"
+                                                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                        Text="{Binding SequenceLabel}" />
+                                                                    <TextBlock
+                                                                        FontSize="12"
+                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                        Text="{Binding FileNameLabel}"
+                                                                        TextTrimming="CharacterEllipsis" />
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsRepeater.ItemTemplate>
+                                                    </ItemsRepeater>
+                                                </ScrollViewer>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
