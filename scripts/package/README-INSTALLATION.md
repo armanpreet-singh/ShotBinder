@@ -1,13 +1,15 @@
-# ShotBinder CI test package
+# ShotBinder Windows 11 unsigned test package
 
-This x64 MSIX is generated from the real `feature/v1-development` application source and signed by a temporary self-signed certificate created in the GitHub Actions runner. It is for local testing, not production distribution.
+This x64 MSIX is generated from the real feature/v1-development application source. It is deliberately **unsigned** and uses Microsoft's reserved unsigned-package publisher OID for Windows 11 local testing. No signing certificate, PFX, private key, or certificate trust import is required.
+
+This is a local test artifact only. Do not use the unsigned identity for production distribution. When ShotBinder is ready for broad distribution, restore the normal publisher identity and sign the package through an approved code-signing process.
 
 ## Requirements
 
-- Windows 11 x64.
-- No local Visual Studio, Windows SDK, or .NET SDK is needed to install or launch the packaged application.
-- Administrator permission is required for explicit test certificate trust and runtime prerequisite installation.
-- Internet access is required only when the optional .NET 10 installer or a declared Windows App SDK runtime prerequisite needs to be acquired.
+- Windows 11 x64, build 22000 or later. The user's recorded test PC baseline (Windows 11 build 26200) is within this range.
+- Administrator PowerShell is required because an unsigned package containing executable content must be installed for all users.
+- No local Visual Studio, Windows SDK, or .NET SDK is needed.
+- Internet access is needed only when the .NET 10 runtime or a declared Microsoft Windows App SDK runtime dependency is missing.
 
 ## Build metadata
 
@@ -15,60 +17,56 @@ This x64 MSIX is generated from the real `feature/v1-development` application so
 - Source commit: @@COMMIT@@
 - .NET SDK used by CI: 10.0.405
 - Windows App SDK NuGet: @@WINDOWS_APP_SDK_VERSION@@
-- Package identity: `ShotBinder.App`
-- Publisher: `CN=ShotBinder Development`
+- Package identity name: ShotBinder.App
+- Unsigned test publisher: CN=ShotBinder Development, OID.2.25.311729368913984317654407730594956997722=1
+
+The special OID makes the unsigned test package identity distinct from the future signed package identity.
 
 ## Included files
 
-- `ShotBinder.msix`: signed x64 ShotBinder application package.
-- `ShotBinder-Test.cer`: public-only test certificate. The private key/PFX is never distributed.
-- `Install-ShotBinder.ps1`: verifies package signature, publisher and certificate thumbprint, installs required runtimes when present in the bundle, installs the MSIX and verifies package registration.
-- `Uninstall-ShotBinder.ps1`: removes only this ShotBinder test package. Certificate cleanup is separately opt-in and thumbprint-specific.
-- `RUNTIME-DEPENDENCIES.json`: exact framework dependency declarations read from the generated MSIX manifest, plus the dependency installer payloads selected by CI.
-- `WindowsAppRuntimeInstall-x64.exe` and/or `Microsoft.VCLibs.x64.14.00.Desktop.appx`: included only when the generated MSIX manifest declares those dependencies.
+- ShotBinder.msix: unsigned x64 ShotBinder test package.
+- Install-ShotBinder.ps1: checks Windows 11 x64, verifies the unsigned package manifest identity, installs missing runtime prerequisites, installs using Add-AppxPackage -AllowUnsigned, and confirms package registration.
+- Uninstall-ShotBinder.ps1: removes only the exact ShotBinder unsigned test package.
+- RUNTIME-DEPENDENCIES.json: exact framework dependency declarations read from the generated MSIX manifest, plus the dependency installer payloads selected by CI.
+- WindowsAppRuntimeInstall-x64.exe and/or Microsoft.VCLibs.x64.14.00.Desktop.appx: included only when the generated MSIX manifest declares those dependencies.
+
+No certificate or private signing key is included or needed.
 
 ## Install
 
-Extract the Actions artifact ZIP and open PowerShell in that folder. Inspect the scripts and supplied certificate, then run:
+Extract the Actions artifact ZIP. Open PowerShell **as Administrator** in that folder, inspect the scripts, then run:
 
-```powershell
+\`\`\`powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\Install-ShotBinder.ps1
-```
+.\\Install-ShotBinder.ps1
+\`\`\`
 
-The script requires elevated PowerShell because installing a test publisher certificate to `LocalMachine\TrustedPeople` and provisioning runtime dependencies are machine-level operations. It trusts only the public certificate included with this artifact. It does not enable Developer Mode or change Windows sideloading policy.
+The installer uses Windows 11's Add-AppxPackage -AllowUnsigned test-install path. It does not enable Developer Mode, change Windows sideloading policy, or import any publisher certificate.
 
-If the PC has no compatible .NET 10 runtime, the installer downloads Microsoft's x64 .NET Runtime 10.0.16 installer, validates its Microsoft Authenticode signature, installs it quietly and verifies it is present. .NET SDK or Visual Studio is not installed.
+The generated MSIX manifest is checked for the reserved unsigned-package OID. Do not remove that OID while the package remains unsigned.
 
-Windows App SDK runtime dependencies are determined by the actual generated MSIX `AppxManifest.xml`. CI includes Microsoft's official x64 Windows App Runtime 2.7.2 installer and/or the official Microsoft VCLibs x64 package only when declared by that manifest. The installer validates their signatures and confirms the exact framework package identity, publisher and minimum version after installation.
+If the PC has no compatible .NET 10 runtime, the installer downloads Microsoft's x64 .NET Runtime 10.0.16 installer, validates its Microsoft Authenticode signature, installs it quietly, and verifies it is present. The .NET SDK and Visual Studio are not installed.
 
-Official runtime references:
-- https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads/
-- https://learn.microsoft.com/windows/apps/package-and-deploy/deploy-overview
-- https://learn.microsoft.com/dotnet/core/install/windows
+Windows App SDK dependencies are determined from the actual generated MSIX manifest. CI includes Microsoft's official x64 Windows App Runtime installer and/or Microsoft VCLibs package only when the manifest declares them. The installer validates Microsoft's signature and checks the exact framework name, publisher, and minimum version after setup.
 
 ## Uninstall
 
-Remove only ShotBinder:
+Run from elevated PowerShell:
 
-```powershell
-.\Uninstall-ShotBinder.ps1
-```
+\`\`\`powershell
+.\\Uninstall-ShotBinder.ps1
+\`\`\`
 
-To additionally remove only the exact test certificate supplied with this artifact:
-
-```powershell
-.\Uninstall-ShotBinder.ps1 -RemoveTestCertificate
-```
-
-Uninstall does not delete ShotBinder project folders, screenshots, exports, or app data.
+The uninstaller removes only the ShotBinder package with the unsigned test publisher identity. It does not delete ShotBinder project folders, screenshots, exports, or unrelated packages.
 
 ## Generated dependency report
 
-```json
+\`\`\`json
 @@RUNTIME_DEPENDENCIES@@
-```
+\`\`\`
 
-## Test signing notice
+## Important
 
-The package is signed using an ephemeral self-signed certificate matching the package publisher. Windows will not treat this as a production or Microsoft-trusted publisher. Only trust this certificate for this exact test build.
+Microsoft documents unsigned MSIX installation as a Windows 11 local-testing feature. Executable-content packages generally require an elevated PowerShell session and -AllowUnsigned. This is not a production or broad-distribution signing method.
+
+Reference: https://learn.microsoft.com/windows/msix/package/unsigned-package
