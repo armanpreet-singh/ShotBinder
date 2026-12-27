@@ -327,7 +327,7 @@ Each gallery item displays its persisted sequence number and the filename from `
 
 The App-owned `ThumbnailBitmapCache` supplies cached copies or receives a newly decoded preview. Its resident decoded-pixel accounting remains capped at 64 MiB. A gallery item owns its `SoftwareBitmapSource`; those displayed sources are disposed when the gallery collapses, another session is opened, or the page navigates away. Cache-hit copies and decoded temporary bitmaps are disposed after setting the XAML image source.
 
-P5-04 intentionally uses a non-virtualized `ItemsControl` grid for the first gallery slice. It renders one selected session at a time and keeps loading lazy at the session boundary. P5-05 will replace or extend this surface with visible-item virtualization and bounded prefetch so large sessions do not materialize every thumbnail control at once.
+P5-04 introduced the first on-demand gallery grid. P5-05 replaced its non-virtualized `ItemsControl` surface with `ItemsRepeater` and a bounded `ScrollViewer`, so large sessions do not materialize every thumbnail control or decode every preview at once.
 
 
 ## Virtualized screenshot gallery (P5-05)
@@ -339,3 +339,11 @@ The gallery query still reads all capture metadata for the selected session in p
 Each realized card receives a unique preview request token. When the repeater clears/recycles that element, the handler cancels the request, detaches the Image.Source, and disposes its `SoftwareBitmapSource`. If a decode completes after an element has been recycled, the request-token and project-identity checks prevent the stale result from being assigned; the unused source is disposed. Clearing the gallery's ObservableCollection on collapse, refresh, Undo, or page navigation also clears realized elements through the repeater lifecycle.
 
 Virtualization bounds realized UI and display bitmap sources, while the shared LRU cache bounds resident decoded pixel memory. The complete capture metadata list and project database query remain materialized for the selected session; this task does not add incremental database paging. A 500-capture Windows UI test and measured peak-realized-item/cache evidence remain required before P5-05 is checked.
+
+## Single-selection gallery state (P5-06)
+
+P5-06 adds one transient selection to the virtualized session gallery. Each card is an accessible WinUI `ToggleButton`; its checked state is synchronized with a lightweight `CaptureGalleryItem.IsSelected` flag, and a theme-aware accent outline provides the visible selection cue. The page permits only one selected capture in the one expanded session gallery. The gallery header reports the selected sequence.
+
+Selection belongs to capture identity rather than the realized visual element. When an `ItemsRepeater` prepares a card, it reapplies that item's selected state to the newly realized ToggleButton and outline. Clearing/recycling an element removes its control reference, so selection cannot be carried by a recycled card into a different capture. Refresh preserves the selected capture ID only when the capture is still present. Collapse, session switching, page navigation, and Undo of the selected capture clear selection.
+
+This is presentation state only. Selecting or clearing a capture does not update SQLite, change capture sequence/order, read the original screenshot, or modify thumbnail files. Future gallery actions can consume the one selected CaptureGalleryItem without inventing a separate persisted selection model.

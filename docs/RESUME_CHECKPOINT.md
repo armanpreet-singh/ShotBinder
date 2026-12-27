@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p5-05-gallery-virtualization`
+**Current task branch:** `feature/p5-06-single-selection`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 5 — Build the gallery and image management (in progress).
-- **Current task:** P5-05 — Virtualize the screenshot gallery. Implementation is on `feature/p5-05-gallery-virtualization`; Windows CI and manual 500-capture acceptance are pending. P5-04's PR #57 Windows CI passed, but manual gallery acceptance remains outstanding. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-12 notifications, P4-13 Pause/Undo, P4-14 manual image import, and P4-15 real screenshot proof remains outstanding.
-- **Last merged feature implementation:** P5-04 — screenshot gallery grid, merged in PR [#57](https://github.com/armanpreet-singh/ShotBinder/pull/57) at `3706fe1e891021514d7e72b95d7d323a458ff7d4`. Windows Actions run [#52055723914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52055723914) passed toolchain verification, the packaged WinUI probe, restore, formatting, Release build, and automated tests. Manual Windows gallery acceptance remains outstanding. P4-15 real 20-screenshot Snipping Tool acceptance remains outstanding.
-- **Current implementation task:** P5-05 — Virtualize the gallery on `feature/p5-05-gallery-virtualization`. The non-virtualized ItemsControl has been replaced with a bounded-scrollviewer ItemsRepeater/UniformGridLayout. Thumbnail decode now starts only for realized elements, and ElementClearing cancels requests and disposes display sources. P5-05 Windows PR CI and manual 500-capture acceptance are pending. P5-04 merged PR #57 with green Windows CI; its manual gallery acceptance is still outstanding. P4-15 real Snipping Tool and lifecycle/notification acceptance remains outstanding.
+- **Current task:** P5-06 — Add single selection to the screenshot gallery. Implementation is on `feature/p5-06-single-selection`; Windows CI and manual interaction acceptance are pending. P5-05 PR #58 Windows CI passed, but its 500-capture virtualization acceptance remains outstanding. P5-04 manual gallery acceptance and the P4-10 through P4-15 interactive acceptance items remain outstanding.
+- **Last merged feature implementation:** P5-05 — virtualized screenshot gallery, merged in PR [#58](https://github.com/armanpreet-singh/ShotBinder/pull/58) at `a1329865e0763a423b04695447b69e3babbc01df`. Windows Actions run [#52056760152](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52056760152) passed toolchain verification, the packaged WinUI probe, restore, formatting, Release build, and automated tests. Manual P5-05 500-capture virtualization acceptance remains outstanding. P5-04 manual gallery acceptance and P4-15 real 20-screenshot Snipping Tool acceptance remain outstanding.
+- **Current implementation task:** P5-06 — Add single selection on `feature/p5-06-single-selection`. Gallery capture cards are accessible ToggleButtons; the page enforces one selected capture, preserves selection through element recycling and refresh when the capture remains, and resets it on collapse/navigation or Undo of the selected capture. Selection is transient UI state and does not modify the project database. P5-06 Windows CI and manual acceptance are pending. P5-05 PR #58 CI passed, while its 500-capture acceptance remains outstanding. P5-04 manual gallery acceptance and P4-10 through P4-15 interactive acceptance remain outstanding.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -313,3 +313,10 @@
 - P5-05 is isolated on `feature/p5-05-gallery-virtualization`, created from integration head `3706fe1e891021514d7e72b95d7d323a458ff7d4`. Implementation commit: `7c4a7ca5ef440fb42e656aca20400b8a6cf6c5ad`.
 - P5-05 removes eager decoding of every thumbnail. A bounded ScrollViewer hosts ItemsRepeater/UniformGridLayout; viewport element lifecycle events own asynchronous preview load, cancellation, and displayed bitmap disposal.
 - P5-05 CI and manual 500-capture virtualization acceptance are pending. Do not mark P5-05 complete until those gates pass.
+
+## 2026-12-27 resume update — P5-06
+
+- P5-05 merged in PR [#58](https://github.com/armanpreet-singh/ShotBinder/pull/58) at `a1329865e0763a423b04695447b69e3babbc01df`. Windows Actions run [#52056760152](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52056760152) completed successfully across toolchain verification, packaged WinUI probe, restore, formatting, Release build, and automated tests. The manual 500-capture virtualization acceptance remains required.
+- P5-06 is in progress on `feature/p5-06-single-selection`, based on the P5-05 merge commit. Implementation commits: `49c87426a49a56d543d75e59680c9bb45d6908ee` and `e463ed1a0f737b97449f10fe7513a519e932dd2c`.
+- Gallery cards now support one accessible selected capture at a time. Selection is tied to capture identity and reapplied when virtualized cards are prepared; refresh preserves it only while the capture still exists. Collapse, session switch, navigation, and Undo of the selected capture clear it. No selection operation writes project data.
+- P5-06 Windows CI and manual Windows interaction acceptance are pending. Do not check P5-06 until both verification gates pass. P5-04 manual gallery acceptance remains outstanding.

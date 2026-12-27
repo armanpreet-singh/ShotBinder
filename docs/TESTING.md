@@ -739,3 +739,19 @@ Run the packaged app on Windows 11 x64 with a disposable project containing at l
 8. Record Windows build, app commit, fixture size, peak realized element count, maximum `CachedBytes`, and any scrolling/recycling issue in the implementation log and resume checkpoint.
 
 Do not use this manual test to claim a measured process-RAM bound. The 64 MiB figure is the resident decoded-bitmap cache budget; UI framework objects and temporary decode/display copies are separate allocations.
+
+## Single-selection gallery manual Windows smoke test (P5-06)
+
+Run the packaged app on Windows 11 x64 with a disposable project containing one session and at least 20 committed captures with valid persisted thumbnails.
+
+1. Open **View screenshots**. Confirm the gallery initially reports **No screenshot selected** and no card has the selected outline.
+2. Use the mouse to select one card. Confirm the card shows the accent selection outline, its toggle state is checked, and the gallery status reports the selected capture sequence.
+3. Select a different card. Confirm only the new card remains checked/outlined and the previous card returns to its unselected appearance. Click the selected card again and confirm it remains the single selection rather than clearing to an ambiguous multi-selection state.
+4. Use Tab to focus gallery cards and Space/Enter to select them. Confirm keyboard interaction produces the same single-selection behavior and the automation peer reports the toggle state and descriptive capture name.
+5. Scroll the selected card out of the realized viewport and back. Confirm the same capture remains selected. Scroll through enough items to cause card recycling and confirm no other capture inherits the selected outline or checked state.
+6. Select a capture and press **Refresh**. Confirm selection is preserved when that capture still exists in the refreshed metadata. Remove the selected capture from a disposable copy before refresh and confirm the selection resets when the capture is no longer present.
+7. In a Capturing or Paused session, select the newest capture and use **Undo latest capture**. Confirm the removed card disappears, the selection label resets, and no stale selected outline remains. Repeat with a different selected capture to confirm removing an unselected latest capture does not transfer selection to another item.
+8. Collapse the gallery and reopen it. Confirm selection starts empty. Open a different session and return, then navigate away and reopen the project; confirm selection remains transient and is not restored across these gallery lifetimes.
+9. Verify selection and refresh do not change capture metadata, sequence order, original screenshot bytes, or thumbnail files. Confirm no full-resolution original is opened when selecting a card.
+
+Record the Windows build, app commit, fixture size, pointer/keyboard results, selected-capture sequence, refresh/recycle/Undo behavior, and database/original-file integrity in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Keep P5-06 unchecked until this acceptance is recorded.
