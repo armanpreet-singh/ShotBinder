@@ -125,6 +125,105 @@ public sealed class ProjectOpeningServiceTests
     }
 
     [Fact]
+    public async Task ListsCapturesForOneSessionInPersistedSequenceOrder()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = CreateSession(workspace.Project.Id, "Gallery session", sortOrder: 0);
+            var otherSession = CreateSession(workspace.Project.Id, "Other session", sortOrder: 1);
+            var second = CreateCapture(session.Id, sequence: 2);
+            var first = CreateCapture(session.Id, sequence: 1);
+            var unrelated = CreateCapture(otherSession.Id, sequence: 1);
+
+            await using (var connection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken))
+            {
+                var sessions = new SessionRepository(connection);
+                await sessions.CreateAsync(session, cancellationToken);
+                await sessions.CreateAsync(otherSession, cancellationToken);
+
+                var captures = new CaptureRepository(connection);
+                await captures.CreateAsync(second, cancellationToken);
+                await captures.CreateAsync(unrelated, cancellationToken);
+                await captures.CreateAsync(first, cancellationToken);
+            }
+
+            var loaded = await new ProjectOpeningService().GetCapturesBySessionAsync(
+                workspace.Project,
+                session.Id,
+                cancellationToken);
+
+            Assert.Collection(
+                loaded,
+                capture => Assert.Equal(first.Id, capture.Id),
+                capture => Assert.Equal(second.Id, capture.Id));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task RejectsCaptureListingForASessionOutsideTheSelectedProject()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+        var foreignWorkspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var foreignSession = CreateSession(
+                foreignWorkspace.Project.Id,
+                "Foreign session",
+                sortOrder: 0);
+            await using (var connection = await OpenWritableConnectionAsync(
+                foreignWorkspace.DatabasePath,
+                cancellationToken))
+            {
+                await new SessionRepository(connection).CreateAsync(
+                    foreignSession,
+                    cancellationToken);
+            }
+
+            await Assert.ThrowsAsync<InvalidDataException>(
+                () => new ProjectOpeningService().GetCapturesBySessionAsync(
+                    workspace.Project,
+                    foreignSession.Id,
+                    cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(foreignWorkspace.WorkspacePath);
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task RejectsCaptureListingWithAnEmptySessionIdentifier()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            await Assert.ThrowsAsync<ArgumentException>(
+                () => new ProjectOpeningService().GetCapturesBySessionAsync(
+                    workspace.Project,
+                    Guid.Empty,
+                    cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task RejectsProjectSelectionWhenDescriptorIdentityHasChanged()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

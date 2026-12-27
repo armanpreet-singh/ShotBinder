@@ -9,6 +9,9 @@ using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
 using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Infrastructure.Projects;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics.Imaging;
+using Windows.Storage;
 
 namespace ShotBinder.App;
 
@@ -26,6 +29,8 @@ public sealed partial class ProjectDetailPage : Page
     private readonly CaptureUndoService _captureUndoService;
     private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
+    private readonly ThumbnailBitmapCache _thumbnailCache;
+    private int _galleryLoadVersion;
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
@@ -45,6 +50,7 @@ public sealed partial class ProjectDetailPage : Page
         _captureUndoService = app.CaptureUndo;
         _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
+        _thumbnailCache = app.ThumbnailCache;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
     }
@@ -80,6 +86,7 @@ public sealed partial class ProjectDetailPage : Page
         var app = (App)Application.Current;
         app.CaptureCommittedForUi -= OnCaptureCommittedForUi;
         app.ClipboardCaptureStatusChanged -= OnClipboardCaptureStatusChanged;
+        ClearSessionGalleries();
 
         base.OnNavigatedFrom(e);
     }
@@ -264,6 +271,18 @@ public sealed partial class ProjectDetailPage : Page
             var undoneCapture = await _captureUndoService.UndoLatestAsync(
                 _selectedProject,
                 item.Session);
+
+            if (undoneCapture is not null)
+            {
+                _thumbnailCache.Remove(_selectedProject.Id, undoneCapture.Id);
+                var galleryItem = item.Captures.FirstOrDefault(
+                    capture => capture.Capture.Id == undoneCapture.Id);
+                if (galleryItem is not null)
+                {
+                    galleryItem.Dispose();
+                    item.Captures.Remove(galleryItem);
+                }
+            }
 
             StatusTextBlock.Text = undoneCapture is null
                 ? "This session has no captures to undo."
@@ -467,6 +486,7 @@ public sealed partial class ProjectDetailPage : Page
             {
                 if (_sessions[index].Session.Id == updatedSession.Id)
                 {
+                    DisposeGalleryItems(item);
                     _sessions[index] = CreateSessionListItem(
                         updatedSession,
                         actionsEnabled: false,
@@ -652,6 +672,7 @@ public sealed partial class ProjectDetailPage : Page
             _selectedProject = openedProject.Project;
             _projectLoaded = true;
             SetProjectActionsEnabled(false);
+            ClearSessionGalleries();
             _sessions.Clear();
 
             foreach (var session in openedProject.Sessions)
@@ -741,6 +762,288 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private async void SessionViewGalleryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: SessionListItem item }
+            || !_projectLoaded
+            || _selectedProject is null
+            || _sessionTransitionRunning)
+        {
+            return;
+        }
+
+        if (item.IsGalleryExpanded)
+        {
+            _galleryLoadVersion++;
+            var index = FindSessionIndex(item.Session.Id);
+            if (index >= 0)
+            {
+                DisposeGalleryItems(_sessions[index]);
+                _sessions[index] = _sessions[index] with
+                {
+                    IsGalleryExpanded = false,
+                    GalleryStatusLabel = string.Empty,
+                };
+            }
+
+            return;
+        }
+
+        await LoadSessionGalleryAsync(item);
+    }
+
+    private async void SessionRefreshGalleryButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: SessionListItem item }
+            && item.IsGalleryExpanded
+            && _projectLoaded
+            && !_sessionTransitionRunning)
+        {
+            await LoadSessionGalleryAsync(item);
+        }
+    }
+
+    private async Task LoadSessionGalleryAsync(SessionListItem selectedItem)
+    {
+        if (!_projectLoaded
+            || _selectedProject is not { } project
+            || _sessionTransitionRunning)
+        {
+            return;
+        }
+
+        var sessionId = selectedItem.Session.Id;
+        var loadVersion = checked(++_galleryLoadVersion);
+        var targetIndex = FindSessionIndex(sessionId);
+        if (targetIndex < 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            DisposeGalleryItems(_sessions[index]);
+            _sessions[index] = _sessions[index] with
+            {
+                IsGalleryExpanded = _sessions[index].Session.Id == sessionId,
+                GalleryStatusLabel = _sessions[index].Session.Id == sessionId
+                    ? "Loading screenshots..."
+                    : string.Empty,
+            };
+        }
+
+        try
+        {
+            // ProjectOpeningService revalidates the descriptor and database and returns
+            // metadata in the repository's persisted sequence order. No original image is opened.
+            var captures = await _projectOpeningService.GetCapturesBySessionAsync(
+                project,
+                sessionId);
+
+            if (!IsGalleryLoadCurrent(loadVersion, project.Id, sessionId))
+            {
+                return;
+            }
+
+            _sessions[targetIndex] = _sessions[targetIndex] with
+            {
+                CaptureCount = captures.Count,
+                GalleryStatusLabel = captures.Count == 0
+                    ? "No screenshots have been saved to this session yet."
+                    : string.Empty,
+            };
+
+            foreach (var capture in captures)
+            {
+                var thumbnailSource = await TryLoadThumbnailSourceAsync(project, capture);
+                if (!IsGalleryLoadCurrent(loadVersion, project.Id, sessionId))
+                {
+                    thumbnailSource?.Dispose();
+                    return;
+                }
+
+                _sessions[targetIndex].Captures.Add(
+                    new CaptureGalleryItem(capture, thumbnailSource));
+            }
+        }
+        catch (Exception exception)
+        {
+            if (!IsGalleryLoadCurrent(loadVersion, project.Id, sessionId))
+            {
+                return;
+            }
+
+            _logger.LogError(
+                "The screenshot gallery could not be loaded for session {SessionId} ({ExceptionType}).",
+                sessionId,
+                exception.GetType().FullName);
+            _sessions[targetIndex] = _sessions[targetIndex] with
+            {
+                GalleryStatusLabel =
+                    "ShotBinder could not load this session's screenshots. Reopen the project and try again.",
+            };
+        }
+    }
+
+    private async Task<SoftwareBitmapSource?> TryLoadThumbnailSourceAsync(
+        Project project,
+        CaptureItem capture)
+    {
+        try
+        {
+            if (_thumbnailCache.TryGetCopy(project.Id, capture.Id, out var cachedBitmap)
+                && cachedBitmap is not null)
+            {
+                return await CreateSoftwareBitmapSourceAsync(cachedBitmap);
+            }
+
+            var thumbnailPath = ResolveProjectFilePath(project.RootPath, capture.ThumbnailPath);
+            if (!File.Exists(thumbnailPath))
+            {
+                return null;
+            }
+
+            var file = await StorageFile.GetFileFromPathAsync(thumbnailPath);
+            using var stream = await file.OpenAsync(FileAccessMode.Read);
+            if (stream.Size == 0
+                || stream.Size > CaptureThumbnailGenerator.MaximumThumbnailBytes)
+            {
+                throw new InvalidDataException("The stored thumbnail file is outside the supported size range.");
+            }
+
+            var decoder = await BitmapDecoder.CreateAsync(stream);
+            if (decoder.PixelWidth == 0
+                || decoder.PixelHeight == 0
+                || decoder.PixelWidth > CaptureThumbnailGenerator.MaximumDimension
+                || decoder.PixelHeight > CaptureThumbnailGenerator.MaximumDimension)
+            {
+                throw new InvalidDataException("The stored thumbnail dimensions exceed the supported preview bounds.");
+            }
+
+            using var decodedBitmap = await decoder.GetSoftwareBitmapAsync(
+                BitmapPixelFormat.Bgra8,
+                BitmapAlphaMode.Premultiplied);
+
+            // The cache owns its own copy. A caller-owned copy is then handed to the
+            // SoftwareBitmapSource so disposal and cache eviction remain independent.
+            _thumbnailCache.TryAdd(project.Id, capture.Id, decodedBitmap);
+            if (_thumbnailCache.TryGetCopy(project.Id, capture.Id, out var bitmapCopy)
+                && bitmapCopy is not null)
+            {
+                return await CreateSoftwareBitmapSourceAsync(bitmapCopy);
+            }
+
+            return await CreateSoftwareBitmapSourceAsync(SoftwareBitmap.Copy(decodedBitmap));
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            // A missing/corrupt preview must not hide other captures in the same session.
+            // The original remains available and can be used for a later regeneration attempt.
+            _logger.LogWarning(
+                "A thumbnail preview could not be loaded for capture {CaptureId} ({ExceptionType}).",
+                capture.Id,
+                exception.GetType().FullName);
+            return null;
+        }
+    }
+
+    private static async Task<SoftwareBitmapSource> CreateSoftwareBitmapSourceAsync(
+        SoftwareBitmap bitmap)
+    {
+        var source = new SoftwareBitmapSource();
+        try
+        {
+            await source.SetBitmapAsync(bitmap);
+            return source;
+        }
+        catch
+        {
+            source.Dispose();
+            throw;
+        }
+        finally
+        {
+            bitmap.Dispose();
+        }
+    }
+
+    private static string ResolveProjectFilePath(string projectRootPath, string relativePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        if (Path.IsPathRooted(relativePath))
+        {
+            throw new InvalidDataException("A project asset path must be relative to its project root.");
+        }
+
+        var fullRootPath = Path.GetFullPath(projectRootPath);
+        var fullPath = Path.GetFullPath(Path.Combine(
+            fullRootPath,
+            relativePath.Replace('/', Path.DirectorySeparatorChar)));
+        var relativeToRoot = Path.GetRelativePath(fullRootPath, fullPath);
+        if (Path.IsPathRooted(relativeToRoot)
+            || relativeToRoot == "."
+            || relativeToRoot == ".."
+            || relativeToRoot.StartsWith(
+                $"..{Path.DirectorySeparatorChar}",
+                StringComparison.Ordinal)
+            || relativeToRoot.StartsWith(
+                $"..{Path.AltDirectorySeparatorChar}",
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException("A project asset path resolves outside its project root.");
+        }
+
+        return fullPath;
+    }
+
+    private bool IsGalleryLoadCurrent(int loadVersion, Guid projectId, Guid sessionId)
+    {
+        return loadVersion == _galleryLoadVersion
+            && _selectedProject?.Id == projectId
+            && _sessions.Any(item => item.Session.Id == sessionId && item.IsGalleryExpanded);
+    }
+
+    private int FindSessionIndex(Guid sessionId)
+    {
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            if (_sessions[index].Session.Id == sessionId)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private void ClearSessionGalleries()
+    {
+        _galleryLoadVersion++;
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            DisposeGalleryItems(_sessions[index]);
+            _sessions[index] = _sessions[index] with
+            {
+                IsGalleryExpanded = false,
+                GalleryStatusLabel = string.Empty,
+            };
+        }
+    }
+
+    private static void DisposeGalleryItems(SessionListItem item)
+    {
+        foreach (var capture in item.Captures)
+        {
+            capture.Dispose();
+        }
+
+        item.Captures.Clear();
+    }
+
     private void OnCaptureCommittedForUi(CaptureItem capture)
     {
         for (var index = 0; index < _sessions.Count; index++)
@@ -750,6 +1053,9 @@ public sealed partial class ProjectDetailPage : Page
                 _sessions[index] = _sessions[index] with
                 {
                     CaptureCount = checked(_sessions[index].CaptureCount + 1),
+                    GalleryStatusLabel = _sessions[index].IsGalleryExpanded
+                        ? "A new screenshot was saved. Refresh this gallery to load it."
+                        : _sessions[index].GalleryStatusLabel,
                 };
                 return;
             }
@@ -814,6 +1120,23 @@ public sealed partial class ProjectDetailPage : Page
         bool ActionsEnabled,
         int CaptureCount)
     {
+        public ObservableCollection<CaptureGalleryItem> Captures { get; init; } = [];
+
+        public bool IsGalleryExpanded { get; init; }
+
+        public string GalleryStatusLabel { get; init; } = string.Empty;
+
+        public string GalleryButtonLabel => IsGalleryExpanded
+            ? "Hide screenshots"
+            : "View screenshots";
+
+        public Visibility GalleryVisibility => IsGalleryExpanded
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        public Visibility GalleryStatusVisibility => string.IsNullOrWhiteSpace(GalleryStatusLabel)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         public string Name => Session.Name;
 
         public string StateLabel => Session.State.ToString();
@@ -857,5 +1180,48 @@ public sealed partial class ProjectDetailPage : Page
         public Visibility ImportImageActionVisibility => Session.State == SessionState.Capturing
             ? Visibility.Visible
             : Visibility.Collapsed;
+    }
+
+    private sealed class CaptureGalleryItem : IDisposable
+    {
+        private bool _disposed;
+
+        public CaptureGalleryItem(CaptureItem capture, SoftwareBitmapSource? thumbnailSource)
+        {
+            Capture = capture ?? throw new ArgumentNullException(nameof(capture));
+            ThumbnailSource = thumbnailSource;
+        }
+
+        public CaptureItem Capture { get; }
+
+        public SoftwareBitmapSource? ThumbnailSource { get; }
+
+        public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
+
+        public string FileNameLabel => Path.GetFileName(
+            Capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+        public string PreviewStatus => ThumbnailSource is null
+            ? "Preview is not available yet"
+            : string.Empty;
+
+        public Visibility ThumbnailVisibility => ThumbnailSource is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        public Visibility PreviewStatusVisibility => ThumbnailSource is null
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            ThumbnailSource?.Dispose();
+        }
     }
 }

@@ -1249,3 +1249,28 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:** Windows CI pending. No local Windows build, gallery UI, or performance measurement is claimed.
 
 **Next:** Run P5-03 Windows CI, resolve any WinRT bitmap/API or formatting issues, then open the PR.
+
+
+## 2026-12-27 — P5-04: create the screenshot gallery grid
+
+**Branch:** `feature/p5-04-screenshot-gallery-grid`  
+**Task ID:** P5-04 — Create the screenshot gallery grid  
+**Implementation commit:** `4f001956aeed450f19497165a27f0720882d0e0e`
+
+**Implemented:**
+- Added `ProjectOpeningService.GetCapturesBySessionAsync`. It revalidates the selected project's descriptor, supported SQLite schema, and Projects row, verifies session ownership, and returns capture metadata using the existing sequence-ordered repository query. The connection remains read-only; no image files are opened by the query.
+- Added a per-session screenshot grid to the Project detail page. A user opens one session gallery on demand; captures are loaded from SQLite in persisted order and display their sequence number and stored original filename.
+- Gallery previews use only the project-relative `ThumbnailPath`. Path traversal and rooted paths are rejected. Stored thumbnail files are checked against the 4 MiB / 320-pixel preview bounds before WIC decode.
+- The page uses the App-owned 64 MiB `ThumbnailBitmapCache`. Cached hit copies and displayed `SoftwareBitmapSource` objects have explicit lifetimes; collapsing the gallery or navigating away releases displayed preview sources. Missing or corrupt thumbnails show a placeholder without hiding other capture cards or loading original screenshots.
+- The gallery is intentionally a simple non-virtualized grid in P5-04. P5-05 remains responsible for virtualizing large galleries.
+
+**Files created:** None.  
+**Files modified:** `ProjectDetailPage.xaml`, `ProjectDetailPage.xaml.cs`, `ProjectOpeningService.cs`, `ProjectOpeningServiceTests.cs`, `ROADMAP.md`, `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/IMPLEMENTATION_LOG.md`, `docs/RESUME_CHECKPOINT.md`.
+
+**Tests added:** Three Infrastructure tests verify sequence ordering/session scoping, rejection of a session from another project, and rejection of an empty session ID. Tests and the WinUI Release build are pending the Windows GitHub Actions run for this pull request.
+
+**Verification:** No local Windows build or interactive WinUI run is claimed from this environment. GitHub Actions status will be recorded after the PR workflow completes.
+
+**Manual acceptance:** Pending on Windows 11 x64. Verify gallery expand/collapse, stored sequence order, previews, empty sessions, missing/corrupt thumbnail placeholders, refresh after capture, Undo removal, and resource release when navigating away.
+
+**Next:** P5-05 — Virtualize the gallery, after P5-04 CI and manual acceptance are verified.
