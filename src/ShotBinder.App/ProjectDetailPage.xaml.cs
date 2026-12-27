@@ -277,6 +277,7 @@ public sealed partial class ProjectDetailPage : Page
             if (undoneCapture is not null)
             {
                 _thumbnailCache.Remove(_selectedProject.Id, undoneCapture.Id);
+                _realizedGalleryCards.Remove(undoneCapture.Id);
                 var galleryItem = item.Captures.FirstOrDefault(
                     capture => capture.Capture.Id == undoneCapture.Id);
                 if (galleryItem is not null)
