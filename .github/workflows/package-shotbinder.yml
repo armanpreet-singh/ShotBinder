@@ -168,6 +168,7 @@ jobs:
           Write-Host ($report | ConvertTo-Json -Depth 8)
 
       - name: Generate ephemeral test certificate and sign
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $certPath = Join-Path $env:ARTIFACT_ROOT 'ShotBinder-Test.cer'
