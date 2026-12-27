@@ -18,6 +18,58 @@ if ($signature.SignerCertificate.Subject -ne $Publisher) { throw 'MSIX signer pu
 if ($signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw 'Certificate does not match the MSIX signer.' }
 
 $trusted = @(Get-ChildItem 'Cert:\LocalMachine\TrustedPeople' -ErrorAction SilentlyContinue | Where-Object Thumbprint -eq $cert.Thumbprint)
+function Test-DotNetRuntime10 {
+  $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+  if (-not $dotnet) { return $false }
+
+  $runtimes = & $dotnet.Source --list-runtimes 2>$null
+  if ($LASTEXITCODE -ne 0) { return $false }
+
+  foreach ($line in $runtimes) {
+    if ($line -match '^Microsoft\.NETCore\.App\s+(10\.\d+\.\d+)\s+') {
+      if ([Version]$Matches[1] -ge [Version]'10.0.0') { return $true }
+    }
+  }
+  return $false
+}
+
+function Install-DotNetRuntime10 {
+  if (Test-DotNetRuntime10) {
+    Write-Host '.NET 10 runtime is already installed.'
+    return
+  }
+
+  $runtimeVersion = '10.0.16'
+  $installerUrl = "https://builds.dotnet.microsoft.com/dotnet/Runtime/$runtimeVersion/dotnet-runtime-$runtimeVersion-win-x64.exe"
+  $installerPath = Join-Path ([IO.Path]::GetTempPath()) ("dotnet-runtime-$runtimeVersion-" + [Guid]::NewGuid().ToString('N') + '.exe')
+
+  try {
+    Write-Host "Downloading official Microsoft .NET Runtime $runtimeVersion x64..."
+    Invoke-WebRequest -Uri $installerUrl -OutFile $installerPath -UseBasicParsing
+
+    $signature = Get-AuthenticodeSignature -FilePath $installerPath
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft') {
+      throw 'Downloaded .NET runtime installer does not have a valid Microsoft signature.'
+    }
+
+    $process = Start-Process -FilePath $installerPath -ArgumentList '/install','/quiet','/norestart' -Wait -PassThru
+    if ($process.ExitCode -notin @(0, 3010)) {
+      throw ".NET Runtime installer returned exit code $($process.ExitCode)."
+    }
+
+    if (-not (Test-DotNetRuntime10)) {
+      throw '.NET Runtime installer completed but .NET 10 runtime was not detected.'
+    }
+
+    Write-Host ".NET Runtime $runtimeVersion installed successfully." -ForegroundColor Green
+  }
+  finally {
+    Remove-Item $installerPath -Force -ErrorAction SilentlyContinue
+  }
+}
+
+Install-DotNetRuntime10
+
 if (-not $trusted) {
   $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
   if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run elevated PowerShell to trust this exact test certificate in LocalMachine\TrustedPeople.' }
