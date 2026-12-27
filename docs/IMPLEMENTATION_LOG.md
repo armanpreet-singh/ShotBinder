@@ -1318,8 +1318,10 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Tests:** No new automated UI test project exists for the WinUI interaction surface. Windows PR CI is required for XAML compilation and regression coverage; the documented manual test verifies pointer/keyboard behavior, single-selection exclusivity, refresh, virtualization recycling, and lifecycle clearing.
 
-**Verification:** Windows PR CI pending. No local Windows build or interactive UI acceptance is claimed from this environment.
+**Verification:** PR-head Windows Actions run [#52058047845](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52058047845) passed the packaged WinUI 3 deployment probe, dependency restore, formatting, Release build, and automated tests. The earlier failed run stopped at compilation, before tests ran; the namespace fix is included in the merged head. Post-merge integration run [#52058423621](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52058423621) was still running at the packaged WinUI probe when this note was written. No local Windows build or interactive UI acceptance is claimed from this environment.
 
-**Manual acceptance:** Pending on Windows 11 x64. Follow the P5-06 test in `docs/TESTING.md`. Keep the task unchecked until the pointer/keyboard, single-selection, virtualization, refresh, clear/reset, and read-only checks are recorded.
+**Merge:** PR [#59](https://github.com/armanpreet-singh/ShotBinder/pull/59) merged into `feature/v1-development` at `ea415b9e0b05865d8d21cdbdb559b3a744863891`.
 
-**Next:** P5-07 — Add multi-selection, after P5-06 Windows CI and manual acceptance are verified. P5-04 and P5-05 manual acceptance remains outstanding.
+**Manual acceptance:** Pending on Windows 11 x64. Follow the P5-06 test in `docs/TESTING.md`. Keep the task unchecked until pointer/keyboard behavior, one-at-a-time selection, virtualization recycling, refresh preservation/reset, clearing after collapse/session switch/navigation/Undo, and read-only behavior are recorded.
+
+**Next:** P5-07 — Add multi-selection, after P5-06 manual Windows acceptance is recorded. P5-04 gallery interaction and P5-05 500-capture virtualization acceptance also remain outstanding.
