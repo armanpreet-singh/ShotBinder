@@ -33,8 +33,15 @@ if (-not $trustedCertificate) {
   Write-Host 'Trusted the exact ShotBinder test certificate in LocalMachine\TrustedPeople.'
 }
 $signatureAfterTrust = Get-AuthenticodeSignature -FilePath $PackagePath
-if ($signatureAfterTrust.Status -ne 'Valid' -or $signatureAfterTrust.SignerCertificate.Thumbprint -ne $publicCert.Thumbprint) {
-  throw "The MSIX signature did not validate after trusting its supplied certificate: $($signatureAfterTrust.Status)."
+if ($signatureAfterTrust.Status -notin @('Valid', 'UnknownError')) {
+  throw "The MSIX signature is invalid: $($signatureAfterTrust.Status)."
+}
+if (-not $signatureAfterTrust.SignerCertificate -or
+    $signatureAfterTrust.SignerCertificate.Thumbprint -ne $publicCert.Thumbprint) {
+  throw 'The MSIX signer no longer matches the supplied public test certificate.'
+}
+if ($signatureAfterTrust.Status -eq 'UnknownError') {
+  Write-Warning 'PowerShell reports an untrusted chain status. The exact certificate has been imported to LocalMachine\TrustedPeople; Add-AppxPackage will perform Windows package signature and trust validation during installation.'
 }
 
 function Test-DotNetRuntime10 {

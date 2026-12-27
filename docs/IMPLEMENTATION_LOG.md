@@ -1360,3 +1360,14 @@ This log records completed implementation chunks and verification evidence. It i
 - Root cause from the Windows job log: `dotnet restore ShotBinder.sln -p:Platform=x64` forced `Debug|x64`, which is not a declared solution configuration (MSB4126).
 - Follow-up fix branch `fix/ci-msix-package-restore` removes the platform override from solution-wide restore. The actual App project build continues to target x64 explicitly.
 - No MSIX or signing result is claimed for run #52101594336. A follow-up PR and packaging run are required.
+
+
+### Second packaging-run result and signature-chain correction
+
+- Packaging run [#52102082815](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52102082815) passed source validation, restore, actual ShotBinder.App MSIX build and generated-manifest inspection. It generated a 30,472,519-byte x64 MSIX with identity `ShotBinder.App` and publisher `CN=ShotBinder Development`.
+- The generated manifest declares one framework dependency: `Microsoft.WindowsAppRuntime.2`, publisher `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`, minimum version `2.7.2.0`. CI downloaded the official Microsoft Windows App Runtime 2.7.2 x64 installer and its Authenticode signature check passed. The manifest did not declare Microsoft VCLibs.
+- MSIX signing with the ephemeral certificate succeeded, but SignTool `verify /pa` failed because the self-signed signer chain terminated at a root not trusted by the runner's Authenticode trust provider. The failure occurred in verification after signing; the package artifact was therefore not uploaded.
+- Follow-up branch `fix/ci-msix-signature-chain-validation` temporarily trusts the ephemeral certificate in the runner's `CurrentUser\Root` store only for SignTool verification and removes it during unconditional cleanup. The end-user installer still imports only into `LocalMachine\TrustedPeople`, consistent with Microsoft's test-sideload guidance.
+- The installer now accepts PowerShell's `UnknownError` only when the embedded signer exists and matches the supplied public certificate thumbprint. `Add-AppxPackage` performs the authoritative Windows package verification after the exact certificate is trusted in `LocalMachine\TrustedPeople`.
+- The workflow's runtime-installer size output now measures the file bytes rather than the path string length.
+- No installable artifact, valid SignTool verification, or local installation/launch is claimed yet. A new PR and package run are required.
