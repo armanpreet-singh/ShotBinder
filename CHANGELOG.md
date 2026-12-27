@@ -119,3 +119,6 @@ All notable changes to ShotBinder are documented here.
 
 
 - First packaging workflow run [#52101594336](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52101594336) exposed a solution restore configuration mismatch (MSB4126). Follow-up fix uses default solution restore configurations while retaining x64 on the actual App MSIX build. No package artifact was produced in that attempt.
+
+
+- The second packaging run generated the actual ShotBinder MSIX and inspected its Windows App SDK framework dependency, but SignTool verification rejected the ephemeral self-signed root because the hosted runner had not trusted it for Authenticode policy. A follow-up change adds runner-only temporary root trust for verification, cleans it up, and leaves tester installation trust scoped to LocalMachine Trusted People. No installable artifact was uploaded by that run.
