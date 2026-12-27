@@ -66,7 +66,9 @@ jobs:
       - name: Restore actual ShotBinder solution
         shell: pwsh
         run: |
-          dotnet restore .\ShotBinder.sln -p:Platform=x64
+          # Restore the solution using its declared configurations. The solution does not
+          # define Debug|x64; x64 is selected explicitly on the App MSIX project build below.
+          dotnet restore .\ShotBinder.sln
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build and create actual ShotBinder MSIX
