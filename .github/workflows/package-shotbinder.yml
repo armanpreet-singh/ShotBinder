@@ -34,6 +34,7 @@ jobs:
       APP_ASSEMBLY: ShotBinder
       PACKAGE_IDENTITY: ShotBinder.App
       PACKAGE_PUBLISHER: CN=ShotBinder Development
+      UNSIGNED_PACKAGE_PUBLISHER: 'CN=ShotBinder Development, OID.2.25.311729368913984317654407730594956997722=1'
       WINDOWS_APP_SDK_VERSION: 2.7.2
 
     steps:
@@ -62,6 +63,25 @@ jobs:
           if ($project.Project.PropertyGroup.AssemblyName -ne $env:APP_ASSEMBLY) { throw 'Unexpected application assembly name.' }
           Write-Host "Source commit: $(git rev-parse HEAD)"
           Write-Host "SDK: $sdk; package: $($manifest.Package.Identity.Name); publisher: $($manifest.Package.Identity.Publisher)"
+
+      - name: Prepare Windows 11 unsigned test package identity
+        shell: pwsh
+        run: |
+          $manifestPath = Join-Path $PWD 'src/ShotBinder.App/Package.appxmanifest'
+          [xml]$manifest = Get-Content $manifestPath -Raw
+          $identity = $manifest.Package.Identity
+          if ($identity.Name -ne $env:PACKAGE_IDENTITY) { throw 'Unexpected package identity before unsigned preparation.' }
+          if ($identity.Publisher -ne $env:PACKAGE_PUBLISHER) { throw 'Source manifest publisher changed unexpectedly.' }
+          # Windows 11 allows an unsigned test MSIX only when its manifest publisher
+          # includes Microsoft's reserved unsigned-package OID. This creates a
+          # distinct package identity from the future signed/production identity.
+          $identity.Publisher = $env:UNSIGNED_PACKAGE_PUBLISHER
+          $manifest.Save($manifestPath)
+          [xml]$prepared = Get-Content $manifestPath -Raw
+          if ($prepared.Package.Identity.Publisher -ne $env:UNSIGNED_PACKAGE_PUBLISHER) {
+            throw 'Unsigned test publisher OID was not written to the build manifest.'
+          }
+          Write-Host "Prepared Windows 11 unsigned test publisher: $($prepared.Package.Identity.Publisher)"
 
       - name: Restore actual ShotBinder solution
         shell: pwsh
@@ -117,7 +137,9 @@ jobs:
           $ns = [System.Xml.XmlNamespaceManager]::new($appx.NameTable)
           $ns.AddNamespace('f', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
           $identity = $appx.SelectSingleNode('/f:Package/f:Identity', $ns)
-          if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:PACKAGE_PUBLISHER) { throw 'Generated MSIX identity or publisher mismatch.' }
+          if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:UNSIGNED_PACKAGE_PUBLISHER) { throw 'Generated unsigned MSIX identity or publisher mismatch.' }
+          $signatureBlock = Join-Path (Join-Path $inspection 'unpacked') 'AppxSignature.p7x'
+          if (Test-Path $signatureBlock) { throw 'The test MSIX unexpectedly contains an AppxSignature.p7x file; this workflow must produce an unsigned package.' }
           $dependencies = @(
             $appx.SelectNodes('/f:Package/f:Dependencies/f:PackageDependency', $ns) |
               ForEach-Object {
@@ -134,6 +156,7 @@ jobs:
             Publisher = $identity.Publisher
             FrameworkDependencies = $dependencies
             WindowsAppSdkNuget = $env:WINDOWS_APP_SDK_VERSION
+            PackageMode = 'Unsigned Windows 11 test MSIX; install with Add-AppxPackage -AllowUnsigned.'
             DeploymentModel = 'Framework-dependent; runtime prerequisites are taken from generated package manifest.'
           }
           $payloads = @()
@@ -166,124 +189,6 @@ jobs:
           $report | Add-Member -NotePropertyName IncludedDependencyInstallers -NotePropertyValue $payloads
           $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Encoding utf8
           Write-Host ($report | ConvertTo-Json -Depth 8)
-
-      - name: Generate ephemeral test certificate and sign
-        timeout-minutes: 6
-        shell: pwsh
-        run: |
-          $certPath = Join-Path $env:ARTIFACT_ROOT 'ShotBinder-Test.cer'
-          $pfxPath = Join-Path $env:RUNNER_TEMP 'ShotBinder-Test-ephemeral.pfx'
-          $passwordText = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
-          $password = ConvertTo-SecureString $passwordText -Force -AsPlainText
-          $thumbprint = $null
-          try {
-            Write-Host 'Creating the ephemeral package-signing certificate...'
-            $certificateParameters = @{
-              Type = 'Custom'
-              Subject = $env:PACKAGE_PUBLISHER
-              FriendlyName = 'ShotBinder CI ephemeral test certificate'
-              CertStoreLocation = 'Cert:\CurrentUser\My'
-              KeyAlgorithm = 'RSA'
-              KeyLength = 3072
-              HashAlgorithm = 'SHA256'
-              KeyUsage = 'DigitalSignature'
-              KeyExportPolicy = 'Exportable'
-              NotAfter = (Get-Date).AddDays(14)
-              TextExtension = @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-            }
-            $certificate = New-SelfSignedCertificate @certificateParameters
-            Write-Host 'Ephemeral certificate created.'
-            $thumbprint = $certificate.Thumbprint
-            "SIGNING_THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
-            if ($certificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Certificate subject does not match manifest publisher.' }
-            Write-Host 'Exporting private PFX only to runner temp and public CER to artifact folder...'
-            Export-PfxCertificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $pfxPath -Password $password | Out-Null
-            Export-Certificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $certPath | Out-Null
-            Write-Host 'Certificate exports complete.'
-
-            Write-Host 'Locating x64 SignTool in the installed Windows SDK...'
-            $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
-            $sdkBin = Join-Path $programFilesX86 'Windows Kits\10\bin'
-            $signtool = Get-ChildItem -Path (Join-Path $sdkBin '*\x64\signtool.exe') -File |
-              Sort-Object FullName -Descending | Select-Object -First 1
-            if (-not $signtool) { throw 'x64 SignTool.exe was not found.' }
-            Write-Host "Using SignTool: $($signtool.FullName)"
-
-            function Invoke-SignToolBounded {
-              param(
-                [Parameter(Mandatory=$true)][string]$Label,
-                [Parameter(Mandatory=$true)][string[]]$Arguments,
-                [int]$TimeoutSeconds = 180
-              )
-              $stdoutPath = Join-Path $env:RUNNER_TEMP "signtool-$Label.stdout.log"
-              $stderrPath = Join-Path $env:RUNNER_TEMP "signtool-$Label.stderr.log"
-              $argumentLine = ($Arguments | ForEach-Object { '"' + $_.Replace('"', '\"') + '"' }) -join ' '
-              Write-Host "Starting SignTool $Label (timeout: $TimeoutSeconds seconds)..."
-              $process = Start-Process -FilePath $signtool.FullName -ArgumentList $argumentLine -PassThru -NoNewWindow -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
-              if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-                Write-Warning "SignTool $Label exceeded its timeout. Captured output follows."
-                if (Test-Path $stdoutPath) { Get-Content $stdoutPath | ForEach-Object { Write-Host $_ } }
-                if (Test-Path $stderrPath) { Get-Content $stderrPath | ForEach-Object { Write-Host $_ } }
-                & "$env:SystemRoot\System32\taskkill.exe" /PID $process.Id /T /F | Out-Null
-                throw "SignTool $Label timed out after $TimeoutSeconds seconds."
-              }
-              $process.WaitForExit()
-              if (Test-Path $stdoutPath) { Get-Content $stdoutPath | ForEach-Object { Write-Host $_ } }
-              if (Test-Path $stderrPath) { Get-Content $stderrPath | ForEach-Object { Write-Host $_ } }
-              if ($process.ExitCode -ne 0) { throw "SignTool $Label failed with exit code $($process.ExitCode)." }
-              Write-Host "SignTool $Label completed successfully."
-            }
-
-            Invoke-SignToolBounded -Label 'sign' -Arguments @('sign','/fd','SHA256','/f',$pfxPath,'/p',$passwordText,$env:PACKAGE_PATH)
-            # SignTool's Authenticode (/pa) chain policy requires the self-signed
-            # certificate to be trusted as a root on this isolated runner. The
-            # installer's target-machine trust stays in LocalMachine\TrustedPeople.
-            Write-Host 'Loading the exported public certificate for runner trust verification...'
-            $runnerCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
-            if ($runnerCertificate.Thumbprint -ne $thumbprint -or $runnerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) {
-              throw 'Runner trust certificate identity does not match the exported signing certificate.'
-            }
-
-            # Add the ephemeral self-signed certificate directly to the current-user
-            # Root store. Import-Certificate was observed hanging on this hosted image
-            # after SignTool had already signed the package successfully.
-            $rootStore = [System.Security.Cryptography.X509Certificates.X509Store]::new(
-              [System.Security.Cryptography.X509Certificates.StoreName]::Root,
-              [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser
-            )
-            try {
-              Write-Host 'Opening CurrentUser Root certificate store...'
-              $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
-              Write-Host 'CurrentUser Root store opened.'
-              $alreadyTrusted = @($rootStore.Certificates | Where-Object Thumbprint -eq $thumbprint).Count -gt 0
-              if (-not $alreadyTrusted) {
-                Write-Host 'Adding the exact ephemeral signing certificate to CurrentUser Root...'
-                $rootStore.Add($runnerCertificate)
-                Write-Host 'Ephemeral signing certificate added to CurrentUser Root.'
-              }
-              else {
-                Write-Host 'Exact ephemeral signing certificate is already present in CurrentUser Root.'
-              }
-            }
-            finally {
-              if ($rootStore) {
-                Write-Host 'Closing CurrentUser Root certificate store...'
-                $rootStore.Close()
-              }
-            }
-            Write-Host 'Runner certificate trust import complete.'
-            Invoke-SignToolBounded -Label 'verify' -Arguments @('verify','/pa','/v',$env:PACKAGE_PATH)
-            $signature = Get-AuthenticodeSignature -FilePath $env:PACKAGE_PATH
-            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw "Signature check failed: $($signature.Status)." }
-            $publicCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
-            if ($publicCert.Thumbprint -ne $thumbprint -or $publicCert.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Exported public certificate mismatch.' }
-            Write-Host "Signature valid; signer=$($signature.SignerCertificate.Subject); thumbprint=$thumbprint"
-          }
-          finally {
-            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
-            $passwordText = $null
-            $password = $null
-          }
 
       - name: Add installation scripts and validate PowerShell syntax
         shell: pwsh
@@ -318,25 +223,27 @@ jobs:
             if (Test-Path $path) { Remove-Item $path -Recurse -Force }
           }
 
-      - name: Verify deliverables and private-key hygiene
+      - name: Verify unsigned deliverables and package hygiene
         shell: pwsh
         run: |
-          $required = @('ShotBinder.msix','ShotBinder-Test.cer','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json')
-          foreach ($file in $required) { if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing deliverable: $file" } }
+          $required = @('ShotBinder.msix','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json')
+          foreach ($file in $required) {
+            if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing deliverable: $file" }
+          }
           $runtimeReport = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
           foreach ($file in $runtimeReport.IncludedDependencyInstallers) {
             if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing required runtime installer: $file" }
           }
-          $privateFiles = Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Where-Object Extension -in '.pfx','.p12','.key','.pvk'
-          if ($privateFiles) { throw 'Private signing material must never be uploaded.' }
-          $allowed = @('ShotBinder.msix','ShotBinder-Test.cer','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json','WindowsAppRuntimeInstall-x64.exe','Microsoft.VCLibs.x64.14.00.Desktop.appx')
+          $unexpectedTrustFiles = Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Where-Object Extension -in '.cer','.crt','.pfx','.p12','.key','.pvk'
+          if ($unexpectedTrustFiles) { throw "Unsigned package artifact must not contain certificates or private keys: $($unexpectedTrustFiles.Name -join ', ')" }
+          $allowed = @('ShotBinder.msix','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json','WindowsAppRuntimeInstall-x64.exe','Microsoft.VCLibs.x64.14.00.Desktop.appx')
           $unexpected = Get-ChildItem $env:ARTIFACT_ROOT -File | Where-Object Name -notin $allowed
           if ($unexpected) { throw "Unexpected file in distribution: $($unexpected.Name -join ', ')" }
           $size = (Get-ChildItem $env:ARTIFACT_ROOT -File | Measure-Object Length -Sum).Sum
           "ARTIFACT_TOTAL_BYTES=$size" >> $env:GITHUB_ENV
           $fileSummary = (Get-ChildItem $env:ARTIFACT_ROOT -File | ForEach-Object { "$($_.Name): $($_.Length) bytes" }) -join '; '
           "ARTIFACT_FILES=$fileSummary" >> $env:GITHUB_ENV
-          Write-Host "Artifact payload size: $size bytes"
+          Write-Host "Unsigned artifact payload size: $size bytes"
           Write-Host $fileSummary
 
       - name: Upload packaging diagnostics on failure
@@ -351,7 +258,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload signed MSIX test artifact
+      - name: Upload unsigned MSIX test artifact
         uses: actions/upload-artifact@v4
         with:
           name: ShotBinder-Windows-x64-MSIX
@@ -371,8 +278,10 @@ jobs:
             "- .NET SDK: $(dotnet --version)"
             "- Windows App SDK NuGet: $env:WINDOWS_APP_SDK_VERSION"
             "- Package identity: $env:PACKAGE_IDENTITY"
-            "- Publisher: $env:PACKAGE_PUBLISHER"
+            "- Unsigned test publisher: $env:UNSIGNED_PACKAGE_PUBLISHER"
             "- Artifact: ShotBinder-Windows-x64-MSIX (7 days)"
+            ''
+            'This is an unsigned Windows 11 test package. Install with Add-AppxPackage -AllowUnsigned; administrator PowerShell is required because the package contains executable content.'
             ''
             'Download the artifact ZIP from the Artifacts section above this summary.'
             ''
@@ -387,23 +296,7 @@ jobs:
             '.\Uninstall-ShotBinder.ps1'
             '```'
             ''
-            'Optional exact test-certificate cleanup:'
-            '```powershell'
-            '.\Uninstall-ShotBinder.ps1 -RemoveTestCertificate'
-            '```'
           )
           if ($env:ARTIFACT_TOTAL_BYTES) { $lines += ''; $lines += "Payload size: $env:ARTIFACT_TOTAL_BYTES bytes" }
           if ($env:ARTIFACT_FILES) { $lines += ''; $lines += "Files: $env:ARTIFACT_FILES" }
           $lines | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-
-      - name: Remove ephemeral private key
-        if: always()
-        shell: pwsh
-        run: |
-          if ($env:SIGNING_THUMBPRINT) {
-            foreach ($store in @('Cert:\CurrentUser\My','Cert:\CurrentUser\TrustedPeople','Cert:\CurrentUser\Root')) {
-              $item = Get-ChildItem $store -ErrorAction SilentlyContinue | Where-Object Thumbprint -eq $env:SIGNING_THUMBPRINT
-              if ($item) { Remove-Item "$store\$env:SIGNING_THUMBPRINT" -Force }
-            }
-          }
-          Remove-Item (Join-Path $env:RUNNER_TEMP 'ShotBinder-Test-ephemeral.pfx') -Force -ErrorAction SilentlyContinue
