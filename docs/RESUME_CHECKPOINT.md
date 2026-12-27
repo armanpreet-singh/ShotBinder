@@ -335,3 +335,11 @@
 - The workflow and scripts have not yet been run on a hosted Windows runner; no MSIX artifact or successful signature verification is claimed yet.
 - Local tester requirements are intended to be Windows 11 x64 plus PowerShell. Visual Studio, Windows SDK and .NET SDK are required only on the hosted build runner.
 - P5-04 gallery acceptance, P5-05 500-capture virtualization acceptance and P5-06 single-selection acceptance remain outstanding. P5-07 is not started.
+
+
+## 2026-12-27 — Packaging workflow first-run correction
+
+- Initial integration-triggered package run [#52101594336](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52101594336) failed at solution restore with MSB4126 because the solution does not define `Debug|x64`.
+- Root cause fixed on `fix/ci-msix-package-restore`: use default solution configurations for `dotnet restore ShotBinder.sln`; keep x64 explicit for the real App MSIX build.
+- No MSIX was built, signed, or uploaded in the first run. Follow-up PR Windows CI and a subsequent packaging workflow run are required before claiming completion.
+- P5-04, P5-05, and P5-06 manual acceptance remain unchecked. P5-07 remains unstarted.

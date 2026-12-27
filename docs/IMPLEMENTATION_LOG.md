@@ -1352,3 +1352,11 @@ This log records completed implementation chunks and verification evidence. It i
 **Verification:** Pending first GitHub Actions execution. A valid package, successful signature verification, uploaded artifact, artifact size, and local install/launch have not yet been verified. The runtime dependency report will be based on the actual generated MSIX manifest.
 
 **Manual acceptance remains open:** P5-04, P5-05 and P5-06 are not marked accepted. P5-07 has not started.
+
+
+### First packaging-run result and correction
+
+- Initial package workflow run [#52101594336](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52101594336) failed at the solution restore step, before the actual App MSIX build, manifest inspection, signing, or artifact upload.
+- Root cause from the Windows job log: `dotnet restore ShotBinder.sln -p:Platform=x64` forced `Debug|x64`, which is not a declared solution configuration (MSB4126).
+- Follow-up fix branch `fix/ci-msix-package-restore` removes the platform override from solution-wide restore. The actual App project build continues to target x64 explicitly.
+- No MSIX or signing result is claimed for run #52101594336. A follow-up PR and packaging run are required.

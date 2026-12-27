@@ -116,3 +116,6 @@ All notable changes to ShotBinder are documented here.
 
 ### Packaging workflow (in progress)
 - Started a dedicated hosted-Windows GitHub Actions workflow to package the actual ShotBinder app as a signed x64 MSIX artifact for manual testing without a local Visual Studio/Windows SDK install. The ephemeral test signing key remains runner-only; only the public certificate is distributed. Packaging workflow verification is pending.
+
+
+- First packaging workflow run [#52101594336](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52101594336) exposed a solution restore configuration mismatch (MSB4126). Follow-up fix uses default solution restore configurations while retaining x64 on the actual App MSIX build. No package artifact was produced in that attempt.
