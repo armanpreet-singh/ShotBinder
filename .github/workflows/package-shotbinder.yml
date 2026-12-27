@@ -238,9 +238,39 @@ jobs:
             # SignTool's Authenticode (/pa) chain policy requires the self-signed
             # certificate to be trusted as a root on this isolated runner. The
             # installer's target-machine trust stays in LocalMachine\TrustedPeople.
-            Write-Host 'Importing the public test certificate into the isolated runner trust stores...'
-            Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
-            Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
+            Write-Host 'Loading the exported public certificate for runner trust verification...'
+            $runnerCertificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
+            if ($runnerCertificate.Thumbprint -ne $thumbprint -or $runnerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) {
+              throw 'Runner trust certificate identity does not match the exported signing certificate.'
+            }
+
+            # Add the ephemeral self-signed certificate directly to the current-user
+            # Root store. Import-Certificate was observed hanging on this hosted image
+            # after SignTool had already signed the package successfully.
+            $rootStore = [System.Security.Cryptography.X509Certificates.X509Store]::new(
+              [System.Security.Cryptography.X509Certificates.StoreName]::Root,
+              [System.Security.Cryptography.X509Certificates.StoreLocation]::CurrentUser
+            )
+            try {
+              Write-Host 'Opening CurrentUser Root certificate store...'
+              $rootStore.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+              Write-Host 'CurrentUser Root store opened.'
+              $alreadyTrusted = @($rootStore.Certificates | Where-Object Thumbprint -eq $thumbprint).Count -gt 0
+              if (-not $alreadyTrusted) {
+                Write-Host 'Adding the exact ephemeral signing certificate to CurrentUser Root...'
+                $rootStore.Add($runnerCertificate)
+                Write-Host 'Ephemeral signing certificate added to CurrentUser Root.'
+              }
+              else {
+                Write-Host 'Exact ephemeral signing certificate is already present in CurrentUser Root.'
+              }
+            }
+            finally {
+              if ($rootStore) {
+                Write-Host 'Closing CurrentUser Root certificate store...'
+                $rootStore.Close()
+              }
+            }
             Write-Host 'Runner certificate trust import complete.'
             Invoke-SignToolBounded -Label 'verify' -Arguments @('verify','/pa','/v',$env:PACKAGE_PATH)
             $signature = Get-AuthenticodeSignature -FilePath $env:PACKAGE_PATH
