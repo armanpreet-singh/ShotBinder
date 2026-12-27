@@ -317,6 +317,7 @@ jobs:
             '```'
           )
           if ($env:ARTIFACT_TOTAL_BYTES) { $lines += ''; $lines += "Payload size: $env:ARTIFACT_TOTAL_BYTES bytes" }
+          if ($env:ARTIFACT_FILES) { $lines += ''; $lines += "Files: $env:ARTIFACT_FILES" }
           $lines | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
       - name: Remove ephemeral private key
