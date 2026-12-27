@@ -707,3 +707,19 @@ The Windows Infrastructure suite exercises `ThumbnailBitmapCache` with decoded B
 - Dispose is idempotent, resets memory accounting, and rejects future cache operations.
 
 The cache accounts each resident BGRA8 bitmap as width × height × four bytes. Caller-owned copies returned by `TryGetCopy` are separate allocations and must be disposed by the caller.
+
+
+## Screenshot gallery manual Windows smoke test (P5-04)
+
+Run the packaged app on the documented Windows 11 x64 test machine using a disposable project. P5-04 does not complete the manual gate until each visible behavior below has been checked:
+
+1. Open a project with at least two sessions and several committed captures in one session. Activate **View screenshots** for that session. Confirm the cards appear in persisted sequence order, with the sequence label and stored filename for each capture.
+2. Confirm previews are sourced from the persisted PNG files under the project's `Thumbnails/` directory. Confirm the gallery does not open or alter the original images under `Originals/`.
+3. Open an empty session. Confirm a readable empty-state message appears and no image controls are shown.
+4. Using a disposable project copy, remove one thumbnail and corrupt another. Confirm those cards show preview placeholders while the remaining valid thumbnails still render and the project remains open.
+5. While a session is Capturing, add a screenshot and open or refresh the gallery. Confirm the committed capture appears in sequence order. If thumbnail generation is still pending, confirm the placeholder is replaced after **Refresh**.
+6. Use **Undo latest capture** for the selected session. Confirm the newest gallery item disappears after refresh and the project's cache entry is not reused.
+7. Collapse the gallery and navigate away from the project. Confirm displayed preview resources are released and reopening the session can reload its persisted thumbnails.
+8. Confirm gallery operations remain read-only with respect to capture metadata and never modify original screenshot bytes. Record any missing/corrupt preview as a preview issue, not as a failed original capture.
+
+P5-04 uses a non-virtualized grid. Do not use a 500-capture stress result to claim the P5-05 virtualization acceptance; that task owns visible-item virtualization and the large-gallery test.
