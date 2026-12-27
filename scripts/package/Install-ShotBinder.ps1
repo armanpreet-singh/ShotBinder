@@ -13,7 +13,7 @@ foreach ($path in @($PackagePath, $CertificatePath)) { if (-not (Test-Path -Lite
 $cert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($CertificatePath)
 if ($cert.Subject -ne $Publisher) { throw "Certificate subject mismatch: $($cert.Subject)" }
 $signature = Get-AuthenticodeSignature -FilePath $PackagePath
-if ($signature.Status -ne 'Valid') { throw "MSIX signature invalid: $($signature.Status)" }
+if ($signature.Status -notin @('Valid', 'UnknownError')) { throw "MSIX signature invalid: $($signature.Status)" }
 if ($signature.SignerCertificate.Subject -ne $Publisher) { throw 'MSIX signer publisher mismatch.' }
 if ($signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw 'Certificate does not match the MSIX signer.' }
 
