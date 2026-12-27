@@ -759,32 +759,28 @@ Record the Windows build, app commit, fixture size, pointer/keyboard results, se
 
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
-Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an installable build produced by a hosted Windows runner. This workflow packages the actual ShotBinder app; the separate temporary packaged WinUI CI probe is not the deliverable.
+Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
 
 1. Run the dedicated package workflow manually from the integration branch, or use the artifact created by an automatic run after relevant app/package changes.
-2. Download and extract the `ShotBinder-Windows-x64-MSIX` Actions artifact (retained for seven days).
-3. Inspect `README-INSTALLATION.md` and `RUNTIME-DEPENDENCIES.json`. These describe the generated app package and exact framework dependencies found in its embedded manifest.
-4. Open PowerShell in the extracted directory and run:
+2. Download and extract the ShotBinder-Windows-x64-MSIX Actions artifact (retained for seven days).
+3. Inspect README-INSTALLATION.md and RUNTIME-DEPENDENCIES.json. These describe the generated app package and exact framework dependencies found in its embedded manifest.
+4. Open PowerShell **as Administrator** in the extracted directory and run:
 
-```powershell
+\`\`\`powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\Install-ShotBinder.ps1
-```
+.\\Install-ShotBinder.ps1
+\`\`\`
 
-The installer verifies the MSIX signature and that the signer matches the public certificate and package publisher. It imports only that test certificate into `LocalMachine\TrustedPeople` when it is not already trusted. This is an explicit certificate trust change and may require an elevated PowerShell window. It does not change Developer Mode or OS-wide sideloading settings.
+This is an unsigned Windows 11 test MSIX. CI adds Microsoft's reserved unsigned-package publisher OID to its generated manifest, and the installer calls Add-AppxPackage -AllowUnsigned. Microsoft documents this workflow as a local-testing feature. Executable-content packages generally require elevated PowerShell because they are installed for all users. No signing certificate is created, imported, or distributed. The workflow does not change Developer Mode or sideloading policy.
 
-The application uses Windows App SDK 2.7.2. Do not assume .NET 10 by itself supplies the Windows App Runtime. The generated MSIX manifest is inspected by CI and the installer checks the exact framework package dependencies declared there. If a dependency is missing, install the Microsoft-signed x64 Windows App Runtime satisfying that manifest requirement from the official [Windows App SDK downloads page](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads), then rerun the installer. Visual Studio and the Windows SDK are build tools and are not needed to launch a packaged app.
+The app uses Windows App SDK 2.7.2. Do not assume .NET 10 by itself supplies the Windows App Runtime. The generated MSIX manifest is inspected by CI and the installer checks the exact framework dependencies declared there. Missing Windows App SDK runtime dependencies are provisioned from Microsoft-signed x64 installers included only when required by the manifest. Visual Studio and the Windows SDK are build tools and are not needed to launch the packaged app.
 
 Uninstall the test app with:
 
-```powershell
-.\Uninstall-ShotBinder.ps1
-```
-
-Certificate removal is a separate, opt-in action that removes only the thumbprint in the supplied `ShotBinder-Test.cer`:
-
-```powershell
-.\Uninstall-ShotBinder.ps1 -RemoveTestCertificate
-```
+\`\`\`powershell
+.\\Uninstall-ShotBinder.ps1
+\`\`\`
 
 A successful CI package job does not mean local installation or launch has passed. Record those checks on the target Windows PC before using the package for manual P5 acceptance.
+
+Microsoft reference: https://learn.microsoft.com/windows/msix/package/unsigned-package

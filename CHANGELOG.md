@@ -122,3 +122,11 @@ All notable changes to ShotBinder are documented here.
 
 
 - The second packaging run generated the actual ShotBinder MSIX and inspected its Windows App SDK framework dependency, but SignTool verification rejected the ephemeral self-signed root because the hosted runner had not trusted it for Authenticode policy. A follow-up change adds runner-only temporary root trust for verification, cleans it up, and leaves tester installation trust scoped to LocalMachine Trusted People. No installable artifact was uploaded by that run.
+
+
+### CI test packaging update — Windows 11 unsigned MSIX
+
+- Reworked the hosted Windows test-package workflow to avoid ephemeral certificate creation and runner certificate-store operations.
+- The workflow now applies Microsoft's reserved unsigned-package publisher OID to the build-only manifest and validates that the generated MSIX has no signature block.
+- The installer uses Add-AppxPackage -AllowUnsigned on Windows 11 x64 and retains exact .NET 10 / Windows App SDK runtime prerequisite checks.
+- The unsigned test package is for local Windows 11 testing only; the committed application manifest keeps its normal publisher identity for future signed distribution.

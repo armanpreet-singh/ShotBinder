@@ -354,3 +354,15 @@
 - The installer distinguishes an untrusted-chain warning from a missing/mismatched signer, then relies on Windows `Add-AppxPackage` to validate package installation after trust is established.
 - New PR and package run are pending. Do not report a downloadable MSIX or successful signature verification until the next package run uploads the artifact.
 - P5-04/05/06 manual acceptance remains unchecked; P5-07 remains unstarted.
+
+
+## 2026-12-27 — Switch CI test distribution to Windows 11 unsigned MSIX
+
+- The repeated package workflow failures were isolated to runner certificate trust setup, not application compilation. Run #52106367728 built the actual x64 MSIX and SignTool signed it successfully, then timed out in Import-Certificate while importing the ephemeral certificate into Cert:\CurrentUser\Root.
+- The subsequent direct .NET X509Store approach passed PR Windows CI, but the signed package path continued to depend on runner certificate-store operations.
+- Microsoft documents a supported Windows 11 local-testing path for unsigned MSIX packages: add the reserved OID.2.25.311729368913984317654407730594956997722=1 value to the manifest Identity.Publisher, then install using Add-AppxPackage -AllowUnsigned. Unsigned executable-content packages generally require elevated PowerShell because installation is for all users. Reference: https://learn.microsoft.com/windows/msix/package/unsigned-package
+- New packaging branch: fix/ci-unsigned-msix-windows11. It temporarily changes only the hosted-runner build copy of Package.appxmanifest; the committed production publisher remains CN=ShotBinder Development. The generated test identity is distinct from a future signed package identity.
+- The new artifact contains the unsigned MSIX, installer/uninstaller scripts, README, runtime dependency JSON, and only manifest-required Microsoft-signed runtime installers. It contains no certificate or private key.
+- Installation is supported on Windows 11 x64 (build 22000+); the recorded tester PC baseline is Windows 11 build 26200. This feature is for local testing, not production distribution.
+- The current unsigned packaging PR and its Windows validation must pass, followed by a successful package run and artifact upload. Local installation/launch remains a separate manual acceptance gate.
+- P5-04, P5-05, and P5-06 remain unchecked. P5-07 remains unstarted.
