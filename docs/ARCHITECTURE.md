@@ -328,3 +328,14 @@ Each gallery item displays its persisted sequence number and the filename from `
 The App-owned `ThumbnailBitmapCache` supplies cached copies or receives a newly decoded preview. Its resident decoded-pixel accounting remains capped at 64 MiB. A gallery item owns its `SoftwareBitmapSource`; those displayed sources are disposed when the gallery collapses, another session is opened, or the page navigates away. Cache-hit copies and decoded temporary bitmaps are disposed after setting the XAML image source.
 
 P5-04 intentionally uses a non-virtualized `ItemsControl` grid for the first gallery slice. It renders one selected session at a time and keeps loading lazy at the session boundary. P5-05 will replace or extend this surface with visible-item virtualization and bounded prefetch so large sessions do not materialize every thumbnail control at once.
+
+
+## Virtualized screenshot gallery (P5-05)
+
+P5-05 replaces the gallery `ItemsControl` with a WinUI `ItemsRepeater` using `UniformGridLayout`. It is hosted by a fixed-height vertical `ScrollViewer`, which provides a finite viewport and user scrolling. The layout wraps items horizontally and sizes each card from the responsive available width. Unlike `ItemsControl`, `ItemsRepeater` virtualizes its UI layout; its `ElementPrepared` and `ElementClearing` lifecycle events are used instead of relying on Loaded/Unloaded events for recycled elements. See [Microsoft's ItemsRepeater guidance](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/items-repeater).
+
+The gallery query still reads all capture metadata for the selected session in persisted sequence order. Those data objects are lightweight and do not contain decoded images. A thumbnail decode starts only after the repeater realizes its card. Cache hits return caller-owned bitmap copies; cache misses read only the project-contained persisted thumbnail PNG, check its size and dimensions, decode to BGRA8, and populate the App-owned 64 MiB LRU cache.
+
+Each realized card receives a unique preview request token. When the repeater clears/recycles that element, the handler cancels the request, detaches the Image.Source, and disposes its `SoftwareBitmapSource`. If a decode completes after an element has been recycled, the request-token and project-identity checks prevent the stale result from being assigned; the unused source is disposed. Clearing the gallery's ObservableCollection on collapse, refresh, Undo, or page navigation also clears realized elements through the repeater lifecycle.
+
+Virtualization bounds realized UI and display bitmap sources, while the shared LRU cache bounds resident decoded pixel memory. The complete capture metadata list and project database query remain materialized for the selected session; this task does not add incremental database paging. A 500-capture Windows UI test and measured peak-realized-item/cache evidence remain required before P5-05 is checked.

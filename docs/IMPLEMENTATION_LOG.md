@@ -1273,4 +1273,28 @@ This log records completed implementation chunks and verification evidence. It i
 
 **Manual acceptance:** Pending on Windows 11 x64. Verify gallery expand/collapse, stored sequence order, previews, empty sessions, missing/corrupt thumbnail placeholders, refresh after capture, Undo removal, and resource release when navigating away.
 
-**Next:** P5-05 — Virtualize the gallery, after P5-04 CI and manual acceptance are verified.
+**Next:** P5-05 — Virtualize the gallery. P5-04's automated CI gate has passed; its manual Windows acceptance remains an open verification item.
+
+
+## 2026-12-27 — P5-05: virtualize the screenshot gallery
+
+**Branch:** `feature/p5-05-gallery-virtualization`  
+**Task ID:** P5-05 — Virtualize the gallery  
+**Base:** P5-04 merge commit `3706fe1e891021514d7e72b95d7d323a458ff7d4`  
+**Implementation commit:** `7c4a7ca5ef440fb42e656aca20400b8a6cf6c5ad`
+
+**Implemented:**
+- Replaced the gallery's non-virtualized `ItemsControl` / `WrapGrid` with WinUI `ItemsRepeater` using `UniformGridLayout` inside a bounded-height vertical `ScrollViewer`. The bounded viewport lets the repeater virtualize realized card elements while retaining a responsive wrapping layout.
+- Gallery loading now materializes only lightweight capture metadata. It no longer decodes a `SoftwareBitmapSource` for every capture before displaying the gallery.
+- The `ElementPrepared` lifecycle starts thumbnail decode for an item when the repeater realizes its card. Cache hits use independent caller-owned copies; cache misses read only the validated persisted thumbnail file, decode to BGRA8, and populate the shared 64 MiB LRU cache.
+- The `ElementClearing` lifecycle cancels the card's pending preview request, detaches its image source, and disposes its displayed `SoftwareBitmapSource`. A request identity check prevents an older async decode from assigning an image to a recycled element.
+- Clearing a session gallery on collapse, refresh, Undo, or navigation removes its metadata items and causes realized repeater elements to release their display resources. The cache itself remains App-owned and bounded.
+- Original images remain unopened by gallery rendering. The gallery uses only project-contained persisted thumbnail paths. Missing/corrupt previews continue to show per-card placeholders.
+
+**Tests:** The existing Windows CI compiles the WinUI/XAML surface and runs the repository test suites. No new Infrastructure test was appropriate for the ItemsRepeater lifecycle itself; the required 500-capture scroll, recycle, cancellation, and memory checks are documented as manual Windows acceptance.
+
+**Verification:** Windows PR CI pending. No local Windows build, interactive UI test, or numeric performance measurement is claimed from this environment.
+
+**Manual acceptance:** Pending on Windows 11 x64. Use a disposable 500-capture project with valid thumbnails. Confirm that the repeater realizes only viewport/near-viewport elements, scrolls smoothly to the last capture, releases image sources as cards are recycled, survives rapid scrolling and gallery collapse/reopen without stale images or exceptions, and keeps the cache's `CachedBytes` within the 64 MiB resident budget.
+
+**Next:** P5-06 — Add single selection, after P5-05 CI and manual virtualization acceptance are verified. P5-04 manual gallery acceptance remains outstanding.

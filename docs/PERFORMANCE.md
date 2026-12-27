@@ -20,11 +20,11 @@ The handoff's scenarios are test targets, not marketing claims. Numeric RAM/star
 
 ## Current status
 
-No application build or performance measurement has been run. The initial test-machine profile is pending P0-07.
+Windows CI builds and test runs are recorded in the implementation log. No numeric application performance measurement has been run; the documented Windows test-machine profile is recorded in the implementation log.
 
 
 ## Thumbnail cache implementation status
 
 P5-03 adds the App-owned `ThumbnailBitmapCache` with a 64 MiB resident decoded-pixel budget. The cache stores independent BGRA8 `SoftwareBitmap` copies, keys entries by project and capture IDs, and evicts least-recently-used entries until a new item fits. A single preview larger than the entire budget is rejected without displacing current entries. Cache-hit results are caller-owned copies and must be disposed by the gallery/view code; these outstanding copies are outside the resident cache budget and remain subject to the gallery virtualization limits in P5-05.
 
-The cache does not yet load or decode gallery items. P5-04/P5-05 connect visible and near-visible gallery items to on-demand thumbnail loading and cache population. Performance measurements remain pending on the documented Windows test machine; the 64 MiB value is an initial application-managed cache budget, not a measured total-process memory guarantee.
+P5-04 connects the session gallery to persisted thumbnails and the cache. P5-05 hosts the grid in a bounded ScrollViewer with a virtualizing ItemsRepeater/UniformGridLayout; ElementPrepared loads thumbnails for realized viewport/near-viewport cards, while ElementClearing cancels pending work and releases display sources. The metadata list remains materialized for the selected session, but decoded display images are not created for every capture. The 64 MiB value is the resident decoded-pixel cache budget, not a measured total-process memory guarantee. A 500-capture scroll/recycle test and numeric performance measurements remain pending.

@@ -8,15 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p5-04-screenshot-gallery-grid`
+**Current task branch:** `feature/p5-05-gallery-virtualization`
 
 ## Recovery snapshot
 
 - **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
 - **Current milestone:** Phase 5 — Build the gallery and image management (in progress).
-- **Current task:** P5-04 — Create the screenshot gallery grid. Windows CI and manual gallery acceptance are pending. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-12 notifications, P4-13 Pause/Undo, P4-14 manual image import, and P4-15 real screenshot proof remains outstanding.
-- **Last merged feature implementation:** P5-03 — bounded thumbnail bitmap cache, merged in PR [#56](https://github.com/armanpreet-singh/ShotBinder/pull/56) at `f77b18e48e9b7a5303536adec9c297d6b037e5b7`. Post-merge Windows Actions run [#51965621759](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51965621759) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests. P4-15 real 20-screenshot Snipping Tool acceptance remains outstanding.
-- **Current implementation task:** P5-04 — Create the screenshot gallery grid. Commit `4f001956aeed450f19497165a27f0720882d0e0e` on `feature/p5-04-screenshot-gallery-grid` adds the read-only session capture query, project-contained thumbnail loading, cache-backed preview rendering, and sequence-ordered session gallery. Three Infrastructure tests were added. Windows PR CI and manual Windows UI acceptance are pending. P5-05 virtualization is next after P5-04 verification. P4-15 real Snipping Tool and lifecycle/notification acceptance remains outstanding.
+- **Current task:** P5-05 — Virtualize the screenshot gallery. Implementation is on `feature/p5-05-gallery-virtualization`; Windows CI and manual 500-capture acceptance are pending. P5-04's PR #57 Windows CI passed, but manual gallery acceptance remains outstanding. Interactive acceptance for P4-10 hotkeys, P4-11 tray/taskbar, P4-12 notifications, P4-13 Pause/Undo, P4-14 manual image import, and P4-15 real screenshot proof remains outstanding.
+- **Last merged feature implementation:** P5-04 — screenshot gallery grid, merged in PR [#57](https://github.com/armanpreet-singh/ShotBinder/pull/57) at `3706fe1e891021514d7e72b95d7d323a458ff7d4`. Windows Actions run [#52055723914](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52055723914) passed toolchain verification, the packaged WinUI probe, restore, formatting, Release build, and automated tests. Manual Windows gallery acceptance remains outstanding. P4-15 real 20-screenshot Snipping Tool acceptance remains outstanding.
+- **Current implementation task:** P5-05 — Virtualize the gallery on `feature/p5-05-gallery-virtualization`. The non-virtualized ItemsControl has been replaced with a bounded-scrollviewer ItemsRepeater/UniformGridLayout. Thumbnail decode now starts only for realized elements, and ElementClearing cancels requests and disposes display sources. P5-05 Windows PR CI and manual 500-capture acceptance are pending. P5-04 merged PR #57 with green Windows CI; its manual gallery acceptance is still outstanding. P4-15 real Snipping Tool and lifecycle/notification acceptance remains outstanding.
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
@@ -305,3 +305,11 @@
 - P5-04 work is isolated on `feature/p5-04-screenshot-gallery-grid`, beginning at integration head `f77b18e48e9b7a5303536adec9c297d6b037e5b7`. Implementation commit: `4f001956aeed450f19497165a27f0720882d0e0e`.
 - P5-04 code and tests are committed; documentation records that its PR CI and manual Windows gallery checks are pending. Do not mark P5-04 complete until both required verification gates pass.
 - The GitHub view cannot establish whether the user's separate local clone contains uncommitted work. No remote branches, commits, or main-branch history were reset or rewritten.
+
+
+## 2026-12-27 resume update — P5-05
+
+- P5-04 merged in PR #57 at `3706fe1e891021514d7e72b95d7d323a458ff7d4`. Its Windows Actions run #52055723914 succeeded across the packaged WinUI probe, restore, format, Release build, and automated test steps. P5-04 remains unchecked until manual Windows gallery acceptance is recorded.
+- P5-05 is isolated on `feature/p5-05-gallery-virtualization`, created from integration head `3706fe1e891021514d7e72b95d7d323a458ff7d4`. Implementation commit: `7c4a7ca5ef440fb42e656aca20400b8a6cf6c5ad`.
+- P5-05 removes eager decoding of every thumbnail. A bounded ScrollViewer hosts ItemsRepeater/UniformGridLayout; viewport element lifecycle events own asynchronous preview load, cancellation, and displayed bitmap disposal.
+- P5-05 CI and manual 500-capture virtualization acceptance are pending. Do not mark P5-05 complete until those gates pass.
