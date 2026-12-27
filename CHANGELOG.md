@@ -113,3 +113,6 @@ All notable changes to ShotBinder are documented here.
 
 
 - P5-06 single selection merged in PR [#59](https://github.com/armanpreet-singh/ShotBinder/pull/59) at `ea415b9e0b05865d8d21cdbdb559b3a744863891`. PR-head run [#52058047845](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52058047845) and post-merge integration run [#52058423621](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52058423621) passed Windows toolchain and packaged WinUI checks, restore, formatting, Release build (0 warnings/errors), and 434 tests (127 Core + 307 Infrastructure, 0 failed/skipped). Manual Windows interaction acceptance remains pending, so P5-06 stays unchecked. Documentation follow-up PR [#60](https://github.com/armanpreet-singh/ShotBinder/pull/60) merged at `575ae962c0acde3dee77bad4ed0142a5ac26cae3` after its Windows CI run [#52058591389](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52058591389) passed.
+
+### Packaging workflow (in progress)
+- Started a dedicated hosted-Windows GitHub Actions workflow to package the actual ShotBinder app as a signed x64 MSIX artifact for manual testing without a local Visual Studio/Windows SDK install. The ephemeral test signing key remains runner-only; only the public certificate is distributed. Packaging workflow verification is pending.

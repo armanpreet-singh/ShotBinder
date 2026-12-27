@@ -1325,3 +1325,30 @@ This log records completed implementation chunks and verification evidence. It i
 **Manual acceptance:** Pending on Windows 11 x64. Follow the P5-06 test in `docs/TESTING.md`. Keep the task unchecked until pointer/keyboard behavior, one-at-a-time selection, virtualization recycling, refresh preservation/reset, clearing after collapse/session switch/navigation/Undo, and read-only behavior are recorded.
 
 **Next:** P5-07 — Add multi-selection, after P5-06 manual Windows acceptance is recorded. P5-04 gallery interaction and P5-05 500-capture virtualization acceptance also remain outstanding.
+
+
+## 2026-12-27 — CI MSIX packaging workflow (implementation in progress)
+
+**Branch:** `feature/ci-msix-test-packaging`  
+**Base:** `feature/v1-development`
+
+**Goal:** Provide a seven-day GitHub Actions artifact containing an installable x64 MSIX of the actual ShotBinder app so a Windows tester does not need a local Visual Studio/Windows SDK installation.
+
+**Repository inspection:**
+- Existing `.github/workflows/ci.yml` builds/tests the actual solution on `windows-latest`; it was not modified.
+- SDK is pinned to 10.0.405.
+- App project uses Windows App SDK 2.7.2, Windows SDK Build Tools NuGet 10.0.26100.9457, x64, `AssemblyName=ShotBinder`, and MSIX tooling.
+- Manifest identity is `ShotBinder.App`, publisher `CN=ShotBinder Development`; project currently sets `AppxPackageSigningEnabled=false`.
+- Package signing uses an ephemeral self-signed certificate created on the runner. Only the public CER is intended for artifact upload; the temporary PFX is excluded and removed.
+- Installer checks dependencies from the generated MSIX manifest and does not equate the .NET 10 runtime with Windows App SDK runtime availability.
+
+**Implemented on branch:**
+- `.github/workflows/package-shotbinder.yml`
+- `scripts/package/Install-ShotBinder.ps1`
+- `scripts/package/Uninstall-ShotBinder.ps1`
+- `scripts/package/README-INSTALLATION.md`
+- Documentation updates describing CI-generated test packages and local tester workflow.
+
+**Verification:** Pending first GitHub Actions execution. A valid package, successful signature verification, uploaded artifact, artifact size, and local install/launch have not yet been verified. The runtime dependency report will be based on the actual generated MSIX manifest.
+
+**Manual acceptance remains open:** P5-04, P5-05 and P5-06 are not marked accepted. P5-07 has not started.

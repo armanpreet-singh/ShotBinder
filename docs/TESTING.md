@@ -755,3 +755,36 @@ Run the packaged app on Windows 11 x64 with a disposable project containing one 
 9. Verify selection and refresh do not change capture metadata, sequence order, original screenshot bytes, or thumbnail files. Confirm no full-resolution original is opened when selecting a card.
 
 Record the Windows build, app commit, fixture size, pointer/keyboard results, selected-capture sequence, refresh/recycle/Undo behavior, and database/original-file integrity in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Keep P5-06 unchecked until this acceptance is recorded.
+
+
+## CI-generated ShotBinder MSIX for manual Windows acceptance
+
+Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an installable build produced by a hosted Windows runner. This workflow packages the actual ShotBinder app; the separate temporary packaged WinUI CI probe is not the deliverable.
+
+1. Run the dedicated package workflow manually from the integration branch, or use the artifact created by an automatic run after relevant app/package changes.
+2. Download and extract the `ShotBinder-Windows-x64-MSIX` Actions artifact (retained for seven days).
+3. Inspect `README-INSTALLATION.md` and `RUNTIME-DEPENDENCIES.json`. These describe the generated app package and exact framework dependencies found in its embedded manifest.
+4. Open PowerShell in the extracted directory and run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\Install-ShotBinder.ps1
+```
+
+The installer verifies the MSIX signature and that the signer matches the public certificate and package publisher. It imports only that test certificate into `LocalMachine\TrustedPeople` when it is not already trusted. This is an explicit certificate trust change and may require an elevated PowerShell window. It does not change Developer Mode or OS-wide sideloading settings.
+
+The application uses Windows App SDK 2.7.2. Do not assume .NET 10 by itself supplies the Windows App Runtime. The generated MSIX manifest is inspected by CI and the installer checks the exact framework package dependencies declared there. If a dependency is missing, install the Microsoft-signed x64 Windows App Runtime satisfying that manifest requirement from the official [Windows App SDK downloads page](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads), then rerun the installer. Visual Studio and the Windows SDK are build tools and are not needed to launch a packaged app.
+
+Uninstall the test app with:
+
+```powershell
+.\Uninstall-ShotBinder.ps1
+```
+
+Certificate removal is a separate, opt-in action that removes only the thumbprint in the supplied `ShotBinder-Test.cer`:
+
+```powershell
+.\Uninstall-ShotBinder.ps1 -RemoveTestCertificate
+```
+
+A successful CI package job does not mean local installation or launch has passed. Record those checks on the target Windows PC before using the package for manual P5 acceptance.

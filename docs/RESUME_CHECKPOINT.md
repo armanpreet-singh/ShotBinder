@@ -323,3 +323,15 @@
 - Gallery cards provide accessible single selection by capture identity. Selection is reapplied during virtualization, survives refresh only when the capture remains, and clears after collapse, session switch, navigation, or Undo of the selected capture. Selection is transient and does not write to project data.
 - P5-06 remains unchecked until manual Windows acceptance verifies pointer and keyboard interaction, single-selection exclusivity, virtualization recycling, refresh, lifecycle clearing, and read-only behavior. P5-04 gallery interaction and P5-05 500-capture virtualization acceptance also remain outstanding.
 - **Next:** P5-07 — Add multi-selection, but begin only after the P5-06 manual Windows acceptance is recorded.
+
+
+## 2026-12-27 — CI MSIX packaging workflow work (in progress)
+
+- Feature branch: `feature/ci-msix-test-packaging`, based on `feature/v1-development`.
+- Adds a dedicated GitHub Actions workflow for packaging the actual `ShotBinder.App` project as signed x64 MSIX, separate from the existing build/test CI.
+- Adds an installation script that validates package/certificate publisher and thumbprint, checks package-manifest framework dependencies, installs the package, and verifies registration.
+- Adds a narrowly scoped uninstaller with opt-in removal of the exact public test certificate.
+- Adds installation README and runtime-dependency report generation.
+- The workflow and scripts have not yet been run on a hosted Windows runner; no MSIX artifact or successful signature verification is claimed yet.
+- Local tester requirements are intended to be Windows 11 x64 plus PowerShell. Visual Studio, Windows SDK and .NET SDK are required only on the hosted build runner.
+- P5-04 gallery acceptance, P5-05 500-capture virtualization acceptance and P5-06 single-selection acceptance remain outstanding. P5-07 is not started.
