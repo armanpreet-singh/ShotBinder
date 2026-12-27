@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
+using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
 using ShotBinder.Infrastructure.Storage;
@@ -122,6 +123,46 @@ public sealed class ProjectOpeningService
         }
 
         return counts;
+    }
+
+    /// <summary>
+    /// Lists the committed capture metadata for one session in stable sequence order.
+    /// </summary>
+    /// <param name="selectedProject">The project currently displayed by the caller.</param>
+    /// <param name="sessionId">Stable ID of the session whose captures are requested.</param>
+    /// <param name="cancellationToken">Token used to cancel database reads.</param>
+    /// <returns>Capture metadata ordered by the persisted session sequence.</returns>
+    /// <remarks>
+    /// The project descriptor, database schema, and stored Project row are revalidated before
+    /// reading. The session must belong to that project. The read-only query returns metadata
+    /// only; it does not open original images or thumbnails.
+    /// </remarks>
+    public async Task<IReadOnlyList<CaptureItem>> GetCapturesBySessionAsync(
+        Project selectedProject,
+        Guid sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        if (sessionId == Guid.Empty)
+        {
+            throw new ArgumentException("A session ID cannot be empty.", nameof(sessionId));
+        }
+
+        var validated = await OpenValidatedConnectionAsync(selectedProject, cancellationToken)
+            .ConfigureAwait(false);
+        await using var connection = validated.Connection;
+
+        var session = await new SessionRepository(connection)
+            .GetByIdAsync(sessionId, cancellationToken)
+            .ConfigureAwait(false);
+        if (session is null || session.ProjectId != validated.Project.Id)
+        {
+            throw new InvalidDataException(
+                "The selected session does not belong to the selected project.");
+        }
+
+        return await new CaptureRepository(connection)
+            .ListBySessionIdAsync(sessionId, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task<ValidatedProjectConnection> OpenValidatedConnectionAsync(
