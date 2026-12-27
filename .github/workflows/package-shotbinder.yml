@@ -29,7 +29,6 @@ jobs:
     name: Build, sign and package ShotBinder (x64)
     runs-on: windows-latest
     timeout-minutes: 45
-
     env:
       APP_PROJECT: src/ShotBinder.App/ShotBinder.App.csproj
       APP_ASSEMBLY: ShotBinder
@@ -53,34 +52,18 @@ jobs:
       - name: Verify source branch and SDK
         shell: pwsh
         run: |
-          if ((git branch --show-current) -ne 'feature/v1-development') {
-            throw "Packaging must use feature/v1-development."
-          }
+          if ((git branch --show-current) -ne 'feature/v1-development') { throw 'Packaging must use feature/v1-development.' }
           $sdk = dotnet --version
-          if ($LASTEXITCODE -ne 0 -or $sdk.Trim() -ne '10.0.405') {
-            throw "Expected .NET SDK 10.0.405, found '$sdk'."
-          }
-          $manifest = [xml](Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw)
-          $identity = $manifest.Package.Identity
-          if ($identity.Name -ne $env:PACKAGE_IDENTITY) {
-            throw "Unexpected package identity '$($identity.Name)'."
-          }
-          if ($identity.Publisher -ne $env:PACKAGE_PUBLISHER) {
-            throw "Unexpected package publisher '$($identity.Publisher)'."
-          }
-          $project = [xml](Get-Content $env:APP_PROJECT -Raw)
-          $assembly = $project.Project.PropertyGroup.AssemblyName
-          if ($assembly -ne $env:APP_ASSEMBLY) {
-            throw "Unexpected app assembly '$assembly'."
-          }
-          Write-Host "Source ref: feature/v1-development"
-          Write-Host "Commit: $(git rev-parse HEAD)"
-          Write-Host "SDK: $sdk"
-          Write-Host "Package identity: $($identity.Name)"
-          Write-Host "Publisher: $($identity.Publisher)"
-          Write-Host "Assembly: $assembly"
+          if ($LASTEXITCODE -ne 0 -or $sdk.Trim() -ne '10.0.405') { throw "Expected .NET SDK 10.0.405, found '$sdk'." }
+          [xml]$manifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          if ($manifest.Package.Identity.Name -ne $env:PACKAGE_IDENTITY) { throw 'Unexpected package identity.' }
+          if ($manifest.Package.Identity.Publisher -ne $env:PACKAGE_PUBLISHER) { throw 'Unexpected package publisher.' }
+          [xml]$project = Get-Content $env:APP_PROJECT -Raw
+          if ($project.Project.PropertyGroup.AssemblyName -ne $env:APP_ASSEMBLY) { throw 'Unexpected application assembly name.' }
+          Write-Host "Source commit: $(git rev-parse HEAD)"
+          Write-Host "SDK: $sdk; package: $($manifest.Package.Identity.Name); publisher: $($manifest.Package.Identity.Publisher)"
 
-      - name: Restore real ShotBinder solution
+      - name: Restore actual ShotBinder solution
         shell: pwsh
         run: |
           dotnet restore .\ShotBinder.sln -p:Platform=x64
@@ -92,7 +75,6 @@ jobs:
           $artifactRoot = Join-Path $env:RUNNER_TEMP 'shotbinder-package'
           $publishRoot = Join-Path $artifactRoot 'publish'
           New-Item -ItemType Directory -Force $publishRoot | Out-Null
-
           dotnet msbuild $env:APP_PROJECT `
             -restore `
             -target:Publish `
@@ -110,223 +92,127 @@ jobs:
             -property:PublishTrimmed=false `
             -binaryLogger:"$artifactRoot/ShotBinder.Package.binlog" `
             -verbosity:minimal 2>&1 | Tee-Object -FilePath "$artifactRoot/ShotBinder.Package.log"
-
-          if ($LASTEXITCODE -ne 0) {
-            throw "Publishing the actual ShotBinder.App project failed."
-          }
-
-          $msix = Get-ChildItem $publishRoot -Filter '*.msix' -File -Recurse |
-            Where-Object { $_.Name -notlike '*Test*' } |
-            Select-Object -First 1
-          if ($null -eq $msix) {
-            Get-ChildItem $publishRoot -Recurse | Format-Table FullName, Length
-            throw "The actual ShotBinder MSIX was not produced."
-          }
-
+          if ($LASTEXITCODE -ne 0) { throw 'Actual ShotBinder MSIX packaging failed.' }
+          $msix = Get-ChildItem $publishRoot -Filter '*.msix' -File -Recurse | Where-Object { $_.Name -notlike '*Test*' } | Select-Object -First 1
+          if (-not $msix) { Get-ChildItem $publishRoot -Recurse | Format-Table FullName, Length; throw 'Actual ShotBinder MSIX was not produced.' }
           Copy-Item $msix.FullName (Join-Path $artifactRoot 'ShotBinder.msix') -Force
           "ARTIFACT_ROOT=$artifactRoot" >> $env:GITHUB_ENV
           "PACKAGE_PATH=$(Join-Path $artifactRoot 'ShotBinder.msix')" >> $env:GITHUB_ENV
-          Write-Host "Actual MSIX: $($msix.FullName)"
-          Write-Host "Package bytes: $((Get-Item (Join-Path $artifactRoot 'ShotBinder.msix')).Length)"
+          Write-Host "MSIX bytes: $((Get-Item (Join-Path $artifactRoot 'ShotBinder.msix')).Length)"
 
       - name: Inspect generated MSIX and runtime dependencies
         shell: pwsh
         run: |
           $inspection = Join-Path $env:ARTIFACT_ROOT 'inspection'
           New-Item -ItemType Directory -Force $inspection | Out-Null
-
-          $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" `
-            -Filter MakeAppx.exe -File -Recurse |
-            Sort-Object FullName -Descending |
-            Select-Object -First 1
-          if ($null -eq $makeAppx) {
-            throw "MakeAppx.exe was not found on the hosted Windows runner."
-          }
-
+          $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter MakeAppx.exe -File -Recurse | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeAppx) { throw 'MakeAppx.exe was not found.' }
           & $makeAppx.FullName unpack /p $env:PACKAGE_PATH /d (Join-Path $inspection 'unpacked') /o
-          if ($LASTEXITCODE -ne 0) { throw "MakeAppx could not inspect the actual MSIX." }
-
-          $appxManifestPath = Join-Path $inspection 'unpacked\AppxManifest.xml'
-          if (-not (Test-Path $appxManifestPath)) {
-            throw "Generated AppxManifest.xml is missing from the MSIX."
-          }
-
-          [xml]$appxManifest = Get-Content $appxManifestPath -Raw
-          $ns = [System.Xml.XmlNamespaceManager]::new($appxManifest.NameTable)
+          if ($LASTEXITCODE -ne 0) { throw 'MakeAppx could not unpack the actual ShotBinder MSIX.' }
+          $manifestPath = Join-Path $inspection 'unpacked\AppxManifest.xml'
+          if (-not (Test-Path $manifestPath)) { throw 'Generated AppxManifest.xml is missing.' }
+          [xml]$appx = Get-Content $manifestPath -Raw
+          $ns = [System.Xml.XmlNamespaceManager]::new($appx.NameTable)
           $ns.AddNamespace('f', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
-
-          $identity = $appxManifest.SelectSingleNode('/f:Package/f:Identity', $ns)
-          if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:PACKAGE_PUBLISHER) {
-            throw "Generated MSIX identity or publisher does not match ShotBinder."
-          }
-
-          $dependencies = $appxManifest.SelectNodes('/f:Package/f:Dependencies/*', $ns)
-          $frameworkDependencies = @()
-          foreach ($dependency in $dependencies) {
-            if ($dependency.LocalName -eq 'PackageDependency') {
-              $frameworkDependencies += [PSCustomObject]@{
-                Name = $dependency.Name
-                Publisher = $dependency.Publisher
-                MinVersion = $dependency.MinVersion
-                ProcessorArchitecture = $dependency.ProcessorArchitecture
+          $identity = $appx.SelectSingleNode('/f:Package/f:Identity', $ns)
+          if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:PACKAGE_PUBLISHER) { throw 'Generated MSIX identity or publisher mismatch.' }
+          $dependencies = @(
+            $appx.SelectNodes('/f:Package/f:Dependencies/f:PackageDependency', $ns) |
+              ForEach-Object {
+                [PSCustomObject]@{
+                  Name = $_.Name
+                  Publisher = $_.Publisher
+                  MinVersion = $_.MinVersion
+                  ProcessorArchitecture = $_.ProcessorArchitecture
+                }
               }
-            }
-          }
-
-          $runtimeReport = [PSCustomObject]@{
-            GeneratedManifest = $appxManifestPath
+          )
+          $report = [PSCustomObject]@{
             Identity = $identity.Name
             Publisher = $identity.Publisher
-            FrameworkDependencies = @($frameworkDependencies)
-            Note = 'The installer checks these exact manifest dependencies on the target machine.'
+            FrameworkDependencies = $dependencies
+            WindowsAppSdkNuget = $env:WINDOWS_APP_SDK_VERSION
+            DeploymentModel = 'Framework-dependent; runtime prerequisites are taken from generated package manifest.'
           }
+          $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Encoding utf8
+          Write-Host ($report | ConvertTo-Json -Depth 8)
 
-          $runtimeReport | ConvertTo-Json -Depth 8 |
-            Set-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Encoding utf8
-
-          Write-Host ($runtimeReport | ConvertTo-Json -Depth 8)
-
-      - name: Generate ephemeral test certificate and sign MSIX
+      - name: Generate ephemeral test certificate and sign
         shell: pwsh
         run: |
           $certPath = Join-Path $env:ARTIFACT_ROOT 'ShotBinder-Test.cer'
           $pfxPath = Join-Path $env:RUNNER_TEMP 'ShotBinder-Test-ephemeral.pfx'
           $passwordText = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
-          $password = ConvertTo-SecureString -String $passwordText -Force -AsPlainText
+          $password = ConvertTo-SecureString $passwordText -Force -AsPlainText
           $thumbprint = $null
-
           try {
             $certificate = New-SelfSignedCertificate `
               -Type Custom `
               -Subject $env:PACKAGE_PUBLISHER `
-              -FriendlyName 'ShotBinder CI ephemeral test signing certificate' `
+              -FriendlyName 'ShotBinder CI ephemeral test certificate' `
               -CertStoreLocation 'Cert:\CurrentUser\My' `
-              -KeyAlgorithm RSA `
-              -KeyLength 3072 `
-              -HashAlgorithm SHA256 `
-              -KeyUsage DigitalSignature `
-              -KeyExportPolicy Exportable `
+              -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 `
+              -KeyUsage DigitalSignature -KeyExportPolicy Exportable `
               -NotAfter (Get-Date).AddDays(14) `
-              -TextExtension @(
-                '2.5.29.37={text}1.3.6.1.5.5.7.3.3',
-                '2.5.29.19={text}'
-              )
-
+              -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
             $thumbprint = $certificate.Thumbprint
-            if ($certificate.Subject -ne $env:PACKAGE_PUBLISHER) {
-              throw "Generated certificate subject does not match the package publisher."
-            }
-
-            Export-PfxCertificate `
-              -Cert "Cert:\CurrentUser\My\$thumbprint" `
-              -FilePath $pfxPath `
-              -Password $password | Out-Null
-
-            Export-Certificate `
-              -Cert "Cert:\CurrentUser\My\$thumbprint" `
-              -FilePath $certPath | Out-Null
-
-            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" `
-              -Filter SignTool.exe -File -Recurse |
+            if ($certificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Certificate subject does not match manifest publisher.' }
+            Export-PfxCertificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $pfxPath -Password $password | Out-Null
+            Export-Certificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $certPath | Out-Null
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter SignTool.exe -File -Recurse |
               Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
-              Sort-Object FullName -Descending |
-              Select-Object -First 1
-
-            if ($null -eq $signtool) {
-              throw "x64 SignTool.exe was not found on the hosted Windows runner."
-            }
-
+              Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw 'x64 SignTool.exe was not found.' }
             & $signtool.FullName sign /fd SHA256 /f $pfxPath /p $passwordText $env:PACKAGE_PATH
-            if ($LASTEXITCODE -ne 0) { throw "SignTool failed to sign ShotBinder.msix." }
-
+            if ($LASTEXITCODE -ne 0) { throw 'SignTool failed to sign ShotBinder.msix.' }
             & $signtool.FullName verify /pa /v $env:PACKAGE_PATH
-            if ($LASTEXITCODE -ne 0) { throw "SignTool signature verification failed." }
-
+            if ($LASTEXITCODE -ne 0) { throw 'SignTool signature verification failed.' }
             $signature = Get-AuthenticodeSignature -FilePath $env:PACKAGE_PATH
-            if ($signature.Status -ne 'Valid') {
-              throw "PowerShell signature validation returned '$($signature.Status)'."
-            }
-
-            if ($signature.SignerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) {
-              throw "Signed package signer subject does not match manifest publisher."
-            }
-
-            $cer = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
-            if ($cer.Thumbprint -ne $thumbprint -or $cer.Subject -ne $env:PACKAGE_PUBLISHER) {
-              throw "Exported public certificate does not match the ephemeral signing certificate."
-            }
-
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw "Signature check failed: $($signature.Status)." }
+            $publicCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
+            if ($publicCert.Thumbprint -ne $thumbprint -or $publicCert.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Exported public certificate mismatch.' }
             "SIGNING_THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
-            Write-Host "MSIX signature status: $($signature.Status)"
-            Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-            Write-Host "Thumbprint: $thumbprint"
+            Write-Host "Signature valid; signer=$($signature.SignerCertificate.Subject); thumbprint=$thumbprint"
           }
           finally {
-            Remove-Item -LiteralPath $pfxPath -Force -ErrorAction SilentlyContinue
+            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
             $passwordText = $null
             $password = $null
           }
 
-      - name: Create installation scripts and instructions
+      - name: Add installation scripts and validate PowerShell syntax
         shell: pwsh
         run: |
-          $templateRoot = Join-Path $PWD 'scripts/package'
-          $destination = $env:ARTIFACT_ROOT
           foreach ($file in @('Install-ShotBinder.ps1', 'Uninstall-ShotBinder.ps1', 'README-INSTALLATION.md')) {
-            Copy-Item (Join-Path $templateRoot $file) $destination
+            Copy-Item (Join-Path $PWD "scripts/package/$file") $env:ARTIFACT_ROOT
           }
-
-          $runtimeInfo = Get-Content (Join-Path $destination 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
-          $readmePath = Join-Path $destination 'README-INSTALLATION.md'
+          $runtime = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
+          $readmePath = Join-Path $env:ARTIFACT_ROOT 'README-INSTALLATION.md'
           $readme = Get-Content $readmePath -Raw
           $readme = $readme.Replace('@@APP_VERSION@@', '0.1.0.0')
-          $readme = $readme.Replace('@@WINDOWS_APP_SDK_VERSION@@', $env:WINDOWS_APP_SDK_VERSION)
-          $readme = $readme.Replace('@@RUNTIME_DEPENDENCIES@@', ($runtimeInfo | ConvertTo-Json -Depth 8))
           $readme = $readme.Replace('@@COMMIT@@', (git rev-parse HEAD))
-          Set-Content -Path $readmePath -Value $readme -Encoding utf8
-
+          $readme = $readme.Replace('@@WINDOWS_APP_SDK_VERSION@@', $env:WINDOWS_APP_SDK_VERSION)
+          $readme = $readme.Replace('@@RUNTIME_DEPENDENCIES@@', ($runtime | ConvertTo-Json -Depth 8))
+          Set-Content $readmePath $readme -Encoding utf8
           foreach ($file in @('Install-ShotBinder.ps1', 'Uninstall-ShotBinder.ps1')) {
-            $tokens = $null
-            $parseErrors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile(
-              (Join-Path $destination $file), [ref]$tokens, [ref]$parseErrors
-            ) | Out-Null
-            if ($parseErrors.Count -gt 0) {
-              $parseErrors | ForEach-Object { Write-Error $_.Message }
-              throw "PowerShell syntax validation failed for $file."
-            }
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:ARTIFACT_ROOT $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; throw "PowerShell parse failure: $file" }
           }
-          Write-Host 'Installer and uninstaller PowerShell syntax passed.'
+          Write-Host 'Installer and uninstaller syntax validated.'
 
-      - name: Verify package contents and private-key hygiene
+      - name: Verify deliverables and private-key hygiene
         shell: pwsh
         run: |
-          $required = @(
-            'ShotBinder.msix',
-            'ShotBinder-Test.cer',
-            'Install-ShotBinder.ps1',
-            'Uninstall-ShotBinder.ps1',
-            'README-INSTALLATION.md',
-            'RUNTIME-DEPENDENCIES.json'
-          )
-          foreach ($name in $required) {
-            if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $name) -PathType Leaf)) {
-              throw "Required package deliverable missing: $name"
-            }
-          }
+          $required = @('ShotBinder.msix','ShotBinder-Test.cer','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json')
+          foreach ($file in $required) { if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing deliverable: $file" } }
+          $privateFiles = Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Where-Object Extension -in '.pfx','.p12','.key','.pvk'
+          if ($privateFiles) { throw 'Private signing material must never be uploaded.' }
+          $size = (Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Measure-Object Length -Sum).Sum
+          "ARTIFACT_TOTAL_BYTES=$size" >> $env:GITHUB_ENV
+          Write-Host "Artifact payload size: $size bytes"
 
-          $forbidden = Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse |
-            Where-Object { $_.Extension -in '.pfx', '.p12', '.key', '.pvk' }
-          if ($forbidden) {
-            throw "Private signing material must never be uploaded."
-          }
-
-          $totalBytes = (Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse |
-            Measure-Object -Property Length -Sum).Sum
-          "ARTIFACT_TOTAL_BYTES=$totalBytes" >> $env:GITHUB_ENV
-          Write-Host "Artifact payload size: $totalBytes bytes"
-
-      - name: Upload signed test package
+      - name: Upload signed MSIX test artifact
         uses: actions/upload-artifact@v4
         with:
           name: ShotBinder-Windows-x64-MSIX
@@ -335,60 +221,47 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-      - name: Publish package summary
+      - name: Write Actions summary
         if: always()
         shell: pwsh
         run: |
-          $summary = @(
-            '# ShotBinder test package'
+          $lines = @(
+            '# ShotBinder Windows test package'
             ''
-            "- Source branch: feature/v1-development"
-            "- Source commit: $(git rev-parse HEAD)"
+            "- Source: feature/v1-development @ $(git rev-parse HEAD)"
             "- .NET SDK: $(dotnet --version)"
-            "- Architecture: x64"
-            "- Windows App SDK: $env:WINDOWS_APP_SDK_VERSION"
+            "- Windows App SDK NuGet: $env:WINDOWS_APP_SDK_VERSION"
             "- Package identity: $env:PACKAGE_IDENTITY"
             "- Publisher: $env:PACKAGE_PUBLISHER"
-            "- Artifact: ShotBinder-Windows-x64-MSIX"
-            "- Retention: 7 days"
+            "- Artifact: ShotBinder-Windows-x64-MSIX (7 days)"
             ''
-            '## Download'
+            'Download the artifact ZIP from the Artifacts section above this summary.'
             ''
-            'Open this run, expand Artifacts, and download ShotBinder-Windows-x64-MSIX.'
-            ''
-            '## Install'
-            ''
+            'Install:'
             '```powershell'
             'Set-ExecutionPolicy -Scope Process Bypass'
             '.\Install-ShotBinder.ps1'
             '```'
             ''
-            '## Uninstall'
-            ''
+            'Uninstall:'
             '```powershell'
             '.\Uninstall-ShotBinder.ps1'
+            '```'
             ''
-            'To additionally remove only this build public test certificate:'
-            ''
+            'Optional exact test-certificate cleanup:'
             '```powershell'
             '.\Uninstall-ShotBinder.ps1 -RemoveTestCertificate'
             '```'
           )
-          if ($env:ARTIFACT_TOTAL_BYTES) {
-            $summary += ''
-            $summary += "Artifact payload size: $env:ARTIFACT_TOTAL_BYTES bytes"
-          }
-          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($env:ARTIFACT_TOTAL_BYTES) { $lines += ''; $lines += "Payload size: $env:ARTIFACT_TOTAL_BYTES bytes" }
+          $lines | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
 
-      - name: Remove ephemeral certificate private key
+      - name: Remove ephemeral private key
         if: always()
         shell: pwsh
         run: |
           if ($env:SIGNING_THUMBPRINT) {
-            $certificate = Get-Item "Cert:\CurrentUser\My\$env:SIGNING_THUMBPRINT" -ErrorAction SilentlyContinue
-            if ($certificate) {
-              Remove-Item "Cert:\CurrentUser\My\$env:SIGNING_THUMBPRINT" -Force
-              Write-Host "Removed ephemeral certificate and private key."
-            }
+            $item = Get-Item "Cert:\CurrentUser\My\$env:SIGNING_THUMBPRINT" -ErrorAction SilentlyContinue
+            if ($item) { Remove-Item "Cert:\CurrentUser\My\$env:SIGNING_THUMBPRINT" -Force }
           }
           Remove-Item (Join-Path $env:RUNNER_TEMP 'ShotBinder-Test-ephemeral.pfx') -Force -ErrorAction SilentlyContinue
