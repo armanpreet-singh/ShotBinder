@@ -343,3 +343,14 @@
 - Root cause fixed on `fix/ci-msix-package-restore`: use default solution configurations for `dotnet restore ShotBinder.sln`; keep x64 explicit for the real App MSIX build.
 - No MSIX was built, signed, or uploaded in the first run. Follow-up PR Windows CI and a subsequent packaging workflow run are required before claiming completion.
 - P5-04, P5-05, and P5-06 manual acceptance remain unchecked. P5-07 remains unstarted.
+
+
+## 2026-12-27 — Packaging signing-chain correction pending
+
+- Packaging run [#52102082815](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52102082815) successfully restored the solution, built the actual ShotBinder x64 MSIX (30,472,519 bytes), and inspected its generated manifest.
+- The manifest has one Windows App SDK framework dependency: `Microsoft.WindowsAppRuntime.2`, Microsoft publisher, minimum version `2.7.2.0`. The official Windows App Runtime 2.7.2 x64 installer signature check passed. No VCLibs dependency was present.
+- SignTool signing succeeded, but `signtool verify /pa` failed because the ephemeral self-signed root was not trusted by the hosted runner's Authenticode provider. No app package artifact was uploaded.
+- Follow-up branch `fix/ci-msix-signature-chain-validation` adds temporary `CurrentUser\Root` trust on the isolated runner for SignTool verification and removes that trust in cleanup. The user's install script still trusts only the exact public certificate in `LocalMachine\TrustedPeople`.
+- The installer distinguishes an untrusted-chain warning from a missing/mismatched signer, then relies on Windows `Add-AppxPackage` to validate package installation after trust is established.
+- New PR and package run are pending. Do not report a downloadable MSIX or successful signature verification until the next package run uploads the artifact.
+- P5-04/05/06 manual acceptance remains unchecked; P5-07 remains unstarted.
