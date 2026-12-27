@@ -134,6 +134,34 @@ jobs:
             WindowsAppSdkNuget = $env:WINDOWS_APP_SDK_VERSION
             DeploymentModel = 'Framework-dependent; runtime prerequisites are taken from generated package manifest.'
           }
+          $payloads = @()
+          if ($dependencies | Where-Object { $_.Name -like 'Microsoft.WindowsAppRuntime*' }) {
+            $runtimeInstaller = Join-Path $env:ARTIFACT_ROOT 'WindowsAppRuntimeInstall-x64.exe'
+            $runtimeUrl = 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe'
+            Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimeInstaller -UseBasicParsing
+            $runtimeSignature = Get-AuthenticodeSignature -FilePath $runtimeInstaller
+            if ($runtimeSignature.Status -ne 'Valid' -or $runtimeSignature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+              throw 'The downloaded Windows App Runtime installer is not validly signed by Microsoft.'
+            }
+            $payloads += 'WindowsAppRuntimeInstall-x64.exe'
+            Write-Host "Included Microsoft Windows App Runtime 2.7.2 x64 installer: $($runtimeInstaller.Length) bytes"
+          }
+
+          if ($dependencies | Where-Object { $_.Name -like 'Microsoft.VCLibs*' }) {
+            $vclibsPath = Join-Path $env:ARTIFACT_ROOT 'Microsoft.VCLibs.x64.14.00.Desktop.appx'
+            $vclibsUrl = 'https://aka.ms/Microsoft.VCLibs.x64.14.00.Desktop.appx'
+            Invoke-WebRequest -Uri $vclibsUrl -OutFile $vclibsPath -UseBasicParsing
+            $vclibsSignature = Get-AuthenticodeSignature -FilePath $vclibsPath
+            if ($vclibsSignature.Status -ne 'Valid') { throw 'Microsoft VCLibs package signature validation failed.' }
+            $vclibsDependency = $dependencies | Where-Object { $_.Name -like 'Microsoft.VCLibs*' } | Select-Object -First 1
+            if ($vclibsSignature.SignerCertificate.Subject -ne $vclibsDependency.Publisher) {
+              throw 'Microsoft VCLibs signer does not match the generated MSIX dependency publisher.'
+            }
+            $payloads += 'Microsoft.VCLibs.x64.14.00.Desktop.appx'
+            Write-Host "Included Microsoft VCLibs x64 dependency package: $((Get-Item $vclibsPath).Length) bytes"
+          }
+
+          $report | Add-Member -NotePropertyName IncludedDependencyInstallers -NotePropertyValue $payloads
           $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Encoding utf8
           Write-Host ($report | ConvertTo-Json -Depth 8)
 
@@ -156,6 +184,7 @@ jobs:
               -NotAfter (Get-Date).AddDays(14) `
               -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
             $thumbprint = $certificate.Thumbprint
+            "SIGNING_THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
             if ($certificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Certificate subject does not match manifest publisher.' }
             Export-PfxCertificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $pfxPath -Password $password | Out-Null
             Export-Certificate -Cert "Cert:\CurrentUser\My\$thumbprint" -FilePath $certPath | Out-Null
@@ -165,13 +194,13 @@ jobs:
             if (-not $signtool) { throw 'x64 SignTool.exe was not found.' }
             & $signtool.FullName sign /fd SHA256 /f $pfxPath /p $passwordText $env:PACKAGE_PATH
             if ($LASTEXITCODE -ne 0) { throw 'SignTool failed to sign ShotBinder.msix.' }
+            Import-Certificate -FilePath $certPath -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
             & $signtool.FullName verify /pa /v $env:PACKAGE_PATH
             if ($LASTEXITCODE -ne 0) { throw 'SignTool signature verification failed.' }
             $signature = Get-AuthenticodeSignature -FilePath $env:PACKAGE_PATH
             if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -ne $env:PACKAGE_PUBLISHER) { throw "Signature check failed: $($signature.Status)." }
             $publicCert = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($certPath)
             if ($publicCert.Thumbprint -ne $thumbprint -or $publicCert.Subject -ne $env:PACKAGE_PUBLISHER) { throw 'Exported public certificate mismatch.' }
-            "SIGNING_THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
             Write-Host "Signature valid; signer=$($signature.SignerCertificate.Subject); thumbprint=$thumbprint"
           }
           finally {
@@ -201,16 +230,50 @@ jobs:
           }
           Write-Host 'Installer and uninstaller syntax validated.'
 
+      - name: Remove build and inspection intermediates from distribution folder
+        shell: pwsh
+        run: |
+          foreach ($path in @(
+            (Join-Path $env:ARTIFACT_ROOT 'publish'),
+            (Join-Path $env:ARTIFACT_ROOT 'inspection'),
+            (Join-Path $env:ARTIFACT_ROOT 'ShotBinder.Package.binlog'),
+            (Join-Path $env:ARTIFACT_ROOT 'ShotBinder.Package.log')
+          )) {
+            if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+          }
+
       - name: Verify deliverables and private-key hygiene
         shell: pwsh
         run: |
           $required = @('ShotBinder.msix','ShotBinder-Test.cer','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json')
           foreach ($file in $required) { if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing deliverable: $file" } }
+          $runtimeReport = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
+          foreach ($file in $runtimeReport.IncludedDependencyInstallers) {
+            if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing required runtime installer: $file" }
+          }
           $privateFiles = Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Where-Object Extension -in '.pfx','.p12','.key','.pvk'
           if ($privateFiles) { throw 'Private signing material must never be uploaded.' }
-          $size = (Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Measure-Object Length -Sum).Sum
+          $allowed = @('ShotBinder.msix','ShotBinder-Test.cer','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json','WindowsAppRuntimeInstall-x64.exe','Microsoft.VCLibs.x64.14.00.Desktop.appx')
+          $unexpected = Get-ChildItem $env:ARTIFACT_ROOT -File | Where-Object Name -notin $allowed
+          if ($unexpected) { throw "Unexpected file in distribution: $($unexpected.Name -join ', ')" }
+          $size = (Get-ChildItem $env:ARTIFACT_ROOT -File | Measure-Object Length -Sum).Sum
           "ARTIFACT_TOTAL_BYTES=$size" >> $env:GITHUB_ENV
+          $fileSummary = (Get-ChildItem $env:ARTIFACT_ROOT -File | ForEach-Object { "$($_.Name): $($_.Length) bytes" }) -join '; '
+          "ARTIFACT_FILES=$fileSummary" >> $env:GITHUB_ENV
           Write-Host "Artifact payload size: $size bytes"
+          Write-Host $fileSummary
+
+      - name: Upload packaging diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShotBinder-Packaging-Diagnostics
+          path: |
+            ${{ runner.temp }}/shotbinder-package/publish/
+            ${{ runner.temp }}/shotbinder-package/ShotBinder.Package.log
+            ${{ runner.temp }}/shotbinder-package/ShotBinder.Package.binlog
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload signed MSIX test artifact
         uses: actions/upload-artifact@v4
@@ -261,7 +324,9 @@ jobs:
         shell: pwsh
         run: |
           if ($env:SIGNING_THUMBPRINT) {
-            $item = Get-Item "Cert:\CurrentUser\My\$env:SIGNING_THUMBPRINT" -ErrorAction SilentlyContinue
-            if ($item) { Remove-Item "Cert:\CurrentUser\My\$env:SIGNING_THUMBPRINT" -Force }
+            foreach ($store in @('Cert:\CurrentUser\My','Cert:\CurrentUser\TrustedPeople')) {
+              $item = Get-ChildItem $store -ErrorAction SilentlyContinue | Where-Object Thumbprint -eq $env:SIGNING_THUMBPRINT
+              if ($item) { Remove-Item "$store\$env:SIGNING_THUMBPRINT" -Force }
+            }
           }
           Remove-Item (Join-Path $env:RUNNER_TEMP 'ShotBinder-Test-ephemeral.pfx') -Force -ErrorAction SilentlyContinue
