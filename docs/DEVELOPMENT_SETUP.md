@@ -132,48 +132,50 @@ Use a clean clone to verify that build outputs and machine-local files are not c
 
 ShotBinder's actual WinUI 3 application is packaged on GitHub-hosted Windows runners. A tester who only wants to install and manually exercise the app does **not** need Visual Studio, the Windows SDK, or the .NET SDK locally. Those tools remain runner/build prerequisites, not end-user runtime prerequisites.
 
-The dedicated workflow is [Package ShotBinder (Windows MSIX)](../.github/workflows/package-shotbinder.yml). It checks out `feature/v1-development`, uses the exact .NET SDK 10.0.405 pinned by `global.json`, restores `ShotBinder.sln`, and packages the real `src/ShotBinder.App/ShotBinder.App.csproj` as x64 Release MSIX. It is separate from `ci.yml`; it does not replace the repository's normal build/test workflow.
+The dedicated workflow is [Package ShotBinder (Windows MSIX)](../.github/workflows/package-shotbinder.yml). It checks out feature/v1-development, uses the exact .NET SDK 10.0.405 pinned by global.json, restores ShotBinder.sln, and packages the real src/ShotBinder.App/ShotBinder.App.csproj as x64 Release MSIX. It is separate from ci.yml; it does not replace the repository's normal build/test workflow.
 
-The workflow creates an ephemeral signing certificate whose subject exactly matches `CN=ShotBinder Development`. The package is signed and verified on the runner. Only `ShotBinder-Test.cer` is published. The private key and PFX remain in the runner's temporary environment and are removed before job completion. The signing certificate is self-signed and for local test sideloading only; it is not a production publisher identity.
+### Unsigned Windows 11 test package
+
+The test artifact is deliberately **unsigned**. At build time, CI adds Microsoft's reserved unsigned-package OID to the generated package manifest publisher:
+
+\`\`\`text
+CN=ShotBinder Development, OID.2.25.311729368913984317654407730594956997722=1
+\`\`\`
+
+This gives the unsigned test package a distinct package identity. It avoids generating a signing certificate, importing a certificate on the runner or tester PC, and distributing a PFX/CER. This mode is for Windows 11 local testing only, not production distribution. Microsoft documents the required OID and Add-AppxPackage -AllowUnsigned installation path here: https://learn.microsoft.com/windows/msix/package/unsigned-package
 
 ### Run or download a package
 
-- Run manually from GitHub Actions using **Package ShotBinder (Windows MSIX) → Run workflow**, choosing the integration branch. The workflow also runs after relevant application or packaging source changes are pushed to `feature/v1-development`.
-- Download the `ShotBinder-Windows-x64-MSIX` Actions artifact from the completed run. The artifact retention is seven days.
-- Extract the artifact ZIP. Open PowerShell in the extracted folder and inspect the scripts before running them.
+- Run manually from GitHub Actions using **Package ShotBinder (Windows MSIX) → Run workflow**, choosing the integration branch. The workflow also runs after relevant application or packaging source changes are pushed to feature/v1-development.
+- Download the ShotBinder-Windows-x64-MSIX Actions artifact from the completed run. The artifact retention is seven days.
+- Extract the artifact ZIP. Open PowerShell **as Administrator** in the extracted folder and inspect the scripts before running them.
 
 Install:
 
-```powershell
+\`\`\`powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\Install-ShotBinder.ps1
-```
+.\\Install-ShotBinder.ps1
+\`\`\`
 
-Trusting this self-signed test certificate in `LocalMachine\TrustedPeople` is an explicit machine trust change and requires an elevated PowerShell session if the exact certificate is not already trusted. The installer does not enable Developer Mode or change Windows sideloading policy. Only approve the trust change after verifying that the certificate came from the intended GitHub Actions run.
+The installer uses Add-AppxPackage -AllowUnsigned. Windows requires an elevated PowerShell session for unsigned packages containing executable content because they are installed for all users. It does not enable Developer Mode, modify sideloading policy, or change certificate stores.
 
-Uninstall the application:
+Uninstall:
 
-```powershell
-.\Uninstall-ShotBinder.ps1
-```
+\`\`\`powershell
+.\\Uninstall-ShotBinder.ps1
+\`\`\`
 
-To remove only the exact public certificate supplied with that artifact:
-
-```powershell
-.\Uninstall-ShotBinder.ps1 -RemoveTestCertificate
-```
-
-The uninstall script does not delete ShotBinder projects, screenshots, exports, or unrelated packages/certificates.
+The uninstaller removes only the exact ShotBinder unsigned test package identity.
 
 ### Windows App SDK runtime dependencies
 
-The app references Windows App SDK 2.7.2 and uses framework-dependent deployment to avoid bundling the SDK or Visual Studio. The actual generated MSIX `AppxManifest.xml` is unpacked during the packaging job; its `PackageDependency` entries are recorded in `RUNTIME-DEPENDENCIES.json` and embedded in `README-INSTALLATION.md`. The installer checks each declared framework's exact package name, publisher, and minimum version against the installed AppX packages.
+The app references Windows App SDK 2.7.2 and uses framework-dependent deployment to avoid bundling the SDK or Visual Studio. CI unpacks the generated MSIX AppxManifest.xml; its PackageDependency entries are recorded in RUNTIME-DEPENDENCIES.json and embedded in README-INSTALLATION.md. The installer checks each declared framework's exact package name, publisher, and minimum version against the installed AppX packages.
 
-Do not assume that .NET 10 alone supplies WinUI/Windows App SDK runtime components. If the generated manifest declares a framework package which is not present on the tester's PC, the installer stops with the exact dependency and directs the tester to the official Microsoft Windows App SDK downloads. Install the Microsoft-signed x64 Windows App Runtime version satisfying the generated manifest, then rerun the installer. The workflow does not bundle a duplicate runtime or download an unverified package.
+Do not assume that .NET 10 alone supplies WinUI/Windows App SDK runtime components. If the generated manifest declares a framework package which is not present on the tester's PC, CI includes the matching Microsoft-signed x64 runtime installer only when that dependency is declared. The installer validates Microsoft's signature and confirms the exact framework package identity, publisher, and minimum version after installation.
 
 Official references:
-- [Windows App SDK deployment overview](https://learn.microsoft.com/windows/apps/package-and-deploy/deploy-overview)
-- [Windows App SDK downloads and runtime installers](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
-- [Sign an MSIX package for testing](https://learn.microsoft.com/windows/msix/package/sign-msix-package-guide)
+- Create an unsigned MSIX package: https://learn.microsoft.com/windows/msix/package/unsigned-package
+- Windows App SDK deployment overview: https://learn.microsoft.com/windows/apps/package-and-deploy/deploy-overview
+- Windows App SDK downloads and runtime installers: https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads
 
-**Important validation boundary:** A green workflow proves that the actual application built, was packaged, signed, and uploaded. It does not prove that the artifact installs or launches on the tester's own PC. Record a successful local install/launch separately, followed by the P5-04, P5-05 and P5-06 manual acceptance checks.
+**Important validation boundary:** A green workflow proves that the actual application was built, packaged as an unsigned MSIX, structurally checked, and uploaded. It does not prove that the artifact installs or launches on the tester's own PC. Record a successful local install/launch separately, followed by the P5-04, P5-05 and P5-06 manual acceptance checks.
