@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using Microsoft.Extensions.Logging;
@@ -34,6 +35,7 @@ public sealed partial class ProjectDetailPage : Page
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
+    private readonly Dictionary<Guid, ToggleButton> _realizedGalleryCards = [];
     private Project? _selectedProject;
 
     public ProjectDetailPage()
@@ -279,7 +281,20 @@ public sealed partial class ProjectDetailPage : Page
                     capture => capture.Capture.Id == undoneCapture.Id);
                 if (galleryItem is not null)
                 {
+                    var wasSelected = galleryItem.IsSelected;
+                    galleryItem.IsSelected = false;
                     item.Captures.Remove(galleryItem);
+                    if (wasSelected)
+                    {
+                        var sessionIndex = FindSessionIndex(item.Session.Id);
+                        if (sessionIndex >= 0)
+                        {
+                            _sessions[sessionIndex] = _sessions[sessionIndex] with
+                            {
+                                GallerySelectionLabel = "No screenshot selected.",
+                            };
+                        }
+                    }
                 }
             }
 
@@ -782,6 +797,7 @@ public sealed partial class ProjectDetailPage : Page
                 {
                     IsGalleryExpanded = false,
                     GalleryStatusLabel = string.Empty,
+                    GallerySelectionLabel = "No screenshot selected.",
                 };
             }
 
@@ -802,6 +818,53 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void GalleryCaptureCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ToggleButton { Tag: CaptureGalleryItem selectedItem }
+            || !_projectLoaded
+            || _sessionTransitionRunning)
+        {
+            return;
+        }
+
+        var sessionIndex = -1;
+        for (var index = 0; index < _sessions.Count; index++)
+        {
+            if (_sessions[index].IsGalleryExpanded
+                && _sessions[index].Captures.Contains(selectedItem))
+            {
+                sessionIndex = index;
+                break;
+            }
+        }
+
+        if (sessionIndex < 0)
+        {
+            return;
+        }
+
+        var sessionItem = _sessions[sessionIndex];
+        foreach (var galleryItem in sessionItem.Captures)
+        {
+            var isSelected = galleryItem.Capture.Id == selectedItem.Capture.Id;
+            galleryItem.IsSelected = isSelected;
+
+            if (_realizedGalleryCards.TryGetValue(galleryItem.Capture.Id, out var card))
+            {
+                card.IsChecked = isSelected;
+                if (card.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
+                {
+                    selectionBorder.Opacity = isSelected ? 1d : 0d;
+                }
+            }
+        }
+
+        _sessions[sessionIndex] = sessionItem with
+        {
+            GallerySelectionLabel = $"Selected: {selectedItem.SequenceLabel}",
+        };
+    }
+
     private async Task LoadSessionGalleryAsync(SessionListItem selectedItem)
     {
         if (!_projectLoaded
@@ -812,6 +875,9 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         var sessionId = selectedItem.Session.Id;
+        var selectedCaptureId = selectedItem.Captures
+            .FirstOrDefault(capture => capture.IsSelected)
+            ?.Capture.Id;
         var loadVersion = checked(++_galleryLoadVersion);
         var targetIndex = FindSessionIndex(sessionId);
         if (targetIndex < 0)
@@ -828,6 +894,7 @@ public sealed partial class ProjectDetailPage : Page
                 GalleryStatusLabel = _sessions[index].Session.Id == sessionId
                     ? "Loading screenshots..."
                     : string.Empty,
+                GallerySelectionLabel = "No screenshot selected.",
             };
         }
 
@@ -856,8 +923,20 @@ public sealed partial class ProjectDetailPage : Page
             // realizes visible/near-visible cards and starts thumbnail work from ElementPrepared.
             foreach (var capture in captures)
             {
-                _sessions[targetIndex].Captures.Add(new CaptureGalleryItem(capture));
+                _sessions[targetIndex].Captures.Add(new CaptureGalleryItem(capture)
+                {
+                    IsSelected = capture.Id == selectedCaptureId,
+                });
             }
+
+            var restoredSelection = _sessions[targetIndex].Captures
+                .FirstOrDefault(galleryItem => galleryItem.IsSelected);
+            _sessions[targetIndex] = _sessions[targetIndex] with
+            {
+                GallerySelectionLabel = restoredSelection is null
+                    ? "No screenshot selected."
+                    : $"Selected: {restoredSelection.SequenceLabel}",
+            };
         }
         catch (Exception exception)
         {
@@ -882,13 +961,20 @@ public sealed partial class ProjectDetailPage : Page
         ItemsRepeater sender,
         ItemsRepeaterElementPreparedEventArgs args)
     {
-        if (args.Element is not FrameworkElement element
+        if (args.Element is not ToggleButton element
             || element.DataContext is not CaptureGalleryItem galleryItem
             || _selectedProject is not { } project
             || element.FindName("GalleryThumbnailImage") is not Image image
             || element.FindName("GalleryThumbnailStatusTextBlock") is not TextBlock statusTextBlock)
         {
             return;
+        }
+
+        _realizedGalleryCards[galleryItem.Capture.Id] = element;
+        element.IsChecked = galleryItem.IsSelected;
+        if (element.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
+        {
+            selectionBorder.Opacity = galleryItem.IsSelected ? 1d : 0d;
         }
 
         ReleaseGalleryPreview(element);
@@ -906,6 +992,11 @@ public sealed partial class ProjectDetailPage : Page
     {
         if (args.Element is FrameworkElement element)
         {
+            if (element.DataContext is CaptureGalleryItem galleryItem)
+            {
+                _realizedGalleryCards.Remove(galleryItem.Capture.Id);
+            }
+
             ReleaseGalleryPreview(element);
         }
     }
@@ -1167,14 +1258,21 @@ public sealed partial class ProjectDetailPage : Page
             {
                 IsGalleryExpanded = false,
                 GalleryStatusLabel = string.Empty,
+                GallerySelectionLabel = "No screenshot selected.",
             };
         }
     }
 
-    private static void DisposeGalleryItems(SessionListItem item)
+    private void DisposeGalleryItems(SessionListItem item)
     {
         // Clearing the source makes ItemsRepeater raise ElementClearing for realized
         // cards, where each viewport-owned preview is cancelled and disposed.
+        foreach (var capture in item.Captures)
+        {
+            capture.IsSelected = false;
+            _realizedGalleryCards.Remove(capture.Capture.Id);
+        }
+
         item.Captures.Clear();
     }
 
@@ -1260,6 +1358,8 @@ public sealed partial class ProjectDetailPage : Page
 
         public string GalleryStatusLabel { get; init; } = string.Empty;
 
+        public string GallerySelectionLabel { get; init; } = "No screenshot selected.";
+
         public string GalleryButtonLabel => IsGalleryExpanded
             ? "Hide screenshots"
             : "View screenshots";
@@ -1324,6 +1424,10 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         public CaptureItem Capture { get; }
+
+        public bool IsSelected { get; set; }
+
+        public string AccessibilityLabel => $"{SequenceLabel}, {FileNameLabel}";
 
         public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
 

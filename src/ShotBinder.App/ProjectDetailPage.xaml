@@ -232,6 +232,11 @@
                                                     Text="{Binding GalleryStatusLabel}"
                                                     TextWrapping="Wrap"
                                                     Visibility="{Binding GalleryStatusVisibility}" />
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding GallerySelectionLabel}"
+                                                    TextWrapping="Wrap" />
                                                 <ScrollViewer
                                                     Height="420"
                                                     HorizontalScrollMode="Disabled"
@@ -254,43 +259,60 @@
                                                         </ItemsRepeater.Layout>
                                                         <ItemsRepeater.ItemTemplate>
                                                             <DataTemplate>
-                                                                <StackPanel
-                                                                    HorizontalAlignment="Stretch"
+                                                                <ToggleButton
                                                                     Margin="0,0,12,12"
-                                                                    Spacing="6">
-                                                                    <Border
-                                                                        Height="120"
-                                                                        Padding="4"
-                                                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                                        BorderThickness="1"
-                                                                        CornerRadius="6">
-                                                                        <Grid>
-                                                                            <Image
-                                                                                x:Name="GalleryThumbnailImage"
-                                                                                Stretch="Uniform"
-                                                                                Visibility="Collapsed" />
+                                                                    Padding="0"
+                                                                    HorizontalContentAlignment="Stretch"
+                                                                    VerticalContentAlignment="Stretch"
+                                                                    Background="Transparent"
+                                                                    BorderThickness="0"
+                                                                    Tag="{Binding}"
+                                                                    Click="GalleryCaptureCard_Click"
+                                                                    AutomationProperties.Name="{Binding AccessibilityLabel}">
+                                                                    <Grid>
+                                                                        <StackPanel Spacing="6">
+                                                                            <Border
+                                                                                Height="120"
+                                                                                Padding="4"
+                                                                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                                                BorderThickness="1"
+                                                                                CornerRadius="6">
+                                                                                <Grid>
+                                                                                    <Image
+                                                                                        x:Name="GalleryThumbnailImage"
+                                                                                        Stretch="Uniform"
+                                                                                        Visibility="Collapsed" />
+                                                                                    <TextBlock
+                                                                                        x:Name="GalleryThumbnailStatusTextBlock"
+                                                                                        HorizontalAlignment="Center"
+                                                                                        VerticalAlignment="Center"
+                                                                                        FontSize="12"
+                                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                                        Text="Loading preview..."
+                                                                                        TextAlignment="Center"
+                                                                                        TextWrapping="Wrap" />
+                                                                                </Grid>
+                                                                            </Border>
                                                                             <TextBlock
-                                                                                x:Name="GalleryThumbnailStatusTextBlock"
-                                                                                HorizontalAlignment="Center"
-                                                                                VerticalAlignment="Center"
+                                                                                FontWeight="SemiBold"
+                                                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                                Text="{Binding SequenceLabel}" />
+                                                                            <TextBlock
                                                                                 FontSize="12"
                                                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                                Text="Loading preview..."
-                                                                                TextAlignment="Center"
-                                                                                TextWrapping="Wrap" />
-                                                                        </Grid>
-                                                                    </Border>
-                                                                    <TextBlock
-                                                                        FontWeight="SemiBold"
-                                                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                                                        Text="{Binding SequenceLabel}" />
-                                                                    <TextBlock
-                                                                        FontSize="12"
-                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                        Text="{Binding FileNameLabel}"
-                                                                        TextTrimming="CharacterEllipsis" />
-                                                                </StackPanel>
+                                                                                Text="{Binding FileNameLabel}"
+                                                                                TextTrimming="CharacterEllipsis" />
+                                                                        </StackPanel>
+                                                                        <Border
+                                                                            x:Name="GalleryCardSelectionBorder"
+                                                                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                                                            BorderThickness="2"
+                                                                            CornerRadius="8"
+                                                                            IsHitTestVisible="False"
+                                                                            Opacity="0" />
+                                                                    </Grid>
+                                                                </ToggleButton>
                                                             </DataTemplate>
                                                         </ItemsRepeater.ItemTemplate>
                                                     </ItemsRepeater>
