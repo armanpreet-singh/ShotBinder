@@ -383,3 +383,12 @@
 - P5-05 not tested: no 500-capture fixture, scroll/recycle test, realized-element count, or 64 MiB cache measurement supplied. Keep P5-05 unchecked.
 - P5-06 initial-state pass only: the gallery reports "No screenshot selected" before interaction. Mouse/keyboard selection, exclusivity, virtualization recycling, refresh, Undo, lifecycle clearing, and read-only integrity remain unverified. Keep P5-06 unchecked.
 - **Next:** finish P5-04 manual gallery acceptance. Then run the 500-capture P5-05 test and the 20-capture P5-06 selection test. P5-07 remains blocked until P5-06 is accepted.
+
+## 2026-12-28 resume update — existing project folder recovery and package catalog backup
+
+- Added **Open existing project** actions to Dashboard and Projects. The picker selects the actual project root. ProjectOpeningService.OpenAsync(string) requires root project.json and validates the existing .shotbinder/project.db, supported SQLite schema, and matching Projects row in read-only mode before catalog registration.
+- Re-opening the same root is de-duplicated by RecentProjectStore; an unrelated folder is rejected and not registered.
+- Updated packaged installer/uninstaller scripts to preserve only recent-projects.json outside the MSIX package container at %LOCALAPPDATA%/ShotBinder/InstallBackup/recent-projects.json. Same-version reinstall backs up, removes and reinstalls the exact test package, then restores the catalog. Newer package versions use in-place update; downgrades are refused. A valid installed catalog is never overwritten.
+- The catalog backup is only an index of Project IDs and root paths. It does not copy or replace project.json, .shotbinder/project.db, Originals/, Thumbnails/, or exports.
+- Added two Infrastructure tests for root-folder open and non-project-folder rejection; added manual acceptance steps to docs/TESTING.md.
+- **Next:** complete Windows folder-picker/re-registration acceptance and the uninstall/reinstall catalog-restoration check. P3-04 remains unchecked until these checks and existing project-open no-mutation checks pass. P5-04/P5-05/P5-06 remain pending as previously recorded.
