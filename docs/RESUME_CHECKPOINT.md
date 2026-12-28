@@ -401,3 +401,12 @@
 - Branch `fix/gallery-refresh-preserve-realized-previews` changes Refresh to reconcile by capture ID without clearing retained gallery cards/previews, guards against an in-flight second Refresh, and adds preview lifecycle logs.
 - New Windows test package version: `0.1.5.0`. CI and MSIX validation/manual regression pending.
 - **Next:** wait for PR #77 validation, install 0.1.5.0, repeat the two-refresh test once on the disposable project, and capture the new log. Keep issue #74/P5-04 open until the process remains stable and original/database hashes are unchanged. P5-05/P5-06 remain pending.
+
+## 2026-12-28 resume update — burst Refresh still exits on 0.1.5.0
+
+- User confirms one Refresh now leaves the gallery open, but spamming Refresh many times still closes ShotBinder.
+- Code review found that PR #77 retained inner capture items but still replaced the gallery-owning outer `SessionListItem` at Refresh start, completion, and failure. This may recreate the parent XAML subtree and its native image controls.
+- Branch `fix/gallery-refresh-stable-session-viewmodel` converts `SessionListItem` to a stable `INotifyPropertyChanged` view-model and mutates its bound properties in place. No outer session-item replacement is performed during Refresh or gallery updates.
+- Added a 1.5-second refresh cooldown to the existing in-flight guard. Bumped package version to `0.1.6.0`.
+- Updated the roadmap, changelog, testing guide, implementation log, and checkpoint with the burst-refresh regression procedure.
+- **Next:** wait for PR #78 Windows CI and MSIX checks; install 0.1.6.0; run the 10–20-click burst test and three spaced refreshes on the disposable project; capture the newest packaged log. Keep issue #74 and P5-04 open until the process remains stable and project/database/original hashes are unchanged. P5-05/P5-06 remain pending.

@@ -1465,3 +1465,24 @@ This log records completed implementation chunks and verification evidence. It i
 - Package version advanced from `0.1.4.0` to `0.1.5.0`.
 
 **Verification status:** Windows CI/MSIX validation and manual Windows regression are pending. This is a targeted stabilization change based on the observed clear/recreate lifecycle, not a proven root-cause diagnosis until the repeated-refresh test passes. Keep issue #74 and P5-04 open until the two-refresh Windows acceptance passes.
+
+## 2026-12-28 — Burst Refresh still exits; keep the gallery-owning session view-model stable
+
+**Additional user reproduction after PR #77 / package 0.1.5.0**
+- A single Refresh leaves ShotBinder open and retains the healthy preview plus the missing/corrupt placeholders.
+- Rapidly spamming Refresh many times still closes the application.
+- Issue #74 remains open.
+
+**Additional code-path finding**
+- PR #77 retained the inner `ObservableCollection<CaptureGalleryItem>`, but the handler still replaced the outer `SessionListItem` through `_sessions[index] = ... with { IsGalleryRefreshing = true/false }`.
+- `LoadSessionGalleryAsync` also replaced the outer session item after metadata reload to update capture count and selection/status labels.
+- The outer session item owns the XAML gallery subtree. Replacing it can recreate the entire session template and native image controls, undermining the inner collection reconciliation.
+
+**Candidate fix in branch `fix/gallery-refresh-stable-session-viewmodel`:**
+- Convert `SessionListItem` from an immutable record into a stable `INotifyPropertyChanged` view-model instance.
+- Mutate bound properties (capture count, gallery expansion, loading state, status, selection, and action enablement) in place.
+- Remove all `with`-expression replacements of session items; only actual session state replacement creates a new item after disposing its gallery.
+- Add a 1.5-second page-level cooldown to absorb queued rapid clicks, in addition to the existing single-flight guard and disabled Refresh binding.
+- Package version advanced from `0.1.5.0` to `0.1.6.0`.
+
+**Verification:** Windows CI, MSIX packaging, and manual burst-refresh acceptance are pending. The exact native process-exit site is still not proven; this change removes the identified outer-template recreation path and throttles burst input. Keep issue #74/P5-04 open until 10–20 rapid clicks and subsequent spaced refreshes pass on the packaged app and project/original hashes remain unchanged.

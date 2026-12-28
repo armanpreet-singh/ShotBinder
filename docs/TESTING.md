@@ -852,3 +852,17 @@ Run on Windows 11 x64 with the test package containing the capture-ID reconcilia
 8. Compare original screenshot hashes and project database hash before and after the test. Confirm no original, database, or unrelated thumbnail bytes were changed.
 
 Record exact package version, Windows build, test project/session, number of captures, two-refresh outcome, log path, and original/database hash verification in the implementation log and resume checkpoint. Keep P5-04 and issue #74 open until this sequence passes on the packaged Windows application.
+
+## Gallery burst-Refresh regression test (issue #74 follow-up)
+
+Run on Windows 11 x64 with package **0.1.6.0** and a disposable gallery containing one healthy thumbnail plus at least one missing and one corrupt thumbnail. Preserve a backup of the Thumbnails folder. Do not alter Originals or project.db.
+
+1. Open the gallery and wait until all preview statuses settle. Confirm the healthy thumbnail is visible and damaged thumbnails show `Preview unavailable`.
+2. Click Refresh once. Confirm the Refresh button disables while metadata is loading, the existing preview cards remain present, and the button re-enables after the operation completes.
+3. After the first refresh completes, rapidly click Refresh 10–20 times over a short burst. Confirm ShotBinder remains open, the button/cooldown prevents repeated reloads, and the gallery cards do not blink out or rebuild.
+4. Review the packaged log. Confirm accepted refreshes log one start/completion pair each; blocked clicks log the rapid-click cooldown message or are not raised because the button is disabled. Confirm no burst of queued refresh operations is started after the first one.
+5. Wait at least two seconds, then perform three separate Refresh operations with a pause between each. Confirm ShotBinder remains open and the healthy and unavailable previews remain correct.
+6. In a disposable Capturing session, add one capture, refresh, and confirm only the new card is inserted. Undo that capture and refresh; confirm only the removed card disappears.
+7. Compare hashes of `project.json`, `.shotbinder/project.db`, and all files under `Originals/` before and after. Confirm none changed. Restore the backed-up `Thumbnails/` folder after the test if the fixture was intentionally damaged.
+
+Record package version, Windows build, test project/session, number/timing of clicks, last refresh log timestamp, and integrity hashes in the implementation log and resume checkpoint. Keep P5-04 and issue #74 open until this burst test passes on the packaged Windows app.
