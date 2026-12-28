@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Input;
 using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
@@ -1097,8 +1098,6 @@ public sealed partial class ProjectDetailPage : Page
 
         try
         {
-            var selectedCaptureIds = selectedItem.SelectionState.GetSelectedCaptureIds(
-                GetOrderedCaptureIds(selectedItem));
             loadVersion = checked(++_galleryLoadVersion);
             targetIndex = FindSessionIndex(sessionId);
             if (targetIndex < 0)
