@@ -229,10 +229,15 @@ public partial class App : Application
             }
         }
 
+        _logger?.LogInformation(
+            "Creating clipboard capture pipeline. ProjectId={ProjectId}, SessionId={SessionId}",
+            project.Id,
+            session.Id);
         var pipeline = new ClipboardCapturePipeline(
             project,
             session,
-            CaptureCommit);
+            CaptureCommit,
+            logger: _loggerFactory?.CreateLogger<ClipboardCapturePipeline>());
         pipeline.CaptureFailed += OnClipboardCaptureFailed;
         pipeline.QueueFull += OnClipboardCaptureQueueFull;
 
@@ -247,8 +252,16 @@ public partial class App : Application
 
     internal async Task StopClipboardCaptureAsync(Guid sessionId)
     {
+        _logger?.LogInformation(
+            "Clipboard capture stop requested. SessionId={SessionId}, ActivePipelineSessionId={ActiveSessionId}",
+            sessionId,
+            _clipboardCapturePipeline?.SessionId);
+
         if (_clipboardCapturePipeline?.SessionId != sessionId)
         {
+            _logger?.LogInformation(
+                "Clipboard capture stop skipped because no matching pipeline is active. SessionId={SessionId}",
+                sessionId);
             return;
         }
 
@@ -259,18 +272,47 @@ public partial class App : Application
     {
         if (_clipboardCapturePipeline is not { } pipeline)
         {
+            _logger?.LogInformation("Clipboard capture pipeline stop skipped because no pipeline is active.");
             return;
         }
 
+        var sessionId = pipeline.SessionId;
+        _logger?.LogInformation(
+            "Clipboard capture pipeline disposal starting. SessionId={SessionId}, IsListening={IsListening}",
+            sessionId,
+            pipeline.IsListening);
+
         pipeline.CaptureFailed -= OnClipboardCaptureFailed;
         pipeline.QueueFull -= OnClipboardCaptureQueueFull;
-        await pipeline.DisposeAsync();
+        _logger?.LogInformation(
+            "Clipboard capture failure and queue handlers detached. SessionId={SessionId}",
+            sessionId);
+
+        try
+        {
+            _logger?.LogInformation(
+                "Awaiting clipboard capture pipeline disposal. SessionId={SessionId}",
+                sessionId);
+            await pipeline.DisposeAsync();
+            _logger?.LogInformation(
+                "Clipboard capture pipeline DisposeAsync returned. SessionId={SessionId}",
+                sessionId);
+        }
+        catch (Exception exception)
+        {
+            _logger?.LogCritical(
+                exception,
+                "Clipboard capture pipeline disposal failed. SessionId={SessionId}",
+                sessionId);
+            throw;
+        }
+
         _clipboardCapturePipeline = null;
         _activeCaptureProject = null;
         _activeCaptureSession = null;
         _logger?.LogInformation(
-            "Clipboard capture pipeline stopped. SessionId={SessionId}",
-            pipeline.SessionId);
+            "Clipboard capture pipeline stopped and application references cleared. SessionId={SessionId}",
+            sessionId);
     }
 
     private void OnClipboardCaptureFailed(
@@ -431,6 +473,13 @@ public partial class App : Application
 
     private void OnCaptureCommitted(CaptureItem capture)
     {
+        _logger?.LogInformation(
+            "Capture commit notification received. CaptureId={CaptureId}, SessionId={SessionId}, Sequence={Sequence}, ActiveSessionId={ActiveSessionId}",
+            capture.Id,
+            capture.SessionId,
+            capture.Sequence,
+            _activeCaptureSession?.Id);
+
         if (_activeCaptureProject is { } project)
         {
             if (!_thumbnailQueue.Writer.TryWrite(new ThumbnailGenerationRequest(project, capture)))

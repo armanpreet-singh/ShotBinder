@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Threading.Channels;
+using Microsoft.Extensions.Logging;
 using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
@@ -29,6 +30,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _workerTask;
     private readonly int _owningThreadId;
+    private readonly ILogger<ClipboardCapturePipeline>? _logger;
     private bool _disposed;
 
     /// <summary>
@@ -40,13 +42,15 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     /// <param name="listenerHost">Optional listener host, primarily for native-boundary testing.</param>
     /// <param name="clipboardApi">Optional clipboard API boundary, primarily for native-boundary testing.</param>
     /// <param name="queueCapacity">Maximum number of copied images awaiting conversion.</param>
+    /// <param name="logger">Optional logger for capture processing and native pipeline shutdown diagnostics.</param>
     public ClipboardCapturePipeline(
         Project project,
         Session session,
         CaptureCommitService? commitService = null,
         ClipboardListenerHost? listenerHost = null,
         IClipboardDataApi? clipboardApi = null,
-        int queueCapacity = DefaultQueueCapacity)
+        int queueCapacity = DefaultQueueCapacity,
+        ILogger<ClipboardCapturePipeline>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(session);
@@ -66,6 +70,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
         }
 
         _owningThreadId = Environment.CurrentManagedThreadId;
+        _logger = logger;
         _dataCopier = clipboardApi is null
             ? new ClipboardDataCopier()
             : new ClipboardDataCopier(clipboardApi);
@@ -124,24 +129,75 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     {
         if (_disposed)
         {
+            _logger?.LogInformation(
+                "Clipboard capture pipeline disposal skipped because it is already disposed. SessionId={SessionId}",
+                _sessionGate.CurrentSession.Id);
             return;
         }
 
         EnsureOwningThread();
 
-        // Stop forwarding updates before touching the native window. If native unregistration
-        // fails, the exception is surfaced and the host remains available for a later retry.
-        _sessionGate.ClipboardUpdated -= OnClipboardUpdated;
-        _sessionGate.Dispose();
-        _listenerHost.Dispose();
-
-        _queue.Writer.TryComplete();
-        _stop.Cancel();
-        _disposed = true;
+        var sessionId = _sessionGate.CurrentSession.Id;
+        var stage = "detach session gate subscriber";
+        _logger?.LogInformation(
+            "Clipboard capture pipeline disposal started. SessionId={SessionId}, IsListening={IsListening}, OwningThreadId={OwningThreadId}, CurrentThreadId={CurrentThreadId}",
+            sessionId,
+            IsListening,
+            _owningThreadId,
+            Environment.CurrentManagedThreadId);
 
         try
         {
+            _sessionGate.ClipboardUpdated -= OnClipboardUpdated;
+
+            stage = "unregister clipboard session gate";
+            _logger?.LogInformation(
+                "Unregistering clipboard session gate. SessionId={SessionId}",
+                sessionId);
+            _sessionGate.Dispose();
+            _logger?.LogInformation(
+                "Clipboard session gate disposed. SessionId={SessionId}",
+                sessionId);
+
+            stage = "destroy native clipboard listener window";
+            _logger?.LogInformation(
+                "Destroying native clipboard listener window. SessionId={SessionId}",
+                sessionId);
+            _listenerHost.Dispose();
+            _logger?.LogInformation(
+                "Native clipboard listener window destroyed. SessionId={SessionId}",
+                sessionId);
+
+            stage = "complete clipboard work queue";
+            _queue.Writer.TryComplete();
+            _logger?.LogInformation(
+                "Clipboard work queue completed. SessionId={SessionId}",
+                sessionId);
+
+            stage = "cancel pending clipboard processing";
+            _stop.Cancel();
+            _disposed = true;
+            _logger?.LogInformation(
+                "Clipboard processing cancellation requested. SessionId={SessionId}",
+                sessionId);
+
+            stage = "await clipboard worker shutdown";
+            _logger?.LogInformation(
+                "Waiting for clipboard worker shutdown. SessionId={SessionId}",
+                sessionId);
             await _workerTask.ConfigureAwait(false);
+            _logger?.LogInformation(
+                "Clipboard worker shutdown completed. SessionId={SessionId}",
+                sessionId);
+        }
+        catch (Exception exception)
+        {
+            _logger?.LogCritical(
+                exception,
+                "Clipboard capture pipeline disposal failed during stage {Stage}. SessionId={SessionId}",
+                stage,
+                sessionId);
+            throw;
         }
         finally
         {
@@ -149,6 +205,10 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
             CaptureCommitted = null;
             CaptureFailed = null;
             QueueFull = null;
+            _logger?.LogInformation(
+                "Clipboard capture pipeline disposal final cleanup completed. SessionId={SessionId}, LastStage={Stage}",
+                sessionId,
+                stage);
         }
     }
 
@@ -189,19 +249,35 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
             {
                 try
                 {
+                    _logger?.LogInformation(
+                        "Clipboard worker started processing a copied image. SessionId={SessionId}, CapturedUtc={CapturedUtc}",
+                        SessionId,
+                        request.CapturedUtc);
                     var capture = await _processor.ProcessAsync(
                             request.Image,
                             request.CapturedUtc,
                             cancellationToken)
                         .ConfigureAwait(false);
+                    _logger?.LogInformation(
+                        "Clipboard worker committed a capture. SessionId={SessionId}, CaptureId={CaptureId}, Sequence={Sequence}",
+                        SessionId,
+                        capture.Id,
+                        capture.Sequence);
                     RaiseCaptureCommitted(capture);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
+                    _logger?.LogInformation(
+                        "Clipboard worker cancelled while processing a copied image. SessionId={SessionId}",
+                        SessionId);
                     return;
                 }
                 catch (Exception exception)
                 {
+                    _logger?.LogError(
+                        exception,
+                        "Clipboard worker failed to process a copied image. SessionId={SessionId}",
+                        SessionId);
                     RaiseCaptureFailed(exception);
                 }
             }
