@@ -1625,7 +1625,7 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
   - Escape clears the selection.
 - Each `SessionListItem` owns its transient selection state. The gallery reports a single selected sequence or an aggregate selected count, and selected cards receive the existing accent outline / checked ToggleButton state.
 - Refresh reconciles the selection against persisted capture IDs, retaining still-existing selections and dropping removed IDs. Undo removes only the deleted capture from the selected set. Collapsing the gallery clears the transient selection.
-- Added 11 Core tests for replacement, Ctrl toggle, range selection/shrink, additive range, select-all, reconciliation, clear, missing anchor fallback, unknown IDs, and duplicate IDs.
+- Added 12 Core tests for replacement, Ctrl toggle, range selection/shrink, additive range, select-all, reconciliation, clear, missing anchor fallback, unknown IDs, and duplicate IDs.
 - Added a P5-07 Windows manual acceptance procedure covering mouse/keyboard modifiers, Ctrl+A, Escape, Refresh, Undo, virtualization/recycling, and read-only integrity.
 - Bumped Windows test package from `0.1.9.0` to `0.1.10.0`.
 - **Verification pending:** Windows CI, MSIX packaging, and manual Windows P5-07 acceptance. Keep roadmap P5-07 unchecked until the packaged test passes.
