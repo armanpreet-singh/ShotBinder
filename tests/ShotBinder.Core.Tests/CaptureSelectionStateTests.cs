@@ -21,7 +21,7 @@ public sealed class CaptureSelectionStateTests
         selection.Apply(CaptureIds[0], CaptureIds, controlPressed: false, shiftPressed: false);
         selection.Apply(CaptureIds[3], CaptureIds, controlPressed: false, shiftPressed: false);
 
-        Assert.Equal([CaptureIds[3]], selection.GetSelectedCaptureIds(CaptureIds));
+        Assert.Equal(new[] { CaptureIds[3] }, selection.GetSelectedCaptureIds(CaptureIds));
         Assert.Equal(CaptureIds[3], selection.AnchorCaptureId);
     }
 
@@ -34,13 +34,13 @@ public sealed class CaptureSelectionStateTests
         selection.Apply(CaptureIds[4], CaptureIds, controlPressed: true, shiftPressed: false);
 
         Assert.Equal(
-            [CaptureIds[0], CaptureIds[2], CaptureIds[4]],
+            new[] { CaptureIds[0], CaptureIds[2], CaptureIds[4] },
             selection.GetSelectedCaptureIds(CaptureIds));
 
         selection.Apply(CaptureIds[2], CaptureIds, controlPressed: true, shiftPressed: false);
 
         Assert.Equal(
-            [CaptureIds[0], CaptureIds[4]],
+            new[] { CaptureIds[0], CaptureIds[4] },
             selection.GetSelectedCaptureIds(CaptureIds));
     }
 
@@ -52,7 +52,7 @@ public sealed class CaptureSelectionStateTests
         selection.Apply(CaptureIds[4], CaptureIds, controlPressed: false, shiftPressed: true);
 
         Assert.Equal(
-            [CaptureIds[1], CaptureIds[2], CaptureIds[3], CaptureIds[4]],
+            new[] { CaptureIds[1], CaptureIds[2], CaptureIds[3], CaptureIds[4] },
             selection.GetSelectedCaptureIds(CaptureIds));
         Assert.Equal(CaptureIds[1], selection.AnchorCaptureId);
     }
@@ -66,7 +66,7 @@ public sealed class CaptureSelectionStateTests
         selection.Apply(CaptureIds[2], CaptureIds, controlPressed: false, shiftPressed: true);
 
         Assert.Equal(
-            [CaptureIds[0], CaptureIds[1], CaptureIds[2]],
+            new[] { CaptureIds[0], CaptureIds[1], CaptureIds[2] },
             selection.GetSelectedCaptureIds(CaptureIds));
     }
 
@@ -79,7 +79,7 @@ public sealed class CaptureSelectionStateTests
         selection.Apply(CaptureIds[2], CaptureIds, controlPressed: true, shiftPressed: true);
 
         Assert.Equal(
-            [CaptureIds[0], CaptureIds[2], CaptureIds[3], CaptureIds[4]],
+            new[] { CaptureIds[0], CaptureIds[2], CaptureIds[3], CaptureIds[4] },
             selection.GetSelectedCaptureIds(CaptureIds));
     }
 
@@ -98,12 +98,12 @@ public sealed class CaptureSelectionStateTests
     public void ReconcileRemovesDeletedCapturesAndInvalidAnchor()
     {
         var selection = new CaptureSelectionState();
-        selection.Apply(CaptureIds[1], CaptureIds, controlPressed: false, shiftPressed: false);
+        selection.Apply(CaptureIds[0], CaptureIds, controlPressed: false, shiftPressed: false);
         selection.Apply(CaptureIds[4], CaptureIds, controlPressed: true, shiftPressed: false);
 
-        selection.Reconcile([CaptureIds[0], CaptureIds[2], CaptureIds[4]]);
+        selection.Reconcile(new[] { CaptureIds[0], CaptureIds[2], CaptureIds[3] });
 
-        Assert.Equal([CaptureIds[4]], selection.GetSelectedCaptureIds([CaptureIds[0], CaptureIds[2], CaptureIds[4]]));
+        Assert.Equal(new[] { CaptureIds[0] }, selection.GetSelectedCaptureIds(new[] { CaptureIds[0], CaptureIds[2], CaptureIds[4] }));
         Assert.Null(selection.AnchorCaptureId);
     }
 
@@ -128,7 +128,7 @@ public sealed class CaptureSelectionStateTests
 
         selection.Apply(CaptureIds[2], CaptureIds, controlPressed: false, shiftPressed: true);
 
-        Assert.Equal([CaptureIds[2]], selection.GetSelectedCaptureIds(CaptureIds));
+        Assert.Equal(new[] { CaptureIds[2] }, selection.GetSelectedCaptureIds(CaptureIds));
         Assert.Equal(CaptureIds[2], selection.AnchorCaptureId);
     }
 
