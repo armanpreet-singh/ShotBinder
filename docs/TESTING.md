@@ -837,3 +837,18 @@ Use the supplied unsigned test package on Windows 11 x64. Close ShotBinder befor
 7. Run the uninstaller once more. Confirm the project root folders, project.json, .shotbinder/project.db, Originals/, Thumbnails/, and exports are still present and unchanged. The external catalog backup contains only IDs and folder paths, not project data.
 
 The backup path is deliberately outside the MSIX package container because removing a package normally removes its package-local app data. The installer never restores over an already-valid catalog. Keep the external backup until a later installation has successfully restored and verified the project list.
+
+## Repeated gallery Refresh regression test (issue #74)
+
+Run on Windows 11 x64 with the test package containing the capture-ID reconciliation change. Use a disposable project with at least three captures: one healthy thumbnail, one missing thumbnail, and one corrupt thumbnail. Keep a backup of the project's Thumbnails directory. Do not modify Originals or project.db.
+
+1. Open the test project and expand the session gallery. Confirm the healthy preview appears and missing/corrupt previews show `Preview unavailable`. Record the selected capture ID if one is selected.
+2. Click **Refresh** once. Confirm the gallery does not blank/rebuild all cards. Existing healthy previews should remain visible while metadata is read.
+3. Click **Refresh** again after the first request completes. Confirm the application remains open, the existing healthy preview remains visible, and missing/corrupt items continue to show placeholders. Confirm no full-gallery flicker or process exit.
+4. Click Refresh repeatedly while a refresh is in progress. Confirm the second in-flight request is ignored/disabled and only one metadata refresh runs at a time.
+5. In a Capturing disposable session, import or capture one additional screenshot. Click Refresh. Confirm only the new capture is inserted in sequence order and existing card previews are retained.
+6. Use **Undo latest capture** in a disposable session, then Refresh. Confirm only the removed capture's card disappears; existing cards stay in place. If the selected capture was removed, selection resets; otherwise it remains selected.
+7. Review the packaged diagnostic log. Expected entries include `Refreshing gallery metadata without clearing existing preview elements`, `Gallery refresh reconciliation completed without resetting retained cards`, and card prepared/clearing/preview attached events as applicable. There must be no `Critical`, `Unhandled`, or process termination during the two-refresh sequence.
+8. Compare original screenshot hashes and project database hash before and after the test. Confirm no original, database, or unrelated thumbnail bytes were changed.
+
+Record exact package version, Windows build, test project/session, number of captures, two-refresh outcome, log path, and original/database hash verification in the implementation log and resume checkpoint. Keep P5-04 and issue #74 open until this sequence passes on the packaged Windows application.
