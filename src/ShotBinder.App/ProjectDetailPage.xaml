@@ -271,7 +271,8 @@
                                                     TextAlignment="Center"
                                                     TextWrapping="Wrap"
                                                     Visibility="{Binding CompletedLabelVisibility}" />
-                                            </Grid><Border
+                                            </Grid>
+                                            <Border
                                             Padding="12"
                                             Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
