@@ -422,6 +422,10 @@ public sealed class ProjectOpeningServiceTests
             }
 
             Assert.Contains("DisplayName", columns);
+
+            await using var trashTableCommand = verificationConnection.CreateCommand();
+            trashTableCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'CaptureTrash';";
+            Assert.Equal(1L, await trashTableCommand.ExecuteScalarAsync(cancellationToken));
         }
         finally
         {
