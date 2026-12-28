@@ -361,3 +361,8 @@ The persisted `Captures.Sequence` value is the display order within a session. M
 ## Capture display names (P5-09)
 
 A capture's optional DisplayName is user-facing metadata, not a storage identifier. The null value falls back to the automatic sequence label. Rename is persisted by CaptureRenameService in SQLite, scoped to the stable capture and owning session IDs, and serialized with capture commit, thumbnail persistence, reorder, and Undo through the shared capture-operation semaphore. Original and thumbnail files stay at their canonical ID-based paths and their bytes are not opened or rewritten. Schema-v1 projects are upgraded by the sequential v1-to-v2 migration during project opening after descriptor/database project identity validation; schema-v2 opens do not issue schema writes.
+
+
+## Project-local capture trash (P5-10)
+
+Capture deletion is a reversible project-local file move, not permanent deletion. `CaptureTrashService` shares the capture-operation semaphore with capture commit, thumbnail persistence, reorder, rename, and Undo. It validates the selected project/session, moves the original and available thumbnail to `.shotbinder/trash/{operationId}/{captureId}`, and inserts the complete recovery metadata row in `CaptureTrash` while deleting the active `Captures` row and compacting visible sequence values in one SQLite transaction. File moves are reversed if the metadata transaction fails. Derived-asset or comparison foreign keys reject the operation and the source files are restored. The recovery row retains the canonical original/thumbnail relative paths and all capture metadata for a later restore implementation; P5-10 does not permanently delete trash.
