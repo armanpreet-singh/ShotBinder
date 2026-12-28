@@ -66,7 +66,6 @@
                         HorizontalAlignment="Stretch"
                         FontSize="14"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         TextAlignment="Left"
                         TextWrapping="Wrap"
                         Visibility="Collapsed" />
