@@ -1681,3 +1681,14 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - No original image is opened or decoded, no new cache is added, no SQLite schema change is made, and no additional file I/O occurs for the details panel.
 - Bumped the Windows test package from `0.1.13.0` to `0.1.14.0`.
 - **Verification pending:** feature-branch Windows CI and MSIX packaging for the stacked PR, plus batched manual acceptance for P5-07 through P5-11. P5-11 remains unchecked until the combined Windows test cycle passes.
+
+
+## 2026-12-28 — P5-12 on-demand full-resolution viewer
+
+- Started P5-12 on branch `feat/gallery-full-resolution-viewer`, stacked on P5-11 branch head `b270e6636474b4b29c32f30edf81e56953435108`. PR #89 remains open and unmerged.
+- Added a full-resolution viewer opened by double-clicking a gallery card or choosing View full resolution from its context menu.
+- The viewer opens only the stable-ID capture's canonical `Originals/{sessionId}/{captureId}.png` path. It validates the path remains inside the project, the original exists, its byte size matches persisted metadata and does not exceed 256 MiB, WIC dimensions match stored capture dimensions, and the pixel count does not exceed the existing 64-million-pixel limit.
+- WIC decodes one original into a BGRA8 SoftwareBitmap only when requested. The dialog displays at native 100% size in a scrollable viewport with a 10–300% zoom slider. It does not use thumbnails or add a persistent viewer cache.
+- The input stream is disposed after decode; after the viewer dialog closes, the Image source is detached and the SoftwareBitmap is disposed. Failure paths also release any decoded bitmap and leave original/thumbnail/database data unchanged.
+- Bumped the Windows test package from `0.1.14.0` to `0.1.15.0`.
+- **Verification pending:** Windows CI for the stacked P5-12 branch; batched manual acceptance for P5-07 through P5-12. P5-12 remains unchecked until the combined Windows test cycle passes.
