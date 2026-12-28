@@ -24,6 +24,7 @@ public sealed class CaptureItem
     /// <param name="mimeType">Non-whitespace media type value.</param>
     /// <param name="hash">Non-whitespace content fingerprint value.</param>
     /// <param name="sourceAppName">Optional source application name.</param>
+    /// <param name="displayName">Optional user-facing display name, limited to 120 characters.</param>
     public CaptureItem(
         Guid id,
         Guid sessionId,
