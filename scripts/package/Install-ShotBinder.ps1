@@ -42,13 +42,13 @@ try {
   }
 
 
-$CatalogBackupRoot = Join-Path $env:LOCALAPPDATA 'ShotBinder\\InstallBackup'
+$CatalogBackupRoot = Join-Path $env:LOCALAPPDATA 'ShotBinder\InstallBackup'
 $CatalogBackupPath = Join-Path $CatalogBackupRoot 'recent-projects.json'
 
 function Get-PackagedRecentProjectCatalogPath {
   param([Parameter(Mandatory)][string]$PackageFamilyName)
 
-  return Join-Path $env:LOCALAPPDATA "Packages\\$PackageFamilyName\\LocalCache\\Local\\ShotBinder\\recent-projects.json"
+  return Join-Path $env:LOCALAPPDATA "Packages\$PackageFamilyName\LocalCache\Local\ShotBinder\recent-projects.json"
 }
 
 function Test-RecentProjectCatalog {
