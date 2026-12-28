@@ -110,9 +110,7 @@ public sealed class CaptureUndoServiceTests
 
             var thumbnailPath = Path.Combine(
                 workspace.Project.RootPath,
-                "Thumbnails",
-                session.Id.ToString("N"),
-                $"{capture.Id:N}.png");
+                capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
             var thumbnailBytes = new byte[] { 9, 8, 7, 6, 5, 4 };
             await File.WriteAllBytesAsync(thumbnailPath, thumbnailBytes, cancellationToken);
