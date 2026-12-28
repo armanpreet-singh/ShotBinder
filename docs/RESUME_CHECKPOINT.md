@@ -530,3 +530,15 @@
 - Added Core, repository, migration, project-opening and original/thumbnail byte-integrity tests. Package bumped to 0.1.12.0.
 - Combined P5-09 manual procedure added to docs/TESTING.md. No manual acceptance has been claimed.
 - Next: static review of migration/repository/UI code, verify Windows CI and MSIX in the P5-09 PR, then proceed to P5-10 delete-to-project-trash. Keep all three manual test items pending for the combined test batch.
+
+
+## 2026-12-28 resume update — P5-10 delete to project trash
+
+- Manual Windows tests remain batched as requested. P5-07 multi-selection, P5-08 reorder, P5-09 rename, and P5-10 project trash all remain unchecked pending a combined packaged test cycle.
+- P5-09 PR #87 is open on `feat/gallery-capture-rename`; Windows CI passed on head `a1b1cc37aaf36a6830bd6a45d64dac9cb848cc35`. Its MSIX workflow does not auto-trigger while stacked on another feature branch because the workflow PR base filter is `feature/v1-development`.
+- P5-10 is being developed on `feat/gallery-delete-to-trash`, stacked on the P5-09 branch. Added transactional schema-v2-to-v3 migration and `CaptureTrash` metadata table.
+- Implemented single/multi-capture movement into `.shotbinder/trash`, preserving complete metadata and original/thumbnail bytes, compacting active sequences, and rolling file moves back if the database transaction fails. Derived-asset/comparison FK references are explicitly protected.
+- Added context-menu action and Delete-key action with confirmation. When a focused card is part of the multi-selection, the selected set is moved together; otherwise only the focused card is moved.
+- Added tests for batch trash/metadata/file integrity, contiguous sequence compaction, and FK rollback; migration tests assert the trash table exists after opening a schema-v1 project.
+- Package version is bumped to 0.1.13.0. Branch CI is pending.
+- **Next:** static review of P5-10, fix any CI issues, open a stacked PR targeting `feat/gallery-capture-rename`, then continue P5-11 image details panel. Preserve the open PR stack and do not merge without user's instruction.
