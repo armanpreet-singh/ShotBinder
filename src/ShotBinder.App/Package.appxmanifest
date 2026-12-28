@@ -28,7 +28,7 @@
     </Resources>
 
     <Applications>
-        <Application Id="App" Executable="ShotBinder.exe" EntryPoint="ShotBinder.App.App">
+        <Application Id="App" Executable="ShotBinder.exe" EntryPoint="$targetentrypoint$">
             <uap:VisualElements
                 DisplayName="ShotBinder"
                 Description="Capture. Organize. Compare. Deliver."
