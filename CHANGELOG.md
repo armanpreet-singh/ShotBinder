@@ -5,7 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Fixed
-- Improved the project session layout for narrower windows: capture details now use the full card width, action buttons wrap in a two-row grid, long labels wrap in the gallery, and clipboard status notices occupy a dedicated row instead of overlaying screenshot thumbnails.
+- Improved the project session layout for narrower windows: capture details now use the full card width, action buttons wrap in a two-row grid, long labels wrap in the gallery, and clipboard status notices occupy a dedicated row instead of overlaying screenshot thumbnails. PR [#71](https://github.com/armanpreet-singh/ShotBinder/pull/71) merged to `feature/v1-development` at `2c36ef07e0d6a1460ce15453414a7f93d35d99a1`; the user confirmed the responsive layout on Windows 11 on 2026-12-28. Post-merge [Windows CI run #52234522591](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522591) and [MSIX package run #52234522615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522615) passed.
 - Merged PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) at `2cdeb03529375253b634f99bf1ed9b8be284672d`. The branch incorporated the PR #30 integration commit and its conflict-resolution merge `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`; post-merge Windows run [#127](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792369026) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests.
 
 ### Added
