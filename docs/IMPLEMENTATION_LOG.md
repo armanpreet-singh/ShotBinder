@@ -1576,3 +1576,14 @@ This log records completed implementation chunks and verification evidence. It i
 - P5-06 remains open because the user has not yet confirmed all remaining behaviors: Space/Enter activation and single-selection exclusivity, selection through recycling, preservation/reset after refresh, Undo behavior, gallery lifecycle clearing, and no-mutation integrity.
 - P5-05 remains open: the user confirmed a responsive 47-capture gallery, but the separate 500-capture virtualization acceptance has not been completed.
 - Issue #81 (Snipping Tool duplicate capture suppression) remains open pending the dedicated packaged 0.1.8.0 manual test that one crop creates one capture while distinct rapid crops are retained.
+
+## 2026-12-28 — Snipping Tool duplicate-capture retest passed; issue #81 closed
+
+- PR [#82](https://github.com/armanpreet-singh/ShotBinder/pull/82) merged to `feature/v1-development` as `62ff1f5ca23bf9013fa16db31a51ff3107dcb597`.
+- PR #82 Windows CI run [#52298203198](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52298203198) passed for commit `0f8481282387f8cbbd96619c0ab20779250aae49`.
+- PR #82 MSIX packaging run [#52298203220](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52298203220) passed and uploaded `ShotBinder-Windows-x64-MSIX` (artifact ID `18052036023`).
+- PR #82 introduced Win32 clipboard sequence-number tracking and a 1.5-second identical-payload filter. Different screenshot payloads remain eligible immediately; identical content after the duplicate window is accepted as a later intentional capture.
+- The current integrated package manifest is `0.1.9.0`; the duplicate-detection change from package 0.1.8.0 is included in this later integrated build.
+- User confirmed on 2026-12-28 that Snipping Tool duplicate capture is now fixed on the latest integrated build.
+- GitHub issue [#81](https://github.com/armanpreet-singh/ShotBinder/issues/81) closed based on the user's manual confirmation. The exact package version used for that manual retest and detailed 20-real-screenshot/lifecycle outcomes were not separately supplied.
+- P4-15 remains unchecked until 20 real Snipping Tool screenshots, distinct rapid-capture acceptance, notifications, Pause/Resume/Complete listener behavior, tray hide, explicit Exit, and restart consistency are all recorded.
