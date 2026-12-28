@@ -795,6 +795,26 @@ Run the packaged app on Windows 11 x64 with a disposable project containing one 
 
 Record Windows build, app package version, app commit, fixture size, selected capture sequences for each operation, keyboard/mouse results, refresh/Undo behavior, and integrity checks in the implementation log and resume checkpoint. Keep P5-07 unchecked until this packaged manual test passes.
 
+## Drag/drop gallery reorder manual Windows test (P5-08)
+
+Run this procedure in the same packaged Windows test cycle as the P5-07 multi-selection test, using a disposable project with one session and at least 20 committed captures and valid thumbnails. The expected package for this implementation is **0.1.11.0 or later**.
+
+1. Expand the gallery and confirm capture cards are in their persisted sequence order.
+2. Drag a card from an earlier sequence onto a later card. Confirm it is placed immediately before the target and all visible sequence labels update to contiguous one-based positions.
+3. Drag a later card onto an earlier card. Confirm the reverse-direction move persists and no duplicate or missing capture appears.
+4. Refresh the gallery. Confirm the manually chosen order remains unchanged.
+5. Collapse the gallery, reopen it, and navigate away/back to the project. Confirm the persisted order remains unchanged after reloading metadata.
+6. Select multiple captures using P5-07 Ctrl/Shift selection and attempt to start a drag from the multi-selection. Confirm the drag is rejected with a clear message; no second capture is moved implicitly. Clear the multi-selection and confirm single-card drag/drop works.
+7. Confirm a capture cannot be dropped into a different session and dropping a card onto itself makes no change.
+8. Verify that drag/drop changes only the persisted display sequence. Capture IDs, timestamps, original-file paths, thumbnail paths, hashes, original bytes, and thumbnail bytes must remain unchanged.
+9. In a Capturing or Paused session, create at least one new screenshot after reordering. Confirm the new capture is appended after the current gallery order.
+10. Reorder the chronologically newest capture to the beginning of the gallery, then use Undo latest capture. Confirm Undo removes that newest capture by capture time rather than whichever capture appears last visually. Confirm the remaining cards are renumbered contiguously and their files remain intact.
+11. Repeat after Refresh and check that selection remains attached to stable capture IDs rather than visual positions.
+
+**Expected behavior:** a valid same-session drop moves one capture immediately before the target. Reorder persists to SQLite, survives Refresh and project reopen, does not move or rewrite image files, and is serialized with capture commit/thumbnail/Undo. Multi-selection is not treated as a bulk move. Undo remains chronological and compacts remaining display sequence numbers.
+
+Record package version, Windows build, app commit, fixture capture count, source/target capture IDs, final ordered IDs, Refresh/reopen result, new-capture append result, Undo result, and original/thumbnail hash checks in the implementation log and resume checkpoint. P5-07 and P5-08 remain unchecked until the combined batched manual acceptance passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
