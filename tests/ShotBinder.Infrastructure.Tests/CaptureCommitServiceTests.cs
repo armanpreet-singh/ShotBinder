@@ -366,7 +366,7 @@ public sealed class CaptureCommitServiceTests
             await using (var connection = await OpenWritableConnectionAsync(workspace.DatabasePath, cancellationToken))
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = "PRAGMA user_version = 2;";
+                command.CommandText = $"PRAGMA user_version = {ProjectDatabaseSchemaVersionManager.CurrentVersion + 1};";
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -383,7 +383,7 @@ public sealed class CaptureCommitServiceTests
                 workspace.DatabasePath,
                 cancellationToken);
             Assert.Equal(
-                2,
+                ProjectDatabaseSchemaVersionManager.CurrentVersion + 1,
                 await ProjectDatabaseSchemaVersionManager.GetVersionAsync(
                     verificationConnection,
                     cancellationToken));
