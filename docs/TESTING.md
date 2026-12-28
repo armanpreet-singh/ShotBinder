@@ -835,6 +835,26 @@ Expected behavior: F2 and the context menu rename a single capture by ID. Blank 
 
 Record package version, Windows build, app commit, capture IDs, rename/reset results, refresh/reopen results, migration version before/after, and original/thumbnail hash checks in the implementation log and resume checkpoint. P5-07, P5-08, and P5-09 remain unchecked until the combined batched manual acceptance passes.
 
+## Delete-to-project-trash manual Windows test (P5-10)
+
+Run this procedure together with the P5-07 multi-selection, P5-08 drag/drop reorder, and P5-09 capture rename procedures on packaged test build **0.1.13.0 or later**. Use a disposable project with at least 20 committed captures, persisted thumbnails, and one session.
+
+1. Select a single capture and use its context menu's **Move to project trash** command. Confirm the confirmation dialog explains that original and thumbnail files are retained in the project trash.
+2. Confirm the capture disappears from the active gallery and the visible sequences become contiguous. Refresh and reopen the gallery; the trashed capture must stay absent.
+3. Select multiple non-adjacent captures with Ctrl+click, focus one of the selected cards, and press **Delete**. Confirm the dialog reports the selected count and all selected captures move in one operation.
+4. Select several captures, focus a card that is not in the selection, and press Delete. Confirm only the focused card moves to trash and the unrelated selection remains.
+5. Reorder and rename captures before moving them to trash. Confirm the trash record retains their stable IDs, previous sequence numbers, timestamps, custom display names, original paths, thumbnail paths, content hashes, and source metadata.
+6. Inspect `.shotbinder/trash` for the operation and capture directories. Confirm each original and available thumbnail exists there with the same SHA-256 hash as before the move. Confirm the canonical `Originals` and `Thumbnails` paths no longer contain those moved files.
+7. Attempt to trash a capture referenced by a derived asset or comparison, where such data exists. Confirm the operation is rejected, the original/thumbnail files are restored to their original paths with unchanged hashes, and no trash record or gallery row is lost.
+8. Capture a new screenshot after trashing captures. Confirm it is appended after the remaining active gallery sequence. Use Undo latest capture and confirm it still targets the newest actual capture, not a trashed item.
+9. Confirm selecting a capture from one session cannot trash a capture in another session and that no permanent deletion occurs.
+10. Verify project trash metadata persists after closing and reopening ShotBinder. This P5-10 chunk retains recovery metadata but does not yet expose a restore UI; do not remove trash files during the test.
+11. Open a disposable project with a schema-v2 database and confirm opening it upgrades the SQLite DDL schema to v3, creates `CaptureTrash`, preserves all active captures, and does not rewrite any original or thumbnail files.
+
+**Expected behavior:** deleting one or more captures moves their files into the project-local trash and preserves a complete recovery record. Active gallery rows are removed and remaining sequences are compacted transactionally. File/metadata failures restore moved files. Foreign-key dependencies are respected. No original or thumbnail bytes are destroyed, and the operation is not a permanent delete.
+
+Record package version, Windows build, app commit, selected IDs, operation ID, trash paths, remaining sequence order, original/thumbnail hashes, rollback results, and schema migration version in the implementation log and resume checkpoint. P5-07 through P5-10 remain unchecked until the combined batched manual test cycle passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
