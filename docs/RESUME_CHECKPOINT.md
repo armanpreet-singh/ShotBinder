@@ -366,3 +366,12 @@
 - Installation is supported on Windows 11 x64 (build 22000+); the recorded tester PC baseline is Windows 11 build 26200. This feature is for local testing, not production distribution.
 - The current unsigned packaging PR and its Windows validation must pass, followed by a successful package run and artifact upload. Local installation/launch remains a separate manual acceptance gate.
 - P5-04, P5-05, and P5-06 remain unchecked. P5-07 remains unstarted.
+
+## 2026-12-28 resume update — PR #71 responsive layout visually verified
+
+- PR [#71](https://github.com/armanpreet-singh/ShotBinder/pull/71) merged into `feature/v1-development` at `2c36ef07e0d6a1460ce15453414a7f93d35d99a1`.
+- Post-merge Windows CI run [#52234522591](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522591) completed successfully, including the packaged WinUI probe, restore, formatting, Release build, and automated tests.
+- Post-merge package run [#52234522615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522615) completed successfully and uploaded the x64 unsigned test MSIX for version `0.1.3.0`.
+- On 2026-12-28 the user confirmed that the responsive project/session/gallery layout works on the Windows test machine. The supplied screenshot shows the completed `test responsiveness` session with 7 captures and no status message covering the gallery.
+- The responsive-layout visual check is separate from the P5-06 gallery-selection acceptance. P5-06 remains unchecked; pointer/keyboard selection, exclusivity, virtualization recycling, refresh, lifecycle clearing, and read-only behavior still need manual acceptance. Do not start P5-07 until P5-06 is accepted.
+- **Next:** finish P5-06 manual gallery-selection acceptance, then proceed to P5-07.
