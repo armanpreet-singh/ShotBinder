@@ -137,8 +137,16 @@ public sealed class ProjectDatabaseSchemaVersionManagerTests
             connection,
             cancellationToken);
 
-        Assert.Equal(2, version);
-        Assert.Equal(2, await ProjectDatabaseSchemaVersionManager.GetVersionAsync(connection, cancellationToken));
+        Assert.Equal(ProjectDatabaseSchemaVersionManager.CurrentVersion, version);
+        Assert.Equal(
+            ProjectDatabaseSchemaVersionManager.CurrentVersion,
+            await ProjectDatabaseSchemaVersionManager.GetVersionAsync(connection, cancellationToken));
+
+        await using (var trashTableCommand = connection.CreateCommand())
+        {
+            trashTableCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'CaptureTrash';";
+            Assert.Equal(1L, await trashTableCommand.ExecuteScalarAsync(cancellationToken));
+        }
 
         await using var command = connection.CreateCommand();
         command.CommandText = """
