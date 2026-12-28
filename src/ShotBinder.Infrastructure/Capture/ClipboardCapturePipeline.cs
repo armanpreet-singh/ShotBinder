@@ -26,6 +26,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     private readonly ClipboardSessionGate _sessionGate;
     private readonly ClipboardDataCopier _dataCopier;
     private readonly ClipboardCaptureProcessor _processor;
+    private readonly ClipboardImageDuplicateFilter _duplicateFilter = new();
     private readonly Channel<QueuedClipboardImage> _queue;
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _workerTask;
@@ -229,7 +230,22 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
                 return;
             }
 
-            var request = new QueuedClipboardImage(clipboardImage, DateTimeOffset.UtcNow);
+            var capturedUtc = DateTimeOffset.UtcNow;
+            if (_duplicateFilter.IsDuplicate(
+                clipboardImage.SequenceNumber,
+                clipboardImage.Data.Span,
+                capturedUtc))
+            {
+                _logger?.LogInformation(
+                    "Duplicate clipboard image ignored. SessionId={SessionId}, ClipboardSequenceNumber={ClipboardSequenceNumber}, Format={Format}, PayloadBytes={PayloadBytes}",
+                    SessionId,
+                    clipboardImage.SequenceNumber,
+                    clipboardImage.Format,
+                    clipboardImage.Data.Length);
+                return;
+            }
+
+            var request = new QueuedClipboardImage(clipboardImage, capturedUtc);
             if (!_queue.Writer.TryWrite(request))
             {
                 RaiseQueueFull();

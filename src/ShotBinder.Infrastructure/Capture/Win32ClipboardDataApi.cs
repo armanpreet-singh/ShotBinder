@@ -21,6 +21,11 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
         return formatId != 0 && NativeMethods.IsClipboardFormatAvailable(formatId);
     }
 
+    public uint GetClipboardSequenceNumber()
+    {
+        return NativeMethods.GetClipboardSequenceNumber();
+    }
+
     public bool OpenClipboard(nint ownerWindow)
     {
         return NativeMethods.OpenClipboard(ownerWindow);
@@ -205,6 +210,9 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
         [DllImport("user32.dll", EntryPoint = "IsClipboardFormatAvailable", ExactSpelling = true, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool IsClipboardFormatAvailable(uint formatId);
+
+        [DllImport("user32.dll", EntryPoint = "GetClipboardSequenceNumber", ExactSpelling = true)]
+        internal static extern uint GetClipboardSequenceNumber();
 
         [DllImport("user32.dll", EntryPoint = "OpenClipboard", ExactSpelling = true, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

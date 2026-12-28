@@ -1533,3 +1533,25 @@ This log records completed implementation chunks and verification evidence. It i
 - The exact installed package version and number/timing of clicks in this final confirmation were not separately captured. Do not characterize it as a measured 10–20-click stress run.
 - GitHub issue [#74](https://github.com/armanpreet-singh/ShotBinder/issues/74) was closed based on the user's manual confirmation.
 - **Remaining gallery work:** Undo/add/remove reconciliation, large-gallery virtualization, native resource-release behavior, and project/original file-integrity checks remain separate acceptance items. P5-04 remains open until its full manual acceptance checklist is complete.
+
+## 2026-12-28 — Snipping Tool duplicate capture report and clipboard deduplication
+
+**User report:**
+- While a session is Capturing, pressing Print Screen opens Snipping Tool; after selecting/cropping and confirming one screenshot, ShotBinder sometimes counts two captures for that one user operation.
+- The supplied screenshot showed five captures, including two similar portrait-shaped wallpaper previews corresponding to the report.
+- Created separate GitHub issue [#81](https://github.com/armanpreet-singh/ShotBinder/issues/81).
+
+**Code finding:**
+- `ClipboardCapturePipeline.OnClipboardUpdated` previously copied and enqueued every image-bearing `WM_CLIPBOARDUPDATE` notification without checking whether it represented the same clipboard state or image payload.
+- The 20-screenshot integration proof intentionally models 20 distinct clipboard states; its fake clipboard now increments the simulated sequence number for each distinct capture.
+
+**Candidate fix in branch `fix/capture-dedupe-snipping-tool-clipboard`:**
+- Extend `IClipboardDataApi` with `GetClipboardSequenceNumber`, implemented using the Win32 API.
+- Attach the clipboard sequence number to each copied `ClipboardImageData`.
+- Add `ClipboardImageDuplicateFilter`: repeated non-zero sequence numbers are always ignored; identical payload hashes received under a new sequence within 1.5 seconds are also ignored. A zero sequence falls back to payload comparison.
+- Different payloads are accepted immediately, even inside the duplicate window. An identical image intentionally copied again after 1.5 seconds is accepted as a new capture.
+- Log each suppressed duplicate with session ID, clipboard sequence, source format, and payload size.
+- Added seven focused Infrastructure tests for sequence repeats, successive identical payloads, different image payloads, expired windows, zero-sequence fallback, empty payload, and UTC validation. Updated the clipboard copier and 20-image proof fakes.
+- Bumped the Windows test package from `0.1.7.0` to `0.1.8.0`.
+
+**Verification pending:** Windows CI, MSIX packaging, and the packaged Snipping Tool manual acceptance in `docs/TESTING.md`. Keep issue #81 open until one Snipping Tool crop creates exactly one capture and distinct rapid screenshots are still accepted.

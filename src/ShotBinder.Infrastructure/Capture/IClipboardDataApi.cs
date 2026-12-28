@@ -10,6 +10,12 @@ namespace ShotBinder.Infrastructure.Capture;
 public interface IClipboardDataApi : IClipboardFormatApi
 {
     /// <summary>
+    /// Gets the Windows clipboard sequence number for the current contents.
+    /// </summary>
+    /// <returns>The sequence number incremented by Windows whenever clipboard contents change.</returns>
+    uint GetClipboardSequenceNumber();
+
+    /// <summary>
     /// Opens the clipboard for examination.
     /// </summary>
     /// <param name="ownerWindow">The window associated with this clipboard open operation.</param>

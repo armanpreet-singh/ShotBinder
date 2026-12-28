@@ -28,6 +28,7 @@ public sealed class ClipboardDataCopierTests
         Assert.NotNull(copied);
         Assert.Equal(ClipboardImageFormat.Png, copied.Format);
         Assert.Equal(RegisteredPngFormatId, copied.FormatId);
+        Assert.Equal(73u, copied.SequenceNumber);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, copied.Data.ToArray());
         Assert.Equal(OwnerWindow, api.LastOwnerWindow);
         Assert.Equal(1, api.OpenCallCount);
@@ -276,6 +277,8 @@ public sealed class ClipboardDataCopierTests
 
         public nint LastOwnerWindow { get; private set; }
 
+        public uint ClipboardSequenceNumber { get; set; } = 73;
+
         public int RegisterCallCount { get; private set; }
 
         public int OpenCallCount { get; private set; }
@@ -299,6 +302,12 @@ public sealed class ClipboardDataCopierTests
             RegisterCallCount++;
             Assert.Equal(ClipboardImageFormatDetector.PngClipboardFormatName, formatName);
             return PngFormatId;
+        }
+
+        public uint GetClipboardSequenceNumber()
+        {
+            Assert.True(IsClipboardOpen);
+            return ClipboardSequenceNumber;
         }
 
         public bool IsClipboardFormatAvailable(uint formatId)

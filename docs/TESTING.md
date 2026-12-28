@@ -885,3 +885,20 @@ Run with the packaged Windows build containing the pause/pipeline diagnostics. U
 Record package version, Windows build, project/session IDs, capture sequence/ID, pause time, last log checkpoint, and whether the session remained Paused after reopening.
 
 **Manual result (2026-12-28):** The user confirmed the app remained open after the resumed-session capture was paused. The supplied screenshot shows the session state as Paused and 8 captures visible in the gallery. PR #80's Windows CI and MSIX packaging both passed; the diagnostic package is 0.1.7.0. The screenshot did not display the installed package version, so the version is recorded as the associated diagnostic release rather than independently verified from the screenshot. Issue #79 was closed as no longer reproducing in this manual retest; reopen if the Pause-after-capture process exit returns.
+
+## Snipping Tool duplicate-capture suppression manual Windows test (P4-15 follow-up, issue #81)
+
+Run on Windows 11 x64 with test package **0.1.8.0** and a disposable project/session in the **Capturing** state.
+
+1. Note the current capture count.
+2. Press **Print Screen** to open Snipping Tool. Select one rectangular crop and confirm/copy the crop once.
+3. Wait for ShotBinder's capture notification and gallery counter to settle. Confirm the count increased by exactly **1**, and exactly one new original PNG/capture card was added for that snip.
+4. Check the packaged log for a line similar to `Duplicate clipboard image ignored`. A duplicate event can be suppressed by the same Windows clipboard sequence number or by an identical payload received within 1.5 seconds.
+5. Immediately take a *different* screenshot crop. Confirm it is accepted as a second capture even though it occurs inside the 1.5-second interval; different image bytes must never be suppressed merely because they are close together in time.
+6. Copy the same exact image payload again with a new clipboard sequence within 1.5 seconds. Confirm it is ignored as a duplicate. Wait longer than 1.5 seconds, copy that same image again, and confirm it is accepted as a new intentional capture.
+7. Pause the session and reopen the project. Confirm the capture count, sequence order, and original files agree. No capture should be removed or overwritten by duplicate suppression.
+8. Repeat with the same cropped image copied from Snipping Tool if the first attempt did not produce multiple clipboard notifications. Do not manufacture multiple captures by manually editing `project.db`.
+
+**Expected behavior:** one Print Screen -> one Snipping Tool crop -> one user confirmation creates exactly one ShotBinder capture. Distinct images captured close together are both retained. An identical image copied again within the 1.5-second duplicate window is treated as the same clipboard operation; an identical copy after the window expires is accepted.
+
+Record package version, Windows build, session ID, starting/final capture counts, capture sequence IDs, log evidence, and whether the duplicate was correctly suppressed in the implementation log and resume checkpoint. Keep issue #81 open until this test passes on the packaged Windows app.

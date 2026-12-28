@@ -153,6 +153,29 @@ public sealed class ClipboardImagePngConverterTests
             .ConvertToPngAsync(source, cancellationToken);
     }
 
+    internal static async Task<byte[]> CreateDistinctPngBytesAsync(
+        int variant,
+        CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(variant);
+
+        var dib = CreateDib(40);
+        const int pixelOffset = 40;
+        for (var pixelIndex = 0; pixelIndex < 4; pixelIndex++)
+        {
+            var offset = pixelOffset + (pixelIndex * 4);
+            dib[offset] = unchecked((byte)(variant * 37 + pixelIndex * 19));
+            dib[offset + 1] = unchecked((byte)(variant * 53 + pixelIndex * 31));
+            dib[offset + 2] = unchecked((byte)(variant * 71 + pixelIndex * 43));
+            dib[offset + 3] = byte.MaxValue;
+        }
+
+        var source = CopyFromClipboard(ClipboardImageFormat.Dib, dib);
+        var image = await new ClipboardImagePngConverter()
+            .ConvertToPngAsync(source, cancellationToken);
+        return image.PngData.ToArray();
+    }
+
     private Task<LosslessCaptureImage> ConvertToPngAsync(ClipboardImageData source)
     {
         return _converter.ConvertToPngAsync(source, TestContext.Current.CancellationToken);
@@ -247,6 +270,12 @@ public sealed class ClipboardImagePngConverterTests
         public int CloseCallCount { get; private set; }
 
         public bool IsOpen { get; private set; }
+
+        public uint GetClipboardSequenceNumber()
+        {
+            Assert.True(IsOpen);
+            return 1;
+        }
 
         public uint RegisterClipboardFormat(string formatName)
         {

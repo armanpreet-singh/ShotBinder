@@ -436,3 +436,13 @@
 - The exact installed package version and number/timing of clicks in this final confirmation were not separately recorded; do not claim a measured 10–20-click stress test or file-hash verification.
 - GitHub issue #74 has been closed based on the user's confirmation.
 - **Next:** continue remaining P5-04/P5-05 acceptance separately: Undo/add/remove reconciliation, large-gallery virtualization, resource release, and project/database/original-file integrity. Do not reopen #74 unless Refresh starts closing the app again.
+
+## 2026-12-28 resume update — Snipping Tool creates duplicate capture records
+
+- User reports that one Print Screen -> Snipping Tool crop/confirm operation can increment ShotBinder's capture count twice.
+- The capture pipeline previously enqueued every image-bearing WM_CLIPBOARDUPDATE without sequence or content deduplication. The user's screenshot showed two similar portrait-shaped captures.
+- Separate GitHub issue: [#81](https://github.com/armanpreet-singh/ShotBinder/issues/81).
+- Branch `fix/capture-dedupe-snipping-tool-clipboard` records Win32 `GetClipboardSequenceNumber` with each copied image and suppresses repeated sequence notifications. It also hashes payload bytes and suppresses identical content republished under a different sequence within a 1.5-second window. Different image bytes are always accepted; identical images after the window expires are accepted.
+- Added seven Infrastructure tests, updated the 20-image synthetic pipeline test to advance clipboard sequence per distinct capture, and added a Windows manual Snipping Tool test.
+- Bumped package version to `0.1.8.0`.
+- **Next:** wait for PR validation, install 0.1.8.0, test one Print Screen -> crop -> confirm operation and confirm exactly one capture; immediately capture a different image and confirm it is accepted; check packaged duplicate-suppression log. Keep issue #81 open until manual acceptance passes.
