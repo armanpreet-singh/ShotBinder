@@ -173,10 +173,10 @@ public sealed class CaptureGalleryViewTests
             $"Thumbnails/{SessionId:N}/{fileName}",
             width: 1920,
             height: 1080,
-            byteSize,
-            "image/png",
-            $"sha256:{sequence}",
-            sourceApp,
-            displayName);
+            byteSize: byteSize,
+            mimeType: "image/png",
+            hash: $"sha256:{sequence}",
+            sourceAppName: sourceApp,
+            displayName: displayName);
     }
 }
