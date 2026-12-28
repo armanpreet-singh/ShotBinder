@@ -306,7 +306,7 @@
                                                 <TextBlock
                                                     FontSize="11"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Text="Click to select. Ctrl+click adds or removes captures. Shift+click selects a range. Ctrl+A selects all. Esc clears selection."
+                                                    Text="Click to select. Ctrl+click adds or removes captures. Shift+click selects a range. Ctrl+Space toggles the focused capture. Ctrl+A selects all. Esc clears selection."
                                                     TextWrapping="Wrap" />
                                                 <ScrollViewer
                                                     Height="420"
