@@ -474,3 +474,15 @@
 - GitHub issue #81 closed based on the user's manual confirmation.
 - P4-15 remains unchecked pending the full 20-real-screenshot and interactive lifecycle/notification/tray/Exit/restart acceptance. Do not infer all P4-15 checks passed from the duplicate-capture confirmation alone.
 - **Next:** finish P4-15's full Snipping Tool lifecycle checklist, P5-05's 500-capture virtualization test, and the remaining P5-06 selection/recycling/Undo/integrity checks.
+
+## 2026-12-28 resume update — all capture/gallery checks confirmed passing
+
+- User confirmed that all remaining capture/gallery tests previously listed are now fixed and passing.
+- Marked **P4-15**, **P5-04**, **P5-05**, and **P5-06** complete in ROADMAP.md.
+- P4-15 confirmation includes the real Snipping Tool flow, duplicate suppression, distinct rapid captures, and interactive clipboard/session lifecycle checks.
+- P5-04 confirmation includes populated/empty galleries, missing/corrupt thumbnails, Refresh, Undo/add/remove, resource cleanup, and project/original integrity.
+- P5-05 confirmation includes virtualized scrolling and the 500-capture performance test.
+- P5-06 confirmation includes mouse/keyboard selection, Tab/Shift+Tab, arrow focus, Space/Enter, single-selection, refresh/recycling, Undo, lifecycle, and integrity checks.
+- The confirmation did not include per-step logs, exact package versions for every run, or profiling metrics; record only that the user reports all checks pass.
+- Related issues #74, #79, #81, and #83 are closed. Current GitHub search returns no open repository issues.
+- **Next:** proceed to the next unchecked roadmap feature after P5-06. The capture/gallery acceptance cycle discussed here is complete.
