@@ -266,7 +266,9 @@ public sealed class CaptureTrashService
 
             return movedCaptures;
         }
-        catch (SqliteException exception) when (exception.SqliteExtendedErrorCode == 787)
+        catch (SqliteException exception) when (
+            exception.SqliteErrorCode == 19
+            && exception.Message.Contains("FOREIGN KEY constraint failed", StringComparison.OrdinalIgnoreCase))
         {
             RestoreMovedFiles(movedFiles);
             CleanupEmptyTrashDirectories(createdTrashDirectories);
