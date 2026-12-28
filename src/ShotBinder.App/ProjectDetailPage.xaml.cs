@@ -1305,6 +1305,240 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private async void GalleryCaptureCard_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (sender is not ToggleButton { Tag: CaptureGalleryItem galleryItem })
+        {
+            return;
+        }
+
+        e.Handled = true;
+        await OpenFullResolutionViewerAsync(galleryItem);
+    }
+
+    private async void GalleryCaptureOpenFullResolutionMenuFlyoutItem_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: CaptureGalleryItem galleryItem })
+        {
+            await OpenFullResolutionViewerAsync(galleryItem);
+        }
+    }
+
+    private async Task OpenFullResolutionViewerAsync(CaptureGalleryItem galleryItem)
+    {
+        if (!_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress
+            || _selectedProject is not { } project)
+        {
+            return;
+        }
+
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        SoftwareBitmap? fullResolutionBitmap = null;
+        Image? viewerImage = null;
+        try
+        {
+            var capture = galleryItem.Capture;
+            var expectedRelativePath = $"Originals/{capture.SessionId:N}/{capture.Id:N}.png";
+            if (!string.Equals(capture.RelativePath, expectedRelativePath, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    "The selected capture does not point to its canonical project original.");
+            }
+
+            var projectRootPath = Path.GetFullPath(project.RootPath);
+            var originalPath = Path.GetFullPath(Path.Combine(
+                projectRootPath,
+                capture.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var relativeToProject = Path.GetRelativePath(projectRootPath, originalPath);
+            if (Path.IsPathRooted(relativeToProject)
+                || relativeToProject == ".."
+                || relativeToProject.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                || relativeToProject.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                throw new InvalidDataException("The selected original image resolves outside the project folder.");
+            }
+
+            var originalInfo = new FileInfo(originalPath);
+            if (!originalInfo.Exists)
+            {
+                throw new FileNotFoundException("The original screenshot is missing.", originalPath);
+            }
+
+            if (originalInfo.Length <= 0
+                || originalInfo.Length > ClipboardDataCopier.MaximumImageBytes)
+            {
+                throw new InvalidDataException(
+                    "The original image is empty or exceeds the supported 256 MiB viewer limit.");
+            }
+
+            if (originalInfo.Length != capture.ByteSize)
+            {
+                throw new InvalidDataException(
+                    "The original image size no longer matches the stored capture metadata.");
+            }
+
+            var file = await StorageFile.GetFileFromPathAsync(originalPath);
+            uint pixelWidth;
+            uint pixelHeight;
+            using (var inputStream = await file.OpenAsync(FileAccessMode.Read))
+            {
+                var decoder = await BitmapDecoder.CreateAsync(inputStream);
+                pixelWidth = decoder.PixelWidth;
+                pixelHeight = decoder.PixelHeight;
+
+                if (pixelWidth == 0 || pixelHeight == 0)
+                {
+                    throw new InvalidDataException("The original screenshot has invalid pixel dimensions.");
+                }
+
+                var pixelCount = checked((ulong)pixelWidth * pixelHeight);
+                if (pixelCount > ClipboardImagePngConverter.MaximumPixelCount)
+                {
+                    throw new InvalidDataException(
+                        $"The original screenshot exceeds the {ClipboardImagePngConverter.MaximumPixelCount:N0}-pixel viewer safety limit.");
+                }
+
+                if (pixelWidth != capture.Width || pixelHeight != capture.Height)
+                {
+                    throw new InvalidDataException(
+                        "The original screenshot dimensions no longer match the stored capture metadata.");
+                }
+
+                fullResolutionBitmap = await decoder.GetSoftwareBitmapAsync(
+                    BitmapPixelFormat.Bgra8,
+                    BitmapAlphaMode.Premultiplied);
+            }
+
+            var bitmapSource = new SoftwareBitmapSource();
+            await bitmapSource.SetBitmapAsync(fullResolutionBitmap);
+
+            viewerImage = new Image
+            {
+                Source = bitmapSource,
+                Width = pixelWidth,
+                Height = pixelHeight,
+                Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            };
+
+            var zoomValueLabel = new TextBlock
+            {
+                Text = "100%",
+                VerticalAlignment = VerticalAlignment.Center,
+                MinWidth = 44,
+            };
+            var zoomSlider = new Slider
+            {
+                Minimum = 10,
+                Maximum = 300,
+                Value = 100,
+                Width = 220,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            zoomSlider.ValueChanged += (_, args) =>
+            {
+                var scale = args.NewValue / 100d;
+                viewerImage.Width = pixelWidth * scale;
+                viewerImage.Height = pixelHeight * scale;
+                zoomValueLabel.Text = $"{args.NewValue:0}%";
+            };
+
+            var toolbar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = $"{capture.Width:N0} × {capture.Height:N0} px",
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                    new TextBlock
+                    {
+                        Text = "Zoom",
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                    zoomSlider,
+                    zoomValueLabel,
+                },
+            };
+
+            var viewerGrid = new Grid
+            {
+                Width = 980,
+                RowDefinitions =
+                {
+                    new RowDefinition { Height = GridLength.Auto },
+                    new RowDefinition { Height = new GridLength(1, GridUnitType.Star) },
+                },
+            };
+            Grid.SetRow(toolbar, 0);
+            viewerGrid.Children.Add(toolbar);
+
+            var imageScrollViewer = new ScrollViewer
+            {
+                Content = viewerImage,
+                HorizontalScrollMode = ScrollMode.Enabled,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollMode = ScrollMode.Enabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                ZoomMode = ZoomMode.Disabled,
+                Height = 600,
+            };
+            Grid.SetRow(imageScrollViewer, 1);
+            viewerGrid.Children.Add(imageScrollViewer);
+
+            var dialog = new ContentDialog
+            {
+                Title = galleryItem.DisplayNameLabel,
+                Content = viewerGrid,
+                CloseButtonText = "Close",
+                XamlRoot = XamlRoot,
+                MaxWidth = 1120,
+            };
+
+            _logger.LogInformation(
+                "Opening full-resolution capture viewer. ProjectId={ProjectId}, SessionId={SessionId}, CaptureId={CaptureId}, Width={Width}, Height={Height}, ByteSize={ByteSize}",
+                project.Id,
+                capture.SessionId,
+                capture.Id,
+                capture.Width,
+                capture.Height,
+                capture.ByteSize);
+
+            await dialog.ShowAsync();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Full-resolution capture viewer failed. SessionId={SessionId}, CaptureId={CaptureId}",
+                galleryItem.Capture.SessionId,
+                galleryItem.Capture.Id);
+            sessionItem.GalleryStatusLabel =
+                "ShotBinder could not open this original screenshot. The file and capture metadata were not changed.";
+        }
+        finally
+        {
+            if (viewerImage is not null)
+            {
+                viewerImage.Source = null;
+            }
+
+            fullResolutionBitmap?.Dispose();
+        }
+    }
+
     private void GalleryCaptureCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem selectedItem }
