@@ -808,3 +808,32 @@ User-provided Windows screenshots show:
 - **P5-06 initial selection state:** the gallery reports "No screenshot selected" before any selection is made.
 
 These are visual checks only. They do not verify corrupt/missing thumbnail placeholders, original-file or database integrity, refresh/Undo behavior, resource release, 500-capture virtualization, pointer/keyboard selection, selection exclusivity, or recycling behavior. Keep P5-04, P5-05, and P5-06 unchecked until the remaining manual procedures above are completed and recorded.
+
+## Open existing project folder manual Windows smoke test (P3-04 extension)
+
+Run the packaged app on Windows 11 x64 with at least one existing disposable ShotBinder project whose root contains project.json and .shotbinder/project.db.
+
+1. Start from an empty Projects list, as occurs after a fresh package registration or when the device-local recent-project catalog is absent.
+2. From Dashboard, activate **Open existing project**. Select the project root folder itself, not its parent. Confirm the picker closes and the project detail page opens with the correct name, root path, and sessions.
+3. Return to Projects. Confirm the selected project is listed with the expected session/capture counts. Activate **Open existing project** again and select the same root. Confirm the project is moved to the top of the recent list rather than duplicated.
+4. Repeat from the Projects page's **Open existing project** action. Confirm it opens the same project and remains in the list after returning.
+5. Cancel the folder picker. Confirm no catalog entry is added and the current Projects list is unchanged.
+6. Select an ordinary folder without project.json. Confirm a readable error is shown and the folder is not registered.
+7. In a disposable copy only, remove .shotbinder/project.db or alter the descriptor identity. Confirm the folder is rejected with a readable error and is not added to the catalog.
+8. Compare hashes of project.json, .shotbinder/project.db, and a sample file under Originals/ before and after opening. Confirm opening did not modify any of them. Only the device-local recent-project catalog may be updated.
+
+Do not mark P3-04 complete until both the existing list-selection flow and the folder-picker/re-registration flow pass, including the no-database-mutation check. Record the Windows build, package version, app commit, selected root, and outcomes in the implementation log and resume checkpoint.
+
+## MSIX project catalog preservation manual Windows smoke test
+
+Use the supplied unsigned test package on Windows 11 x64. Close ShotBinder before installing or uninstalling.
+
+1. Create or open at least two disposable projects and confirm both appear in Projects.
+2. Run Uninstall-ShotBinder.ps1 from an elevated PowerShell window in the extracted package folder.
+3. Confirm the uninstaller reports a catalog backup at %LOCALAPPDATA%/ShotBinder/InstallBackup/recent-projects.json. Confirm the backup file exists and contains version 1 with the expected project IDs and root paths.
+4. Run Install-ShotBinder.ps1 from the package folder. For a same-version reinstall, confirm the installer backs up the existing catalog before removing the package, installs the MSIX, then reports that the catalog was restored.
+5. Launch ShotBinder. Confirm the same projects appear, open successfully, and show their existing sessions and captures.
+6. Repeat with a package whose version is higher than the installed version. Confirm the installer applies the package update without explicitly removing the current registration. Confirm the existing valid catalog is retained rather than overwritten by the external backup.
+7. Run the uninstaller once more. Confirm the project root folders, project.json, .shotbinder/project.db, Originals/, Thumbnails/, and exports are still present and unchanged. The external catalog backup contains only IDs and folder paths, not project data.
+
+The backup path is deliberately outside the MSIX package container because removing a package normally removes its package-local app data. The installer never restores over an already-valid catalog. Keep the external backup until a later installation has successfully restored and verified the project list.
