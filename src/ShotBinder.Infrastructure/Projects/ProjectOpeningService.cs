@@ -29,6 +29,46 @@ public sealed class ProjectOpeningService
     }
 
     /// <summary>
+    /// Opens an existing ShotBinder project directly from its root folder.
+    /// </summary>
+    /// <param name="projectRootPath">Folder containing the root project.json descriptor.</param>
+    /// <param name="cancellationToken">Token used to cancel descriptor and database reads.</param>
+    /// <returns>The validated project and its sessions.</returns>
+    /// <remarks>
+    /// This overload is used when a project must be re-discovered after the device-local
+    /// recent-project catalog is empty or has been reset. It validates the project with
+    /// the same read-only descriptor/database checks as opening a catalog entry.
+    /// </remarks>
+    public async Task<OpenedProject> OpenAsync(
+        string projectRootPath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectRootPath);
+
+        var fullRootPath = Path.GetFullPath(projectRootPath);
+        if (!Directory.Exists(fullRootPath))
+        {
+            throw new DirectoryNotFoundException(
+                "The selected ShotBinder project folder does not exist.");
+        }
+
+        var descriptorPath = Path.Combine(
+            fullRootPath,
+            ProjectDescriptorStore.DescriptorFileName);
+        if (!File.Exists(descriptorPath))
+        {
+            throw new InvalidDataException(
+                "The selected folder is not a ShotBinder project because project.json is missing.");
+        }
+
+        var selectedProject = await _descriptorStore.LoadAsync(
+                fullRootPath,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return await OpenAsync(selectedProject, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Opens a project selected from a previously loaded project list.
     /// </summary>
     /// <param name="selectedProject">The project identity displayed in the project list.</param>

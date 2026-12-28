@@ -1426,3 +1426,23 @@ This log records completed implementation chunks and verification evidence. It i
 - P5-06 remains unchecked.
 
 **Next:** Finish the remaining P5-04 gallery checks before using the 500-capture fixture for P5-05 and the 20-capture fixture for P5-06. P5-07 remains blocked until P5-06 is fully accepted.
+
+## 2026-12-28 — Open existing project folders and preserve the device-local catalog
+
+**Implementation branch:** feature/open-existing-project-and-catalog-recovery  
+**Scope:** P3-04 existing-project discovery and packaged test-install safety.
+
+**Existing-project discovery:**
+- Added an **Open existing project** action to the Dashboard empty state and Projects page header/empty state.
+- Added ExistingProjectFolderPicker, using the Windows App SDK FolderPicker initialized with the host window ID.
+- Added ProjectOpeningService.OpenAsync(string projectRootPath). It requires a real folder with root project.json, loads the descriptor, then delegates to the established read-only project-opening path that verifies .shotbinder/project.db, the exact supported SQLite DDL version, and the matching Projects row.
+- The app registers the project in RecentProjectStore only after validation succeeds. Re-opening the same root uses the catalog's existing path/ID de-duplication. No project files are moved or written by the folder-open flow.
+- Added two Infrastructure tests: successful direct open from the root with byte-for-byte descriptor/database preservation, and rejection of an unrelated folder without project.json.
+
+**MSIX catalog preservation:**
+- Updated Uninstall-ShotBinder.ps1 to copy the packaged recent-project catalog to %LOCALAPPDATA%/ShotBinder/InstallBackup/recent-projects.json before removing the package. The backup is byte-for-byte verified and stored outside the package container.
+- Updated Install-ShotBinder.ps1 to back up an existing catalog before replacement; remove/reinstall only when the installed package version is equal to the artifact; use in-place package update when the artifact is newer; refuse downgrades; and restore the external backup only when the installed package has no valid catalog.
+- The external catalog backup contains only project IDs, root folder paths, and registration timestamps. It does not contain project databases, screenshots, thumbnails, or exports. Project folders remain at their existing locations.
+- Updated the packaged installation README and Windows CI PowerShell syntax-validation path documentation.
+
+**Manual acceptance pending:** Use the Dashboard and Projects folder picker to reopen an existing project after an empty catalog, reject unrelated/invalid folders, verify duplicate registration is prevented, and compare project descriptor/database/original hashes before and after. Then exercise uninstaller backup and installer restore. Do not mark P3-04 complete until these Windows checks pass.

@@ -33,11 +33,18 @@
                                 Text="Projects created or opened through ShotBinder on this device. Select a project to view its sessions."
                                 TextWrapping="Wrap" />
                         </StackPanel>
-                        <Button
+                        <StackPanel
                             Grid.Column="1"
+                            Orientation="Horizontal"
                             VerticalAlignment="Center"
-                            Click="RefreshButton_Click"
-                            Content="Refresh" />
+                            Spacing="8">
+                            <Button
+                                Click="OpenExistingProjectButton_Click"
+                                Content="Open existing project" />
+                            <Button
+                                Click="RefreshButton_Click"
+                                Content="Refresh" />
+                        </StackPanel>
                     </Grid>
 
                     <Grid
@@ -76,6 +83,10 @@
                                 Text="Create a project from Dashboard. It will appear here automatically."
                                 TextAlignment="Center"
                                 TextWrapping="Wrap" />
+                            <Button
+                                HorizontalAlignment="Center"
+                                Click="OpenExistingProjectButton_Click"
+                                Content="Open existing project" />
                         </StackPanel>
 
                         <ListView

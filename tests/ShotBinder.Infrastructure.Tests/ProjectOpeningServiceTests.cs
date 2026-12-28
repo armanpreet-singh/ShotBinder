@@ -53,6 +53,59 @@ public sealed class ProjectOpeningServiceTests
     }
 
     [Fact]
+    public async Task OpensProjectDirectlyFromItsRootFolderWithoutModifyingProjectFiles()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var descriptorPath = Path.Combine(workspace.ProjectRootPath, ProjectDescriptorStore.DescriptorFileName);
+            var descriptorBefore = await File.ReadAllBytesAsync(descriptorPath, cancellationToken);
+            var databaseBefore = await File.ReadAllBytesAsync(workspace.DatabasePath, cancellationToken);
+
+            var opened = await new ProjectOpeningService().OpenAsync(
+                workspace.ProjectRootPath,
+                cancellationToken);
+
+            Assert.Equal(workspace.Project.Id, opened.Project.Id);
+            Assert.Equal(workspace.Project.Name, opened.Project.Name);
+            Assert.Equal(Path.GetFullPath(workspace.ProjectRootPath), opened.Project.RootPath);
+            Assert.Empty(opened.Sessions);
+            Assert.Equal(descriptorBefore, await File.ReadAllBytesAsync(descriptorPath, cancellationToken));
+            Assert.Equal(databaseBefore, await File.ReadAllBytesAsync(workspace.DatabasePath, cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task RejectsFolderThatDoesNotContainAShotBinderProjectDescriptor()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var temporaryDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"ShotBinder-Invalid-Project-Folder-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(temporaryDirectory);
+        var unrelatedFolder = Path.Combine(temporaryDirectory, "Pictures");
+        Directory.CreateDirectory(unrelatedFolder);
+
+        try
+        {
+            var exception = await Assert.ThrowsAsync<InvalidDataException>(
+                () => new ProjectOpeningService().OpenAsync(unrelatedFolder, cancellationToken));
+
+            Assert.Contains("project.json", exception.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(temporaryDirectory);
+        }
+    }
+
+    [Fact]
     public async Task GetsProjectSessionAndCaptureCountsUsingMetadataOnly()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
