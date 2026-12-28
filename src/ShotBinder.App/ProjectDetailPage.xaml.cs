@@ -1453,6 +1453,9 @@ public sealed partial class ProjectDetailPage : Page
             1 => $"Selected: {selectedItems[0].SequenceLabel}",
             _ => $"{selectedItems.Length:N0} captures selected.",
         };
+        sessionItem.SelectedCaptureDetails = selectedItems.Length == 1
+            ? selectedItems[0]
+            : null;
     }
 
     private async Task LoadSessionGalleryAsync(
@@ -2114,6 +2117,7 @@ public sealed partial class ProjectDetailPage : Page
         private bool _isGalleryRefreshing;
         private string _galleryStatusLabel = string.Empty;
         private string _gallerySelectionLabel = "No screenshot selected.";
+        private CaptureGalleryItem? _selectedCaptureDetails;
 
         public SessionListItem(
             Session session,
@@ -2205,6 +2209,22 @@ public sealed partial class ProjectDetailPage : Page
             get => _gallerySelectionLabel;
             set => SetProperty(ref _gallerySelectionLabel, value);
         }
+
+        public CaptureGalleryItem? SelectedCaptureDetails
+        {
+            get => _selectedCaptureDetails;
+            set
+            {
+                if (SetProperty(ref _selectedCaptureDetails, value))
+                {
+                    OnPropertyChanged(nameof(DetailsVisibility));
+                }
+            }
+        }
+
+        public Visibility DetailsVisibility => SelectedCaptureDetails is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         public string GalleryButtonLabel => IsGalleryExpanded
             ? "Hide screenshots"
@@ -2318,6 +2338,14 @@ public sealed partial class ProjectDetailPage : Page
                 OnPropertyChanged(nameof(DisplayNameLabel));
                 OnPropertyChanged(nameof(SequenceDetailsVisibility));
                 OnPropertyChanged(nameof(SequenceLabel));
+                OnPropertyChanged(nameof(DimensionsLabel));
+                OnPropertyChanged(nameof(FileSizeLabel));
+                OnPropertyChanged(nameof(FormatLabel));
+                OnPropertyChanged(nameof(CaptureMethodLabel));
+                OnPropertyChanged(nameof(CapturedAtLabel));
+                OnPropertyChanged(nameof(SourceApplicationLabel));
+                OnPropertyChanged(nameof(ContentHashLabel));
+                OnPropertyChanged(nameof(RelativePathLabel));
                 OnPropertyChanged(nameof(FileNameLabel));
             }
         }
@@ -2336,8 +2364,40 @@ public sealed partial class ProjectDetailPage : Page
 
         public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
 
+        public string DimensionsLabel => $"{Capture.Width:N0} × {Capture.Height:N0} px";
+
+        public string FileSizeLabel => FormatByteSize(Capture.ByteSize);
+
+        public string FormatLabel => Capture.MimeType;
+
+        public string CaptureMethodLabel => Capture.CaptureMethod;
+
+        public string CapturedAtLabel => Capture.CapturedUtc.ToLocalTime().ToString("g");
+
+        public string SourceApplicationLabel => Capture.SourceAppName ?? "Not recorded";
+
+        public string ContentHashLabel => Capture.Hash;
+
+        public string RelativePathLabel => Capture.RelativePath;
+
         public string FileNameLabel => Path.GetFileName(
             Capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+        private static string FormatByteSize(long byteSize)
+        {
+            const double scale = 1024d;
+            string[] units = ["B", "KB", "MB", "GB", "TB"];
+            var value = (double)byteSize;
+            var unitIndex = 0;
+
+            while (value >= scale && unitIndex < units.Length - 1)
+            {
+                value /= scale;
+                unitIndex++;
+            }
+
+            return $"{value:0.##} {units[unitIndex]}";
+        }
 
         private void OnPropertyChanged(string propertyName)
         {
