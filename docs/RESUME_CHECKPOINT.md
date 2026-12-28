@@ -446,3 +446,11 @@
 - Added seven Infrastructure tests, updated the 20-image synthetic pipeline test to advance clipboard sequence per distinct capture, and added a Windows manual Snipping Tool test.
 - Bumped package version to `0.1.8.0`.
 - **Next:** wait for PR validation, install 0.1.8.0, test one Print Screen -> crop -> confirm operation and confirm exactly one capture; immediately capture a different image and confirm it is accepted; check packaged duplicate-suppression log. Keep issue #81 open until manual acceptance passes.
+
+## 2026-12-28 resume update — gallery keyboard focus and 47-capture performance test
+
+- User confirms the gallery performance test is fine and supplied screenshot evidence showing a 47-capture session with multiple rows and Capture 4 selected. This is only the observed 47-capture fixture; keep P5-05's dedicated 500-capture virtualization acceptance pending.
+- New issue: when moving between captures with Tab, focus jumps into the left Dashboard/Projects sidebar instead of remaining among gallery cards. Track in [issue #83](https://github.com/armanpreet-singh/ShotBinder/issues/83).
+- Candidate fix on branch `fix/gallery-tab-focus-navigation`: set the gallery ItemsRepeater's TabFocusNavigation to Local, enable XY directional focus, explicitly make capture ToggleButtons tab stops, and explicitly keep NavigationView selection independent from focus.
+- Test package version advanced to `0.1.9.0`.
+- **Next:** pass Windows CI and MSIX packaging; install 0.1.9.0; run P5-06 keyboard test on 20+ captures (Tab, Shift+Tab, Space, Enter, arrow keys, single-selection exclusivity, sidebar does not navigate). Keep issue #83 and P5-06 open until manual acceptance is recorded. P5-05 500-capture stress acceptance remains separate.
