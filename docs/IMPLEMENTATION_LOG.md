@@ -1657,3 +1657,16 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - Added Core validation tests, repository set/reset tests, v1-to-v2 migration/data-preservation tests, project-open auto-migration tests, and an integration test that hashes the original and thumbnail bytes before and after rename/reset.
 - Bumped the Windows test package from 0.1.11.0 to 0.1.12.0.
 - Verification pending: feature-branch Windows CI, MSIX packaging, and batched manual acceptance for P5-07/P5-08/P5-09. All three roadmap items remain unchecked until that combined Windows test cycle passes.
+
+
+## 2026-12-28 — P5-10 delete-to-project-trash implementation
+
+- Started P5-10 on stacked branch `feat/gallery-delete-to-trash`, based on the P5-09 PR #87 head. PR #87 remains open and unmerged; PR #86 remains open and unmerged.
+- Added SQLite DDL schema v3 migration. The new `CaptureTrash` table stores the original capture ID, session, display sequence, captured timestamp, capture method, canonical original/thumbnail paths, dimensions, size, MIME type, hash, source app, optional display name, deletion timestamp, operation ID, and trash directory. Session foreign keys preserve project/session consistency.
+- Added `CaptureTrashRepository` and `CaptureTrashService`. The service validates the selected project and session, resolves and checks canonical project-relative paths, moves originals and available thumbnails into `.shotbinder/trash/{operationId}/{captureId}`, writes a recovery metadata record, removes active capture rows, and compacts the remaining session sequence numbers in a single SQLite transaction.
+- Reorder, rename, trash, capture commit, thumbnail persistence, and Undo share the same capture-operation semaphore through `CaptureCommitService`.
+- File moves are tracked and rolled back in reverse order if metadata persistence fails. A foreign-key restriction from a derived asset or comparison is reported clearly and the original/thumbnail files are returned to their canonical locations. Trashed metadata is retained for future restoration; this chunk does not add a restore UI or permanent-delete operation.
+- Gallery cards expose Move to project trash in the context menu and respond to the Delete key. If the focused card belongs to the current multi-selection, all selected capture IDs are moved together; otherwise only that card is moved. A confirmation dialog precedes every move, thumbnails are evicted from the cache, retained gallery cards are reconciled by stable ID, and active sequence labels are refreshed.
+- Added integration tests for multi-capture trashing, original/thumbnail byte preservation in trash, metadata preservation, sequence compaction, and rollback when a derived asset prevents deletion. Extended schema migration and project-opening tests to confirm schema v3 exists after v1 project upgrade.
+- Bumped the Windows test package from `0.1.12.0` to `0.1.13.0`.
+- **Verification pending:** Windows CI and MSIX packaging for the P5-10 stacked branch, plus batched manual Windows acceptance for P5-07 through P5-10. None of these tasks is marked manually complete.
