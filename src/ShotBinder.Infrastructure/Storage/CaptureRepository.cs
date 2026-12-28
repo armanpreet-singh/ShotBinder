@@ -67,7 +67,8 @@ public sealed class CaptureRepository
                 ByteSize,
                 MimeType,
                 Hash,
-                SourceAppName)
+                SourceAppName,
+                DisplayName)
             VALUES (
                 $id,
                 $sessionId,
@@ -81,7 +82,8 @@ public sealed class CaptureRepository
                 $byteSize,
                 $mimeType,
                 $hash,
-                $sourceAppName);
+                $sourceAppName,
+                $displayName);
             """;
         AddCaptureParameters(command, capture);
 
@@ -116,7 +118,8 @@ public sealed class CaptureRepository
                 ByteSize,
                 MimeType,
                 Hash,
-                SourceAppName
+                SourceAppName,
+                DisplayName
             FROM Captures
             WHERE Id = $id;
             """;
@@ -239,6 +242,56 @@ public sealed class CaptureRepository
     }
 
     /// <summary>
+    /// Updates only the optional user-facing display name for a capture in the expected session.
+    /// </summary>
+    /// <param name="captureId">Stable capture identifier.</param>
+    /// <param name="sessionId">Expected owning session identifier.</param>
+    /// <param name="displayName">New display name, or null to restore the automatic label.</param>
+    /// <param name="transaction">Caller-owned transaction for the rename operation.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>Whether the expected capture row was updated.</returns>
+    public async Task<bool> UpdateDisplayNameAsync(
+        Guid captureId,
+        Guid sessionId,
+        string? displayName,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIdentifierIsValid(captureId, nameof(captureId));
+        EnsureIdentifierIsValid(sessionId, nameof(sessionId));
+        ArgumentNullException.ThrowIfNull(transaction);
+
+        if (displayName is not null)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+            if (displayName.Length > CaptureItem.MaximumDisplayNameLength)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(displayName),
+                    displayName.Length,
+                    $"A capture display name cannot exceed {CaptureItem.MaximumDisplayNameLength} characters.");
+            }
+        }
+
+        EnsureConnectionIsOpen();
+
+        await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            UPDATE Captures
+            SET DisplayName = $displayName
+            WHERE Id = $id AND SessionId = $sessionId;
+            """;
+        var displayNameParameter = command.Parameters.Add("$displayName", SqliteType.Text);
+        displayNameParameter.Value = displayName is null ? DBNull.Value : displayName;
+        command.Parameters.AddWithValue("$id", captureId.ToString("N"));
+        command.Parameters.AddWithValue("$sessionId", sessionId.ToString("N"));
+
+        var affectedRows = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        return affectedRows == 1;
+    }
+
+    /// <summary>
     /// Updates all persisted metadata for an existing capture.
     /// </summary>
     /// <param name="capture">Updated capture metadata.</param>
@@ -265,7 +318,8 @@ public sealed class CaptureRepository
                 ByteSize = $byteSize,
                 MimeType = $mimeType,
                 Hash = $hash,
-                SourceAppName = $sourceAppName
+                SourceAppName = $sourceAppName,
+                DisplayName = $displayName
             WHERE Id = $id;
             """;
         AddCaptureParameters(command, capture);
@@ -351,6 +405,11 @@ public sealed class CaptureRepository
         sourceAppNameParameter.Value = capture.SourceAppName is null
             ? DBNull.Value
             : capture.SourceAppName;
+
+        var displayNameParameter = command.Parameters.Add("$displayName", SqliteType.Text);
+        displayNameParameter.Value = capture.DisplayName is null
+            ? DBNull.Value
+            : capture.DisplayName;
     }
 
     private static CaptureItem ReadCapture(SqliteDataReader reader)
@@ -373,6 +432,7 @@ public sealed class CaptureRepository
             var mimeType = reader.GetString(10);
             var hash = reader.GetString(11);
             var sourceAppName = reader.IsDBNull(12) ? null : reader.GetString(12);
+            var displayName = reader.IsDBNull(13) ? null : reader.GetString(13);
 
             return new CaptureItem(
                 id,
@@ -387,7 +447,8 @@ public sealed class CaptureRepository
                 byteSize,
                 mimeType,
                 hash,
-                sourceAppName);
+                sourceAppName,
+                displayName);
         }
         catch (Exception exception) when (
             exception is ArgumentException
