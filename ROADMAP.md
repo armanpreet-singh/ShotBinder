@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 5 — Build the gallery and image management (in progress)  
 **Branch:** feature/v1-development  
-**Current implementation focus:** P5-08 — drag/drop capture reorder  
+**Current implementation focus:** P5-09 — capture rename  
 **Manual acceptance:** P5-07 and following gallery features are being batched for one Windows test cycle  
 **Completed:** 40 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
