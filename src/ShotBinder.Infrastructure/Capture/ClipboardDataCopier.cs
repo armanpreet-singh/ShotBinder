@@ -70,6 +70,10 @@ public sealed class ClipboardDataCopier
 
         try
         {
+            // Read the clipboard sequence while the clipboard is open so the payload can be
+            // correlated with any repeated WM_CLIPBOARDUPDATE notifications for this state.
+            var clipboardSequenceNumber = _clipboardApi.GetClipboardSequenceNumber();
+
             // Detect formats only after opening the clipboard. This avoids using an availability
             // snapshot that may have become stale between WM_CLIPBOARDUPDATE and OpenClipboard.
             foreach (var candidate in _formatDetector.DetectAvailableFormats())
@@ -94,7 +98,7 @@ public sealed class ClipboardDataCopier
                     continue;
                 }
 
-                return new ClipboardImageData(candidate.Format, candidate.FormatId, copiedBytes);
+                return new ClipboardImageData(candidate.Format, candidate.FormatId, clipboardSequenceNumber, copiedBytes);
             }
 
             return null;
