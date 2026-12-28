@@ -486,3 +486,12 @@
 - The confirmation did not include per-step logs, exact package versions for every run, or profiling metrics; record only that the user reports all checks pass.
 - Related issues #74, #79, #81, and #83 are closed. Current GitHub search returns no open repository issues.
 - **Next:** proceed to the next unchecked roadmap feature after P5-06. The capture/gallery acceptance cycle discussed here is complete.
+
+## 2026-12-28 resume update — capture/gallery acceptance complete
+
+- User confirmed that every remaining test item previously listed for capture/gallery is fixed and passing.
+- ROADMAP.md now marks P4-15, P5-04, P5-05, and P5-06 complete.
+- Confirmed by user: real Snipping Tool 20-capture/lifecycle acceptance; gallery populated/empty, missing/corrupt preview, Refresh, Undo/add/remove, resource cleanup, and integrity behavior; 500-capture virtualization/performance; and the full keyboard/mouse selection/focus/recycling/lifecycle/integrity behavior.
+- The final confirmation did not include per-test logs, exact build versions, memory metrics, or exact realized-element counts; no such values are asserted.
+- Related issues #74, #79, #81, and #83 are closed. Repository open-issue search returned no open issues.
+- **Next feature:** P5-07 — multi-selection. The capture/gallery acceptance cycle discussed in this conversation is complete.
