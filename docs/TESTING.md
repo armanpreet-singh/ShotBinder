@@ -866,3 +866,18 @@ Run on Windows 11 x64 with package **0.1.6.0** and a disposable gallery containi
 7. Compare hashes of `project.json`, `.shotbinder/project.db`, and all files under `Originals/` before and after. Confirm none changed. Restore the backed-up `Thumbnails/` folder after the test if the fixture was intentionally damaged.
 
 Record package version, Windows build, test project/session, number/timing of clicks, last refresh log timestamp, and integrity hashes in the implementation log and resume checkpoint. Keep P5-04 and issue #74 open until this burst test passes on the packaged Windows app.
+
+## Resumed-session Pause after capture regression test (issue #79)
+
+Run with the packaged Windows build containing the pause/pipeline diagnostics. Use a disposable project and session; preserve a copy of the project folder before testing. Do not repeat the pause operation until the current diagnostic log has been collected.
+
+1. Open the project and verify the session is Paused.
+2. Resume the session once. Confirm the UI reports Capturing and the application log records `Session transition requested`, `Session lifecycle transition persisted`, and `Clipboard capture pipeline started`.
+3. Copy exactly one harmless test screenshot. Wait until the log reports a committed capture sequence and the gallery count reflects it.
+4. Click Pause once. Confirm the UI reports Paused and ShotBinder remains open.
+5. Inspect the log in order. The expected checkpoints are `Session transition requested`, `Session lifecycle transition persisted` with `PersistedState=Paused`, `Clipboard capture stop requested`, `Clipboard session gate disposed`, `Native clipboard listener window destroyed`, `Clipboard processing cancellation requested`, `Clipboard worker shutdown completed`, `Clipboard capture pipeline DisposeAsync returned`, `Gallery resources disposed after session transition`, `Session view model replaced after transition`, and `Session transition handler finished`.
+6. If ShotBinder exits, do not repeat the sequence. Save the newest packaged log immediately. The last checkpoint written identifies the operation in progress; if a managed failure occurs, the full exception and stack should now be present.
+7. Reopen the project without resuming. Confirm the session is Paused and the newly committed original screenshot and capture metadata remain present.
+8. Compare the project database and original screenshot hashes with the expected pre-test state, allowing only the one intentionally committed new capture. No unrelated original or database content should change.
+
+Record package version, Windows build, project/session IDs, capture sequence/ID, pause time, last log checkpoint, and whether the session remained Paused after reopening. Keep issue #79 open until the pause-after-capture sequence passes reliably.
