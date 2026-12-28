@@ -259,7 +259,7 @@ A new Infrastructure test verifies that the read-only project summary query repo
 The packaged project configuration must emit `ShotBinder.exe`; verify that the MSIX manifest's `Application.Executable` value exactly matches the App assembly name. The source project remains `ShotBinder.App`.
 
 
-The six Infrastructure tests for `ProjectOpeningService` verify:
+The thirteen Infrastructure tests for `ProjectOpeningService` verify:
 
 - An existing project opens and its sessions are loaded in the repository's deterministic order.
 - A stale project object is rejected when the current root descriptor no longer matches the selected identity.
