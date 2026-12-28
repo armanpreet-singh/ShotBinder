@@ -815,6 +815,26 @@ Run this procedure in the same packaged Windows test cycle as the P5-07 multi-se
 
 Record package version, Windows build, app commit, fixture capture count, source/target capture IDs, final ordered IDs, Refresh/reopen result, new-capture append result, Undo result, and original/thumbnail hash checks in the implementation log and resume checkpoint. P5-07 and P5-08 remain unchecked until the combined batched manual acceptance passes.
 
+## Capture rename manual Windows test (P5-09)
+
+Run this procedure together with the P5-07 multi-selection and P5-08 drag/drop reorder tests on the packaged Windows test build 0.1.12.0 or later, using a disposable project with at least 20 captures and valid thumbnails.
+
+1. Open the gallery and note a capture's automatic label, sequence, original filename, and thumbnail preview.
+2. Focus the capture and press F2. Confirm the Rename screenshot dialog opens with the current display name (blank for an automatically named capture).
+3. Enter a descriptive name with leading/trailing spaces and save. Confirm the name is trimmed and displayed on that card while the sequence label and filename remain separately visible.
+4. Right-click the same card and choose Rename screenshot. Change the name again and confirm the menu command targets the correct capture after scrolling/recycling.
+5. Rename a different capture to a distinct name. Confirm each name remains attached to its capture ID when the gallery is scrolled and virtualized cards are recycled.
+6. Open Rename screenshot and erase the name, then save. Confirm the card returns to the automatic Capture N label. Repeat with whitespace-only input.
+7. Enter a name at the 120-character limit and confirm it saves. Attempt to exceed the limit and confirm the editor prevents additional input or the service rejects it without changing the previous name.
+8. Refresh the gallery, collapse/reopen it, and navigate away/back to the project. Confirm custom names remain persisted and order/selection still follow stable capture IDs.
+9. Attempt rename while more than one capture is selected. Confirm ShotBinder asks you to clear multi-selection and does not modify either capture.
+10. Verify that renaming and restoring automatic names change only the DisplayName metadata: capture IDs, sequence, timestamps, original/thumbnail paths, stored hashes, original bytes, and thumbnail bytes must remain unchanged.
+11. Open a copy of a pre-v2 project database, or a disposable project fixture set to SQLite schema v1. Confirm opening the project upgrades it to schema v2, preserves prior capture metadata, and does not rewrite original or thumbnail files. Current-schema-v2 project opening should not modify the database unnecessarily.
+
+Expected behavior: F2 and the context menu rename a single capture by ID. Blank input clears the optional name. Display names persist across refresh/reopen and do not change file paths, metadata identity, ordering, image content, or thumbnails. Existing supported v1 projects are upgraded transactionally when opened.
+
+Record package version, Windows build, app commit, capture IDs, rename/reset results, refresh/reopen results, migration version before/after, and original/thumbnail hash checks in the implementation log and resume checkpoint. P5-07, P5-08, and P5-09 remain unchecked until the combined batched manual acceptance passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
