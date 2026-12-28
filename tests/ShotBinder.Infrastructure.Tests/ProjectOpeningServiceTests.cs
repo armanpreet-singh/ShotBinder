@@ -85,7 +85,10 @@ public sealed class ProjectOpeningServiceTests
     public async Task RejectsFolderThatDoesNotContainAShotBinderProjectDescriptor()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var temporaryDirectory = CreateTemporaryDirectory();
+        var temporaryDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"ShotBinder-Invalid-Project-Folder-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(temporaryDirectory);
         var unrelatedFolder = Path.Combine(temporaryDirectory, "Pictures");
         Directory.CreateDirectory(unrelatedFolder);
 
