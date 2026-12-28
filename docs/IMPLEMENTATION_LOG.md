@@ -1600,3 +1600,15 @@ The user confirmed that all previously outstanding capture/gallery test items di
 These four roadmap tasks are now marked complete based on the user's explicit manual confirmation. No individual per-test measurements, exact package versions, or profiling traces were supplied in this confirmation, so the record does not invent them.
 
 Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), #81 (duplicate Snipping Tool captures), and #83 (gallery keyboard focus) are all closed. A current repository open-issue search returned no open issues.
+
+## 2026-12-28 — User confirmed all remaining capture/gallery checks pass
+
+- The user clarified that all remaining items previously listed as outstanding are now fixed and passing.
+- Marked P4-15, P5-04, P5-05, and P5-06 complete in ROADMAP.md.
+- P4-15: user confirms 20 real Snipping Tool captures, one operation/one capture behavior, distinct rapid screenshots, notification behavior, Pause/Resume/Complete, tray, Exit, and restart checks.
+- P5-04: user confirms gallery rendering and empty state, missing/corrupt previews, Refresh, live additions, Undo/removal, preview resource cleanup, and project/original integrity.
+- P5-05: user confirms virtualized scrolling and the 500-capture performance scenario.
+- P5-06: user confirms mouse/keyboard navigation, Tab/Shift+Tab, directional focus, Space/Enter, single-selection exclusivity, refresh/recycling, Undo, lifecycle clearing, and data integrity.
+- This is recorded as user-confirmed manual acceptance. Exact per-test metrics, memory figures, capture counts, package versions for each run, and detailed run logs were not included in the final confirmation and are not fabricated.
+- Related GitHub issues #74, #79, #81, and #83 are closed. Repository search returned no open issues.
+- Next roadmap feature after P5-06 is P5-07: multi-selection.
