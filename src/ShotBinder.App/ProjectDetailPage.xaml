@@ -391,6 +391,7 @@
                                                                                 FontSize="11"
                                                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                                                 Text="{Binding SequenceLabel}"
+                                                                                Visibility="{Binding SequenceDetailsVisibility}"
                                                                                 TextWrapping="Wrap" />
                                                                             <TextBlock
                                                                                 FontSize="12"
