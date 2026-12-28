@@ -355,6 +355,9 @@
                                                                             <MenuFlyoutItem
                                                                                 Text="Rename screenshot"
                                                                                 Click="GalleryCaptureRenameMenuFlyoutItem_Click" />
+                                                                            <MenuFlyoutItem
+                                                                                Text="Move to project trash"
+                                                                                Click="GalleryCaptureMoveToTrashMenuFlyoutItem_Click" />
                                                                         </MenuFlyout>
                                                                     </ToggleButton.ContextFlyout>
                                                                     <Grid>
