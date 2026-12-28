@@ -100,7 +100,7 @@ dotnet test ShotBinder.sln --configuration Release --no-build --no-restore
 
 ## Current development status
 
-The authoritative roadmap is `ROADMAP.md`; progress is **40 / 133 task IDs checked**. Phase 5 is in progress on `feature/v1-development`; P5-07 multi-selection is implemented and merged but awaiting the batched manual test cycle, and P5-08 drag/drop reorder is implemented on a feature branch with CI validation pending.
+The authoritative roadmap is `ROADMAP.md`; progress is **40 / 133 task IDs checked**. Phase 5 is in progress on `feature/v1-development`; P5-07 multi-selection is merged, P5-08 drag/drop reorder is in PR #86, and P5-09 capture rename is under validation on a stacked feature branch. Manual acceptance for P5-07 through P5-09 is being batched as requested.
 
 P4-01 through P4-09 are checked in the roadmap. P4-09 was merged in PR [#46](https://github.com/armanpreet-singh/ShotBinder/pull/46) at `abb8aac6208086bbaf3c37f4249c547fa1a3a0d0`; its PR-head and post-merge Windows workflows passed 339 tests (127 Core + 212 Infrastructure, 0 failed, 0 skipped) with a Release build reporting 0 warnings and 0 errors.
 
