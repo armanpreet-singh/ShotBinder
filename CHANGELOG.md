@@ -5,6 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Validated
+- User confirmed all outstanding capture/gallery acceptance discussed in this cycle is now passing: P4-15 real Snipping Tool capture and lifecycle, P5-04 gallery/Undo/resource/integrity, P5-05 500-capture virtualization/performance, and P5-06 mouse/keyboard selection and lifecycle. The corresponding roadmap tasks are complete. Exact per-run metrics were not provided.
 - The user confirmed the full P4-15, P5-04, P5-05, and P5-06 manual acceptance set is now passing: real Snipping Tool capture/lifecycle, duplicate suppression, gallery behavior and integrity, 500-capture virtualization/performance, and complete mouse/keyboard selection behavior. Related issues #74, #79, #81, and #83 are closed. Exact per-test measurements were not supplied.
 
 ### Fixed
