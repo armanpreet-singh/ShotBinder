@@ -851,7 +851,7 @@ Run on Windows 11 x64 with the test package containing the capture-ID reconcilia
 7. Review the packaged diagnostic log. Expected entries include `Refreshing gallery metadata without clearing existing preview elements`, `Gallery refresh reconciliation completed without resetting retained cards`, and card prepared/clearing/preview attached events as applicable. There must be no `Critical`, `Unhandled`, or process termination during the two-refresh sequence.
 8. Compare original screenshot hashes and project database hash before and after the test. Confirm no original, database, or unrelated thumbnail bytes were changed.
 
-Record exact package version, Windows build, test project/session, number of captures, two-refresh outcome, log path, and original/database hash verification in the implementation log and resume checkpoint. Keep P5-04 and issue #74 open until this sequence passes on the packaged Windows application.
+Record exact package version, Windows build, test project/session, number of captures, two-refresh outcome, log path, and original/database hash verification in the implementation log and resume checkpoint. The later manual confirmation recorded below closes the Refresh crash report only; it does not by itself complete every P5-04 gallery acceptance check.
 
 ## Gallery burst-Refresh regression test (issue #74 follow-up)
 
@@ -865,7 +865,9 @@ Run on Windows 11 x64 with package **0.1.6.0** and a disposable gallery containi
 6. In a disposable Capturing session, add one capture, refresh, and confirm only the new card is inserted. Undo that capture and refresh; confirm only the removed card disappears.
 7. Compare hashes of `project.json`, `.shotbinder/project.db`, and all files under `Originals/` before and after. Confirm none changed. Restore the backed-up `Thumbnails/` folder after the test if the fixture was intentionally damaged.
 
-Record package version, Windows build, test project/session, number/timing of clicks, last refresh log timestamp, and integrity hashes in the implementation log and resume checkpoint. Keep P5-04 and issue #74 open until this burst test passes on the packaged Windows app.
+Record package version, Windows build, test project/session, number/timing of clicks, last refresh log timestamp, and integrity hashes in the implementation log and resume checkpoint.
+
+**Manual result (2026-12-28):** The user subsequently confirmed that gallery Refresh is working properly on the latest integrated build after PRs #77 and #78. This closes the previously reported Refresh-triggered process exit for the user's manual scenario. The exact package version and number of rapid clicks in this final confirmation were not separately recorded, so this entry does not claim a measured 10–20-click stress count or the independent database/original-file hash checks. Issue #74 was closed based on the user's confirmation. The remaining Undo, large-gallery, resource-release, and file-integrity acceptance tests remain separate P5-04/P5-05 checks.
 
 ## Resumed-session Pause after capture regression test (issue #79)
 
