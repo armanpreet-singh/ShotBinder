@@ -38,6 +38,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly CaptureUndoService _captureUndoService;
     private readonly CaptureReorderService _captureReorderService;
     private readonly CaptureRenameService _captureRenameService;
+    private readonly CaptureTrashService _captureTrashService;
     private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ThumbnailBitmapCache _thumbnailCache;
@@ -66,6 +67,7 @@ public sealed partial class ProjectDetailPage : Page
         _captureUndoService = app.CaptureUndo;
         _captureReorderService = app.CaptureReorder;
         _captureRenameService = app.CaptureRename;
+        _captureTrashService = app.CaptureTrash;
         _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
         _thumbnailCache = app.ThumbnailCache;
@@ -1102,6 +1104,117 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private async void GalleryCaptureMoveToTrashMenuFlyoutItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: CaptureGalleryItem galleryItem })
+        {
+            await MoveCaptureToTrashFromCardAsync(galleryItem);
+        }
+    }
+
+    private async Task MoveCaptureToTrashFromCardAsync(CaptureGalleryItem galleryItem)
+    {
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        var selectedIds = sessionItem.SelectionState.GetSelectedCaptureIds(
+            GetOrderedCaptureIds(sessionItem));
+        var captureIds = selectedIds.Contains(galleryItem.Capture.Id)
+            ? selectedIds
+            : new[] { galleryItem.Capture.Id };
+
+        await MoveCapturesToTrashAsync(sessionItem, captureIds);
+    }
+
+    private async Task MoveCapturesToTrashAsync(
+        SessionListItem sessionItem,
+        IReadOnlyCollection<Guid> captureIds)
+    {
+        if (!_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress
+            || _selectedProject is not { } project
+            || captureIds.Count == 0)
+        {
+            return;
+        }
+
+        var count = captureIds.Count;
+        var itemDescription = count == 1
+            ? "Move this screenshot into the project's trash? Its original and thumbnail will be retained there."
+            : $"Move these {count:N0} screenshots into the project's trash? Their original and thumbnail files will be retained there.";
+        var dialog = new ContentDialog
+        {
+            Title = "Move screenshots to project trash?",
+            Content = new TextBlock
+            {
+                Text = itemDescription,
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = count == 1 ? "Move to Trash" : $"Move {count:N0} to Trash",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        _galleryRefreshInProgress = true;
+        sessionItem.IsGalleryRefreshing = true;
+        sessionItem.GalleryStatusLabel = $"Moving {count:N0} screenshot(s) into project trash...";
+        try
+        {
+            var movedCaptures = await _captureTrashService.MoveToTrashAsync(
+                project,
+                sessionItem.Session,
+                captureIds.ToArray());
+            foreach (var capture in movedCaptures)
+            {
+                _thumbnailCache.Remove(project.Id, capture.Id);
+                _realizedGalleryCards.Remove(capture.Id);
+            }
+
+            var remainingCaptures = await _projectOpeningService.GetCapturesBySessionAsync(
+                project,
+                sessionItem.Session.Id);
+            ReconcileGalleryItems(sessionItem, remainingCaptures);
+            sessionItem.CaptureCount = remainingCaptures.Count;
+            sessionItem.GalleryStatusLabel = movedCaptures.Count == 1
+                ? "Screenshot moved to project trash. Its files are retained."
+                : $"{movedCaptures.Count:N0} screenshots moved to project trash. Their files are retained.";
+
+            _logger.LogInformation(
+                "Captures moved to project trash. ProjectId={ProjectId}, SessionId={SessionId}, OperationCount={OperationCount}, RemainingCaptureCount={RemainingCaptureCount}",
+                project.Id,
+                sessionItem.Session.Id,
+                movedCaptures.Count,
+                remainingCaptures.Count);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Capture project-trash operation failed. SessionId={SessionId}, CaptureCount={CaptureCount}",
+                sessionItem.Session.Id,
+                captureIds.Count);
+            sessionItem.GalleryStatusLabel = exception is InvalidOperationException
+                ? exception.Message
+                : "ShotBinder could not move these screenshots to project trash. The original files were retained.";
+        }
+        finally
+        {
+            _galleryRefreshInProgress = false;
+            sessionItem.IsGalleryRefreshing = false;
+        }
+    }
+
     private async Task RenameCaptureAsync(CaptureGalleryItem galleryItem)
     {
         if (!_projectLoaded
@@ -1246,6 +1359,13 @@ public sealed partial class ProjectDetailPage : Page
         {
             e.Handled = true;
             await RenameCaptureAsync(galleryItem);
+            return;
+        }
+
+        if (e.Key == VirtualKey.Delete)
+        {
+            e.Handled = true;
+            await MoveCaptureToTrashFromCardAsync(galleryItem);
             return;
         }
 
@@ -1598,10 +1718,12 @@ public sealed partial class ProjectDetailPage : Page
             galleryItem.Capture.Id,
             galleryItem.Capture.Sequence);
         _realizedGalleryCards[galleryItem.Capture.Id] = element;
-        if (element.ContextFlyout is MenuFlyout menuFlyout
-            && menuFlyout.Items.OfType<MenuFlyoutItem>().FirstOrDefault() is { } renameMenuItem)
+        if (element.ContextFlyout is MenuFlyout menuFlyout)
         {
-            renameMenuItem.Tag = galleryItem;
+            foreach (var menuItem in menuFlyout.Items.OfType<MenuFlyoutItem>())
+            {
+                menuItem.Tag = galleryItem;
+            }
         }
 
         element.IsChecked = galleryItem.IsSelected;
