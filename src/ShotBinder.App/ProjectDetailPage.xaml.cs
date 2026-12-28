@@ -216,7 +216,26 @@ public sealed partial class ProjectDetailPage : Page
 
         if (nextState is { } targetState)
         {
-            await TransitionSessionAsync(item, targetState);
+            _logger.LogInformation(
+                "Session primary action requested. SessionId={SessionId}, CurrentState={CurrentState}, TargetState={TargetState}",
+                item.Session.Id,
+                item.Session.State,
+                targetState);
+            try
+            {
+                await TransitionSessionAsync(item, targetState);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogCritical(
+                    exception,
+                    "An unexpected exception escaped the session primary-action handler. SessionId={SessionId}, TargetState={TargetState}",
+                    item.Session.Id,
+                    targetState);
+                StatusTextBlock.Text =
+                    "ShotBinder encountered an unexpected error while updating this session. Check the application log before trying again.";
+                StatusTextBlock.Visibility = Visibility.Visible;
+            }
         }
     }
 
@@ -428,47 +447,82 @@ public sealed partial class ProjectDetailPage : Page
             || _selectedProject is null
             || _sessionTransitionRunning)
         {
+            _logger.LogDebug(
+                "Session transition ignored because the project is unavailable or another transition is active. SessionId={SessionId}, TargetState={TargetState}",
+                item.Session.Id,
+                nextState);
             return;
         }
 
+        var sessionId = item.Session.Id;
+        var projectId = _selectedProject.Id;
+        var stage = "initialize session transition";
         _sessionTransitionRunning = true;
         SetProjectActionsEnabled(false);
+        _logger.LogInformation(
+            "Session transition requested. ProjectId={ProjectId}, SessionId={SessionId}, CurrentState={CurrentState}, TargetState={TargetState}",
+            projectId,
+            sessionId,
+            item.Session.State,
+            nextState);
 
         try
         {
+            stage = "persist session lifecycle transition";
+            _logger.LogInformation(
+                "Persisting session lifecycle transition. SessionId={SessionId}, TargetState={TargetState}",
+                sessionId,
+                nextState);
             var updatedSession = await _sessionLifecycleService.TransitionAsync(
                 _selectedProject,
                 item.Session,
                 nextState);
+            _logger.LogInformation(
+                "Session lifecycle transition persisted. SessionId={SessionId}, PersistedState={PersistedState}",
+                sessionId,
+                updatedSession.State);
 
             var app = (App)Application.Current;
             if (updatedSession.State == SessionState.Capturing)
             {
+                stage = "start clipboard capture pipeline";
                 try
                 {
+                    _logger.LogInformation(
+                        "Starting clipboard capture pipeline after session transition. SessionId={SessionId}",
+                        sessionId);
                     await app.StartClipboardCaptureAsync(_selectedProject, updatedSession);
+                    _logger.LogInformation(
+                        "Clipboard capture pipeline start returned successfully. SessionId={SessionId}",
+                        sessionId);
                     StatusTextBlock.Text = "Clipboard screenshot capture is active for this session.";
                     StatusTextBlock.Visibility = Visibility.Visible;
                 }
                 catch (Exception startException)
                 {
                     _logger.LogError(
-                        "The session started, but the clipboard listener could not be initialized ({ExceptionType}).",
-                        startException.GetType().FullName);
+                        startException,
+                        "The session entered Capturing, but the clipboard listener could not be initialized. SessionId={SessionId}",
+                        sessionId);
+                    stage = "roll back failed clipboard start to Paused";
                     try
                     {
                         updatedSession = await _sessionLifecycleService.TransitionAsync(
                             _selectedProject,
                             updatedSession,
                             SessionState.Paused);
+                        _logger.LogInformation(
+                            "Session was returned to Paused after clipboard listener startup failed. SessionId={SessionId}",
+                            sessionId);
                         StatusTextBlock.Text =
                             "ShotBinder could not start the clipboard listener, so the session was paused. Reopen the project or try Resume again.";
                     }
                     catch (Exception pauseException)
                     {
                         _logger.LogError(
-                            "Clipboard listener initialization failed and the session could not be paused ({ExceptionType}).",
-                            pauseException.GetType().FullName);
+                            pauseException,
+                            "Clipboard listener initialization failed and the session could not be paused. SessionId={SessionId}",
+                            sessionId);
                         StatusTextBlock.Text =
                             "ShotBinder could not start clipboard capture. Reopen the project and verify the session state.";
                     }
@@ -478,19 +532,29 @@ public sealed partial class ProjectDetailPage : Page
             }
             else
             {
+                stage = "stop clipboard capture pipeline";
                 try
                 {
+                    _logger.LogInformation(
+                        "Stopping clipboard capture pipeline after session state was persisted. SessionId={SessionId}, PersistedState={PersistedState}",
+                        sessionId,
+                        updatedSession.State);
                     await app.StopClipboardCaptureAsync(updatedSession.Id);
+                    _logger.LogInformation(
+                        "Clipboard capture pipeline stop returned successfully. SessionId={SessionId}, PersistedState={PersistedState}",
+                        sessionId,
+                        updatedSession.State);
                     StatusTextBlock.Text = updatedSession.State == SessionState.Paused
                         ? "Clipboard capture is paused. No new screenshots will be collected."
                         : "Session completed. Clipboard capture has stopped.";
                 }
                 catch (Exception cleanupException)
                 {
-                    _logger.LogWarning(
-                        "The session state was saved as {SessionState}, but clipboard listener cleanup is pending ({ExceptionType}).",
+                    _logger.LogError(
+                        cleanupException,
+                        "The session state was saved as {SessionState}, but clipboard listener cleanup failed. SessionId={SessionId}",
                         updatedSession.State,
-                        cleanupException.GetType().FullName);
+                        sessionId);
                     StatusTextBlock.Text =
                         $"The session is {updatedSession.State}, but Windows has not yet released the clipboard listener. Reopen the project before resuming capture.";
                 }
@@ -498,33 +562,56 @@ public sealed partial class ProjectDetailPage : Page
                 StatusTextBlock.Visibility = Visibility.Visible;
             }
 
+            stage = "dispose gallery resources after session transition";
             for (var index = 0; index < _sessions.Count; index++)
             {
                 if (_sessions[index].Session.Id == updatedSession.Id)
                 {
+                    _logger.LogInformation(
+                        "Disposing gallery resources after session transition. SessionId={SessionId}, CaptureCount={CaptureCount}",
+                        sessionId,
+                        item.Captures.Count);
                     DisposeGalleryItems(item);
+                    _logger.LogInformation(
+                        "Gallery resources disposed after session transition. SessionId={SessionId}",
+                        sessionId);
+
+                    stage = "replace session view model after transition";
                     _sessions[index] = CreateSessionListItem(
                         updatedSession,
                         actionsEnabled: false,
                         captureCount: item.CaptureCount);
+                    _logger.LogInformation(
+                        "Session view model replaced after transition. SessionId={SessionId}, PersistedState={PersistedState}",
+                        sessionId,
+                        updatedSession.State);
                     break;
                 }
             }
         }
         catch (Exception exception)
         {
-            _logger.LogError(
-                "The selected session could not transition to {NextState} ({ExceptionType}).",
-                nextState,
-                exception.GetType().FullName);
+            _logger.LogCritical(
+                exception,
+                "Session transition failed during stage {Stage}. ProjectId={ProjectId}, SessionId={SessionId}, TargetState={TargetState}",
+                stage,
+                projectId,
+                sessionId,
+                nextState);
             StatusTextBlock.Text =
-                "ShotBinder could not update this session. Its project or session metadata may have changed or become unavailable. Reopen the project and try again.";
+                "ShotBinder could not update this session. Its project or session metadata may have changed or become unavailable. Reopen the project and check the application log.";
             StatusTextBlock.Visibility = Visibility.Visible;
         }
         finally
         {
             _sessionTransitionRunning = false;
             SetProjectActionsEnabled(_projectLoaded);
+            _logger.LogInformation(
+                "Session transition handler finished. ProjectId={ProjectId}, SessionId={SessionId}, TargetState={TargetState}, Stage={LastStage}",
+                projectId,
+                sessionId,
+                nextState,
+                stage);
         }
     }
 
