@@ -179,7 +179,8 @@ public sealed class CaptureRepository
                 ByteSize,
                 MimeType,
                 Hash,
-                SourceAppName
+                SourceAppName,
+                DisplayName
             FROM Captures
             WHERE SessionId = $sessionId
             ORDER BY Sequence ASC, CapturedUtc ASC, Id ASC;
