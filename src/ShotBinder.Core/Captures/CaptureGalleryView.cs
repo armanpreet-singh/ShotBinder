@@ -80,7 +80,7 @@ public static class CaptureGalleryView
                 .ThenBy(capture => capture.Id),
             CaptureGallerySortMode.NameAscending => result
                 .OrderBy(
-                    capture => capture.DisplayName ?? GetFileName(capture.RelativePath),
+                    capture => capture.DisplayName ?? $"Capture {capture.Sequence:D10}",
                     StringComparer.OrdinalIgnoreCase)
                 .ThenBy(capture => capture.Sequence)
                 .ThenBy(capture => capture.Id),
