@@ -410,3 +410,12 @@
 - Added a 1.5-second refresh cooldown to the existing in-flight guard. Bumped package version to `0.1.6.0`.
 - Updated the roadmap, changelog, testing guide, implementation log, and checkpoint with the burst-refresh regression procedure.
 - **Next:** wait for PR #78 Windows CI and MSIX checks; install 0.1.6.0; run the 10–20-click burst test and three spaced refreshes on the disposable project; capture the newest packaged log. Keep issue #74 and P5-04 open until the process remains stable and project/database/original hashes are unchanged. P5-05/P5-06 remain pending.
+
+## 2026-12-28 resume update — issue #79 Pause after resumed capture closes app
+
+- User reports that resuming an existing Paused session, capturing a screenshot, then clicking Pause closes ShotBinder.
+- Installed package at reproduction: `0.1.6.0`.
+- User-supplied packaged log shows capture notification commits for sequences 4 and 5, a pipeline stop event at 10:48:39.436, and a subsequent gallery reload of 5 captures. Existing logs do not identify the Pause action or the exact step that exits.
+- Separate GitHub issue: [#79](https://github.com/armanpreet-singh/ShotBinder/issues/79). Do not conflate with gallery Refresh issue #74.
+- Branch `diagnostics/session-pause-clipboard-shutdown` adds stage markers and full exception details for session state persistence, clipboard listener teardown, worker cancellation/drain, and post-pause gallery/UI cleanup. Package version advanced to `0.1.7.0`.
+- **Next:** pass Windows CI and MSIX packaging, install 0.1.7.0, perform exactly one controlled Resume → one screenshot → Pause test, and capture the newest package log if the process closes. Do not repeat the test before reviewing the log. Keep issue #79 open until Pause-after-capture is stable and session state/original captures are verified.
