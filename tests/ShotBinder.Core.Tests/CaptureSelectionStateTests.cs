@@ -133,6 +133,22 @@ public sealed class CaptureSelectionStateTests
     }
 
     [Fact]
+    public void ReconcilePreservesExistingSelectionAndReturnsItInCurrentGalleryOrder()
+    {
+        var selection = new CaptureSelectionState();
+        selection.Apply(CaptureIds[0], CaptureIds, controlPressed: false, shiftPressed: false);
+        selection.Apply(CaptureIds[3], CaptureIds, controlPressed: true, shiftPressed: false);
+
+        var refreshedOrder = new[] { CaptureIds[3], CaptureIds[1], CaptureIds[0], CaptureIds[4] };
+        selection.Reconcile(refreshedOrder);
+
+        Assert.Equal(
+            new[] { CaptureIds[3], CaptureIds[0] },
+            selection.GetSelectedCaptureIds(refreshedOrder));
+        Assert.Equal(2, selection.Count);
+    }
+
+    [Fact]
     public void RejectsCaptureOutsideGallery()
     {
         var selection = new CaptureSelectionState();
