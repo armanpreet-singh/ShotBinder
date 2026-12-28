@@ -1486,3 +1486,31 @@ This log records completed implementation chunks and verification evidence. It i
 - Package version advanced from `0.1.5.0` to `0.1.6.0`.
 
 **Verification:** Windows CI, MSIX packaging, and manual burst-refresh acceptance are pending. The exact native process-exit site is still not proven; this change removes the identified outer-template recreation path and throttles burst input. Keep issue #74/P5-04 open until 10–20 rapid clicks and subsequent spaced refreshes pass on the packaged app and project/original hashes remain unchanged.
+
+## 2026-12-28 — Pause-after-capture crash report and diagnostic instrumentation
+
+**User-supplied reproduction:**
+- Installed packaged version: `0.1.6.0`.
+- User resumed an existing Paused session, copied/took a screenshot, then clicked Pause; ShotBinder closed.
+- Created separate GitHub issue [#79](https://github.com/armanpreet-singh/ShotBinder/issues/79). This is distinct from gallery Refresh issue #74.
+
+**Log observations from `shotbinder-20261228.log` (UTC):**
+- Gallery initially loaded 3 captures.
+- Gallery Refresh operations completed normally.
+- Clipboard pipeline start/stop events occurred at 10:48:25.955, 10:48:27.589, 10:48:28.819, 10:48:29.374, and 10:48:30.215.
+- Capture notification submissions for sequences 4 and 5 occurred at 10:48:35.356 and 10:48:35.494, showing that two new captures were committed.
+- A clipboard pipeline stop event was written at 10:48:39.436.
+- A subsequent gallery load read 5 captures and completed at 10:48:39.892, followed by card preparation events.
+- The log does not explicitly identify a Pause button action or the persisted Paused state. Existing code only logged exception type names around the transition; native listener teardown and UI cleanup had no stage markers. The stop event indicates that at least one pipeline disposal completed, but the exact failing action/time cannot yet be assigned from this log alone.
+
+**Diagnostic branch `diagnostics/session-pause-clipboard-shutdown`:**
+- Log primary session action requests with current and target state.
+- Log lifecycle persistence start/completion.
+- Log start/stop pipeline request and results.
+- Log clipboard session gate unregistration, native listener window destruction, queue completion, cancellation, worker shutdown, and final cleanup.
+- Log capture worker processing/commit/failure with capture ID, sequence and session ID.
+- Log gallery resource disposal and session view-model replacement following a lifecycle transition.
+- Log full exceptions and stack traces from transition and pipeline-disposal boundaries, including a final safety boundary on the async-void UI event handler.
+- Bump package version from `0.1.6.0` to `0.1.7.0`.
+
+**Verification pending:** Windows CI, MSIX packaging, and one controlled Pause-after-capture test. Do not repeat the crash sequence before the diagnostic package is installed. Keep issue #79 open; this branch adds diagnostics, not a claimed root-cause fix.
