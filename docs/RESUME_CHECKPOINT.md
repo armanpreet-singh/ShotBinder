@@ -454,3 +454,13 @@
 - Candidate fix on branch `fix/gallery-tab-focus-navigation`: set the gallery ItemsRepeater's TabFocusNavigation to Local, enable XY directional focus, explicitly make capture ToggleButtons tab stops, and explicitly keep NavigationView selection independent from focus.
 - Test package version advanced to `0.1.9.0`.
 - **Next:** pass Windows CI and MSIX packaging; install 0.1.9.0; run P5-06 keyboard test on 20+ captures (Tab, Shift+Tab, Space, Enter, arrow keys, single-selection exclusivity, sidebar does not navigate). Keep issue #83 and P5-06 open until manual acceptance is recorded. P5-05 500-capture stress acceptance remains separate.
+
+## 2026-12-28 resume update — gallery keyboard navigation confirmed working
+
+- User confirmed the Tab/keyboard focus behavior now works after PR #84.
+- PR #84 merged as `3bbee4a645b23ec97157b686323ae44bd2339a60`; Windows CI #52331326743 and MSIX packaging #52331326718 both passed.
+- Issue #83 closed after the user's manual confirmation.
+- P5-06 is only partially accepted: keyboard focus-order symptom is resolved, but Space/Enter selection, exclusivity, recycling, refresh state, Undo, lifecycle clearing and file/database integrity checks are still pending.
+- The 47-capture gallery performance result remains partial evidence; the 500-capture P5-05 test is still outstanding.
+- Issue #81 remains open until the Snipping Tool one-crop/one-capture manual test passes on the packaged duplicate-suppression build.
+- **Next:** continue the remaining P5-06 interaction/integrity checks, then run the 500-capture virtualization acceptance and the dedicated Snipping Tool duplicate-capture test.
