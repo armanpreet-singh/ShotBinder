@@ -812,8 +812,7 @@ public sealed partial class ProjectDetailPage : Page
 
     private async void SessionRefreshGalleryButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button refreshButton
-            || refreshButton.Tag is not SessionListItem item
+        if (sender is not Button { Tag: SessionListItem item }
             || !item.IsGalleryExpanded
             || !_projectLoaded
             || _sessionTransitionRunning
@@ -823,7 +822,14 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         _galleryRefreshInProgress = true;
-        refreshButton.IsEnabled = false;
+        var refreshSessionIndex = FindSessionIndex(item.Session.Id);
+        if (refreshSessionIndex >= 0)
+        {
+            _sessions[refreshSessionIndex] = _sessions[refreshSessionIndex] with
+            {
+                IsGalleryRefreshing = true,
+            };
+        }
         _logger.LogInformation(
             "Screenshot gallery Refresh requested. SessionId={SessionId}, CaptureCount={CaptureCount}",
             item.Session.Id,
@@ -864,7 +870,15 @@ public sealed partial class ProjectDetailPage : Page
         finally
         {
             _galleryRefreshInProgress = false;
-            refreshButton.IsEnabled = item.ActionsEnabled && item.IsGalleryExpanded;
+            var currentSessionIndex = FindSessionIndex(item.Session.Id);
+            if (currentSessionIndex >= 0)
+            {
+                _sessions[currentSessionIndex] = _sessions[currentSessionIndex] with
+                {
+                    IsGalleryRefreshing = false,
+                };
+            }
+
             _logger.LogInformation(
                 "Screenshot gallery Refresh handler finished. SessionId={SessionId}, GalleryStillExpanded={GalleryStillExpanded}",
                 item.Session.Id,
@@ -1566,6 +1580,10 @@ public sealed partial class ProjectDetailPage : Page
         public ObservableCollection<CaptureGalleryItem> Captures { get; init; } = [];
 
         public bool IsGalleryExpanded { get; init; }
+
+        public bool IsGalleryRefreshing { get; init; }
+
+        public bool GalleryRefreshEnabled => ActionsEnabled && !IsGalleryRefreshing;
 
         public string GalleryStatusLabel { get; init; } = string.Empty;
 
