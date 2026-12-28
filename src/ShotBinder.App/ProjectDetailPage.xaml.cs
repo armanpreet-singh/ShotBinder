@@ -37,6 +37,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly SessionLifecycleService _sessionLifecycleService;
     private readonly CaptureUndoService _captureUndoService;
     private readonly CaptureReorderService _captureReorderService;
+    private readonly CaptureRenameService _captureRenameService;
     private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ThumbnailBitmapCache _thumbnailCache;
@@ -64,6 +65,7 @@ public sealed partial class ProjectDetailPage : Page
         _sessionLifecycleService = app.SessionLifecycle;
         _captureUndoService = app.CaptureUndo;
         _captureReorderService = app.CaptureReorder;
+        _captureRenameService = app.CaptureRename;
         _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
         _thumbnailCache = app.ThumbnailCache;
@@ -1092,6 +1094,104 @@ public sealed partial class ProjectDetailPage : Page
         _draggedSessionId = null;
     }
 
+    private async void GalleryCaptureRenameMenuFlyoutItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: CaptureGalleryItem galleryItem })
+        {
+            await RenameCaptureAsync(galleryItem);
+        }
+    }
+
+    private async Task RenameCaptureAsync(CaptureGalleryItem galleryItem)
+    {
+        if (!_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress
+            || _selectedProject is not { } project)
+        {
+            return;
+        }
+
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        if (sessionItem.SelectionState.Count > 1)
+        {
+            sessionItem.GalleryStatusLabel =
+                "Clear the multi-selection before renaming a single screenshot.";
+            return;
+        }
+
+        var displayNameTextBox = new TextBox
+        {
+            Header = "Display name",
+            PlaceholderText = "Leave blank to use automatic capture numbering",
+            Text = galleryItem.Capture.DisplayName ?? string.Empty,
+            MaxLength = CaptureItem.MaximumDisplayNameLength,
+            MinWidth = 320,
+        };
+
+        var dialog = new ContentDialog
+        {
+            Title = "Rename screenshot",
+            Content = displayNameTextBox,
+            PrimaryButtonText = "Save",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var normalizedName = string.IsNullOrWhiteSpace(displayNameTextBox.Text)
+            ? null
+            : displayNameTextBox.Text.Trim();
+
+        _galleryRefreshInProgress = true;
+        sessionItem.IsGalleryRefreshing = true;
+        sessionItem.GalleryStatusLabel = "Saving screenshot name...";
+        try
+        {
+            var renamedCapture = await _captureRenameService.RenameAsync(
+                project,
+                sessionItem.Session,
+                galleryItem.Capture.Id,
+                normalizedName);
+            galleryItem.Capture = renamedCapture;
+            sessionItem.GalleryStatusLabel = renamedCapture.DisplayName is null
+                ? $"Capture {renamedCapture.Sequence:N0} restored to its automatic name."
+                : $"Screenshot renamed to “{renamedCapture.DisplayName}”.";
+            _logger.LogInformation(
+                "Capture renamed. ProjectId={ProjectId}, SessionId={SessionId}, CaptureId={CaptureId}, HasDisplayName={HasDisplayName}",
+                project.Id,
+                sessionItem.Session.Id,
+                renamedCapture.Id,
+                renamedCapture.DisplayName is not null);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Capture rename failed. SessionId={SessionId}, CaptureId={CaptureId}",
+                sessionItem.Session.Id,
+                galleryItem.Capture.Id);
+            sessionItem.GalleryStatusLabel =
+                "ShotBinder could not save this screenshot name. Refresh the gallery and try again.";
+        }
+        finally
+        {
+            _galleryRefreshInProgress = false;
+            sessionItem.IsGalleryRefreshing = false;
+        }
+    }
+
     private void GalleryCaptureCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem selectedItem }
@@ -1127,7 +1227,7 @@ public sealed partial class ProjectDetailPage : Page
             shiftPressed);
     }
 
-    private void GalleryCaptureCard_KeyDown(object sender, KeyRoutedEventArgs e)
+    private async void GalleryCaptureCard_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem galleryItem }
             || !_projectLoaded
@@ -1139,6 +1239,13 @@ public sealed partial class ProjectDetailPage : Page
         var sessionItem = FindGallerySessionItem(galleryItem);
         if (sessionItem is null)
         {
+            return;
+        }
+
+        if (e.Key == VirtualKey.F2)
+        {
+            e.Handled = true;
+            await RenameCaptureAsync(galleryItem);
             return;
         }
 
@@ -1491,6 +1598,12 @@ public sealed partial class ProjectDetailPage : Page
             galleryItem.Capture.Id,
             galleryItem.Capture.Sequence);
         _realizedGalleryCards[galleryItem.Capture.Id] = element;
+        if (element.ContextFlyout is MenuFlyout menuFlyout
+            && menuFlyout.Items.OfType<MenuFlyoutItem>().FirstOrDefault() is { } renameMenuItem)
+        {
+            renameMenuItem.Tag = galleryItem;
+        }
+
         element.IsChecked = galleryItem.IsSelected;
         if (element.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
         {
@@ -2080,6 +2193,7 @@ public sealed partial class ProjectDetailPage : Page
                 _capture = value;
                 OnPropertyChanged(nameof(Capture));
                 OnPropertyChanged(nameof(AccessibilityLabel));
+                OnPropertyChanged(nameof(DisplayNameLabel));
                 OnPropertyChanged(nameof(SequenceLabel));
                 OnPropertyChanged(nameof(FileNameLabel));
             }
@@ -2087,7 +2201,9 @@ public sealed partial class ProjectDetailPage : Page
 
         public bool IsSelected { get; set; }
 
-        public string AccessibilityLabel => $"{SequenceLabel}, {FileNameLabel}";
+        public string AccessibilityLabel => $"{DisplayNameLabel}, {SequenceLabel}, {FileNameLabel}";
+
+        public string DisplayNameLabel => Capture.DisplayName ?? SequenceLabel;
 
         public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
 
