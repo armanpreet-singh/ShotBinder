@@ -1612,3 +1612,20 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - This is recorded as user-confirmed manual acceptance. Exact per-test metrics, memory figures, capture counts, package versions for each run, and detailed run logs were not included in the final confirmation and are not fabricated.
 - Related GitHub issues #74, #79, #81, and #83 are closed. Repository search returned no open issues.
 - Next roadmap feature after P5-06 is P5-07: multi-selection.
+
+## 2026-12-28 — P5-07 multi-selection implementation candidate
+
+- Started P5-07 in branch `feat/gallery-multi-selection`.
+- Added pure Core `CaptureSelectionState` with ordered ID-based semantics:
+  - plain click replaces selection;
+  - Ctrl+click toggles a single capture;
+  - Shift+click selects a contiguous range from the active anchor;
+  - Ctrl+Shift+click adds a contiguous range;
+  - Ctrl+A selects every capture in the expanded gallery;
+  - Escape clears the selection.
+- Each `SessionListItem` owns its transient selection state. The gallery reports a single selected sequence or an aggregate selected count, and selected cards receive the existing accent outline / checked ToggleButton state.
+- Refresh reconciles the selection against persisted capture IDs, retaining still-existing selections and dropping removed IDs. Undo removes only the deleted capture from the selected set. Collapsing the gallery clears the transient selection.
+- Added 11 Core tests for replacement, Ctrl toggle, range selection/shrink, additive range, select-all, reconciliation, clear, missing anchor fallback, unknown IDs, and duplicate IDs.
+- Added a P5-07 Windows manual acceptance procedure covering mouse/keyboard modifiers, Ctrl+A, Escape, Refresh, Undo, virtualization/recycling, and read-only integrity.
+- Bumped Windows test package from `0.1.9.0` to `0.1.10.0`.
+- **Verification pending:** Windows CI, MSIX packaging, and manual Windows P5-07 acceptance. Keep roadmap P5-07 unchecked until the packaged test passes.
