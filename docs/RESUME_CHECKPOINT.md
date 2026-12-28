@@ -464,3 +464,13 @@
 - The 47-capture gallery performance result remains partial evidence; the 500-capture P5-05 test is still outstanding.
 - Issue #81 remains open until the Snipping Tool one-crop/one-capture manual test passes on the packaged duplicate-suppression build.
 - **Next:** continue the remaining P5-06 interaction/integrity checks, then run the 500-capture virtualization acceptance and the dedicated Snipping Tool duplicate-capture test.
+
+## 2026-12-28 resume update — Snipping Tool duplicate capture confirmed fixed
+
+- User confirmed that Snipping Tool duplicate capture is fixed on the latest integrated ShotBinder build.
+- PR #82 merged as `62ff1f5ca23bf9013fa16db31a51ff3107dcb597`. Its Windows CI run #52298203198 and MSIX packaging run #52298203220 both passed; package artifact `ShotBinder-Windows-x64-MSIX` was produced (artifact ID 18052036023).
+- PR #82 introduced Windows clipboard sequence tracking and 1.5-second identical-payload suppression; different image payloads remain accepted immediately.
+- Integrated package manifest is now `0.1.9.0`. The user's exact installed version during the manual duplicate-capture retest was not separately confirmed.
+- GitHub issue #81 closed based on the user's manual confirmation.
+- P4-15 remains unchecked pending the full 20-real-screenshot and interactive lifecycle/notification/tray/Exit/restart acceptance. Do not infer all P4-15 checks passed from the duplicate-capture confirmation alone.
+- **Next:** finish P4-15's full Snipping Tool lifecycle checklist, P5-05's 500-capture virtualization test, and the remaining P5-06 selection/recycling/Undo/integrity checks.
