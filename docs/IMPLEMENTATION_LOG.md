@@ -1404,3 +1404,25 @@ This log records completed implementation chunks and verification evidence. It i
 **Scope and remaining work:** This closes the visual verification for the PR #71 layout correction only. It does not satisfy the separate P5-06 gallery-selection acceptance criteria. Keep P5-06 unchecked until its pointer/keyboard, single-selection, virtualization-recycling, refresh, lifecycle-clearing, and read-only checks are recorded. P5-07 remains dependent on P5-06.
 
 **Next:** Complete the remaining P5-06 manual gallery-selection acceptance, then proceed to P5-07.
+
+## 2026-12-28 — Partial manual gallery acceptance evidence received
+
+**Environment:** User-provided Windows desktop screenshots. The app/package version and Windows build are not visible in the supplied evidence.
+
+**P5-04 — Screenshot gallery: partial pass**
+- A populated completed session displays a capture count of 7 and visible gallery cards with sequence labels and stored filenames (captures 1–6 are visible in the supplied viewport).
+- A separate Ready session with 0 captures displays the message "No screenshots have been saved to this session yet."
+- This confirms basic populated-gallery rendering and the empty-session state only.
+- Not yet verified: a project with two sessions in one complete recorded run, missing/corrupt thumbnail placeholders, refresh after a new capture or thumbnail generation, Undo/gallery consistency, collapse/navigation resource release, and read-only preservation of capture metadata and original screenshot bytes.
+- P5-04 remains unchecked.
+
+**P5-05 — Virtualization: not tested**
+- No 500-capture fixture, realized-element count, rapid-scroll/recycle behavior, cancellation evidence, or measured `ThumbnailBitmapCache.CachedBytes` was supplied.
+- P5-05 remains unchecked.
+
+**P5-06 — Single selection: initial-state check passed; remaining acceptance pending**
+- The screenshots show the gallery status "No screenshot selected" before a card has been selected.
+- Not yet verified: mouse selection, exclusive selection, keyboard Tab/Space/Enter, selection persistence after recycling and Refresh, reset when the selected capture disappears, Undo interaction, clearing after collapse/session switch/navigation, and read-only integrity.
+- P5-06 remains unchecked.
+
+**Next:** Finish the remaining P5-04 gallery checks before using the 500-capture fixture for P5-05 and the 20-capture fixture for P5-06. P5-07 remains blocked until P5-06 is fully accepted.
