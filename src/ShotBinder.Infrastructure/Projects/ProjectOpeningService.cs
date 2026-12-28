@@ -38,7 +38,8 @@ public sealed class ProjectOpeningService
     /// <remarks>
     /// This overload is used when a project must be re-discovered after the device-local
     /// recent-project catalog is empty or has been reset. It validates the project with
-    /// the same read-only descriptor/database checks as opening a catalog entry.
+    /// the same descriptor, database-identity, and supported-schema migration checks as
+    /// opening a catalog entry.
     /// </remarks>
     public async Task<OpenedProject> OpenAsync(
         string projectRootPath,
