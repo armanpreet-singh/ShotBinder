@@ -759,6 +759,8 @@ Run the packaged app on Windows 11 x64 with a disposable project containing one 
 
 Record the Windows build, app commit, fixture size, pointer/keyboard results, selected-capture sequence, refresh/recycle/Undo behavior, and database/original-file integrity in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Keep P5-06 unchecked until this acceptance is recorded.
 
+**Manual keyboard-focus result (2026-12-28):** The user confirmed that gallery keyboard navigation now works after PR #84. The merged change sets `ItemsRepeater.TabFocusNavigation=Local`, enables XY focus navigation, makes each capture card a tab stop, and disables NavigationView selection-following-focus. PR #84 merged as `3bbee4a645b23ec97157b686323ae44bd2339a60`; Windows CI run [#52331326743](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326743) and MSIX packaging run [#52331326718](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326718) passed. This records the user's confirmation of the focus-order fix, not completion of all P5-06 selection, recycling, Undo, lifecycle, and integrity checks.
+
 
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
