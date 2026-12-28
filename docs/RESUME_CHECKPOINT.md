@@ -499,9 +499,9 @@
 ## 2026-12-28 resume update — P5-07 multi-selection candidate
 
 - Started P5-07 on branch `feat/gallery-multi-selection`.
-- Selection behavior: click selects one; Ctrl+click toggles one; Shift+click selects a contiguous range; Ctrl+Shift+click adds a range; Ctrl+A selects all; Escape clears.
+- Selection behavior: click selects one; Ctrl+click toggles one; Shift+click selects a contiguous range; Ctrl+Shift+click adds a range; Ctrl+Space toggles the focused capture; Ctrl+A selects all; Escape clears.
 - The selection state is stored as ordered capture IDs per session. Refresh retains IDs that still exist; Undo/removal prunes only deleted IDs; collapsing the gallery resets transient selection. Selected-count feedback and card outlines reflect the selected set.
-- Added 11 Core unit tests for selection replacement, Ctrl toggling, range selection/shrink, additive ranges, select-all, clear, refresh reconciliation, anchor handling, and invalid IDs.
+- Added 12 Core unit tests for selection replacement, Ctrl toggling, range selection/shrink, additive ranges, select-all, clear, refresh reconciliation, anchor handling, and invalid IDs.
 - Added P5-07 Windows manual test steps to `docs/TESTING.md`.
 - Test package version advanced to `0.1.10.0`.
 - **Next:** finish static review, open PR, pass Windows CI/MSIX, then install 0.1.10.0 and run mouse/keyboard multi-selection, refresh/Undo, recycling and file-integrity acceptance. P5-07 remains unchecked until the packaged manual test passes.
