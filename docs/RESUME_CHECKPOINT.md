@@ -542,3 +542,14 @@
 - Added tests for batch trash/metadata/file integrity, contiguous sequence compaction, and FK rollback; migration tests assert the trash table exists after opening a schema-v1 project.
 - Package version is bumped to 0.1.13.0. Branch CI is pending.
 - **Next:** static review of P5-10, fix any CI issues, open a stacked PR targeting `feat/gallery-capture-rename`, then continue P5-11 image details panel. Preserve the open PR stack and do not merge without user's instruction.
+
+
+## 2026-12-28 resume update — P5-11 selected image details panel
+
+- User requested batching manual Windows tests after multiple feature chunks. P5-07 multi-selection, P5-08 reorder, P5-09 rename, P5-10 project trash, and P5-11 image details must be checked together in one packaged Windows test cycle; do not interrupt development for feature-by-feature manual runs.
+- P5-10 PR #88 is open and unmerged on `feat/gallery-delete-to-trash`, stacked on P5-09 PR #87. Windows CI run #52345593887 was still in progress at the WinUI probe when last polled; no P5-10 CI result has been claimed yet. MSIX will not auto-trigger on the stacked base.
+- P5-11 is implemented on `feat/gallery-image-details`, stacked on P5-10 head `a539a87e53a12ee566984756b77a5087f4819d56`.
+- Added a selected-image details panel that appears for exactly one selected capture and collapses for zero/multiple selections. It shows display name, sequence, dimensions, original size, MIME, capture method/time, source app, original filename/path and content hash.
+- Details use existing CaptureItem metadata only; no original-image reads, extra thumbnail decoding, background processing, database migration, or new cache.
+- Bumped package version to 0.1.14.0 and added the P5-11 manual procedure to docs/TESTING.md.
+- **Next:** review the stacked UI change, wait for/inspect P5-10 CI, then create a stacked PR for P5-11 and run the Windows CI. Continue to P5-12 one-image full-resolution viewer; batch all P5-07 through P5-12 manual testing later.
