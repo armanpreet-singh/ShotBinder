@@ -811,12 +811,50 @@ public sealed partial class ProjectDetailPage : Page
 
     private async void SessionRefreshGalleryButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: SessionListItem item }
-            && item.IsGalleryExpanded
-            && _projectLoaded
-            && !_sessionTransitionRunning)
+        if (sender is not Button { Tag: SessionListItem item }
+            || !item.IsGalleryExpanded
+            || !_projectLoaded
+            || _sessionTransitionRunning)
         {
-            await LoadSessionGalleryAsync(item);
+            return;
+        }
+
+        _logger.LogInformation(
+            "Screenshot gallery Refresh requested. SessionId={SessionId}, CaptureCount={CaptureCount}",
+            item.Session.Id,
+            item.Captures.Count);
+
+        try
+        {
+            await LoadSessionGalleryAsync(item, isRefresh: true);
+        }
+        catch (Exception exception)
+        {
+            // async void event handlers must not allow an unexpected managed exception
+            // to escape the WinUI dispatcher without a diagnostic record.
+            _logger.LogCritical(
+                exception,
+                "An unexpected exception escaped the screenshot gallery Refresh operation. SessionId={SessionId}",
+                item.Session.Id);
+
+            var index = FindSessionIndex(item.Session.Id);
+            if (index >= 0)
+            {
+                try
+                {
+                    _sessions[index] = _sessions[index] with
+                    {
+                        GalleryStatusLabel = "ShotBinder could not refresh this gallery. See the application log for details.",
+                    };
+                }
+                catch (Exception statusException)
+                {
+                    _logger.LogError(
+                        statusException,
+                        "The gallery refresh failure could not be displayed. SessionId={SessionId}",
+                        item.Session.Id);
+                }
+            }
         }
     }
 
@@ -867,7 +905,9 @@ public sealed partial class ProjectDetailPage : Page
         };
     }
 
-    private async Task LoadSessionGalleryAsync(SessionListItem selectedItem)
+    private async Task LoadSessionGalleryAsync(
+        SessionListItem selectedItem,
+        bool isRefresh = false)
     {
         if (!_projectLoaded
             || _selectedProject is not { } project
@@ -877,42 +917,79 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         var sessionId = selectedItem.Session.Id;
-        var selectedCaptureId = selectedItem.Captures
-            .FirstOrDefault(capture => capture.IsSelected)
-            ?.Capture.Id;
-        var loadVersion = checked(++_galleryLoadVersion);
-        var targetIndex = FindSessionIndex(sessionId);
-        if (targetIndex < 0)
-        {
-            return;
-        }
-
-        for (var index = 0; index < _sessions.Count; index++)
-        {
-            DisposeGalleryItems(_sessions[index]);
-            _sessions[index] = _sessions[index] with
-            {
-                IsGalleryExpanded = _sessions[index].Session.Id == sessionId,
-                GalleryStatusLabel = _sessions[index].Session.Id == sessionId
-                    ? "Loading screenshots..."
-                    : string.Empty,
-                GallerySelectionLabel = "No screenshot selected.",
-            };
-        }
+        var targetIndex = -1;
+        var loadVersion = 0;
+        var stage = "initialize gallery load";
 
         try
         {
+            var selectedCaptureId = selectedItem.Captures
+                .FirstOrDefault(capture => capture.IsSelected)
+                ?.Capture.Id;
+            loadVersion = checked(++_galleryLoadVersion);
+            targetIndex = FindSessionIndex(sessionId);
+            if (targetIndex < 0)
+            {
+                _logger.LogWarning(
+                    "Gallery load was skipped because the session is no longer present. SessionId={SessionId}",
+                    sessionId);
+                return;
+            }
+
+            _logger.LogInformation(
+                "Gallery load started. IsRefresh={IsRefresh}, SessionId={SessionId}, ExistingCaptureCount={CaptureCount}, LoadVersion={LoadVersion}",
+                isRefresh,
+                sessionId,
+                selectedItem.Captures.Count,
+                loadVersion);
+
+            stage = "clear existing gallery items";
+            for (var index = 0; index < _sessions.Count; index++)
+            {
+                var session = _sessions[index];
+                _logger.LogInformation(
+                    "Clearing gallery items. SessionId={SessionId}, CaptureCount={CaptureCount}",
+                    session.Session.Id,
+                    session.Captures.Count);
+
+                DisposeGalleryItems(session);
+                _sessions[index] = session with
+                {
+                    IsGalleryExpanded = session.Session.Id == sessionId,
+                    GalleryStatusLabel = session.Session.Id == sessionId
+                        ? "Loading screenshots..."
+                        : string.Empty,
+                    GallerySelectionLabel = "No screenshot selected.",
+                };
+            }
+
+            _logger.LogInformation(
+                "Existing gallery items cleared. SessionId={SessionId}",
+                sessionId);
+
+            stage = "load capture metadata";
             // ProjectOpeningService revalidates the descriptor and database and returns
             // metadata in the repository's persisted sequence order. No original image is opened.
             var captures = await _projectOpeningService.GetCapturesBySessionAsync(
                 project,
                 sessionId);
 
+            _logger.LogInformation(
+                "Gallery metadata loaded. SessionId={SessionId}, CaptureCount={CaptureCount}, LoadVersion={LoadVersion}",
+                sessionId,
+                captures.Count,
+                loadVersion);
+
             if (!IsGalleryLoadCurrent(loadVersion, project.Id, sessionId))
             {
+                _logger.LogInformation(
+                    "Gallery metadata result was discarded because a newer load superseded it. SessionId={SessionId}, LoadVersion={LoadVersion}",
+                    sessionId,
+                    loadVersion);
                 return;
             }
 
+            stage = "populate gallery collection";
             _sessions[targetIndex] = _sessions[targetIndex] with
             {
                 CaptureCount = captures.Count,
@@ -931,6 +1008,7 @@ public sealed partial class ProjectDetailPage : Page
                 });
             }
 
+            stage = "restore selected capture state";
             var restoredSelection = _sessions[targetIndex].Captures
                 .FirstOrDefault(galleryItem => galleryItem.IsSelected);
             _sessions[targetIndex] = _sessions[targetIndex] with
@@ -939,23 +1017,44 @@ public sealed partial class ProjectDetailPage : Page
                     ? "No screenshot selected."
                     : $"Selected: {restoredSelection.SequenceLabel}",
             };
+
+            _logger.LogInformation(
+                "Gallery load completed. IsRefresh={IsRefresh}, SessionId={SessionId}, CaptureCount={CaptureCount}, RestoredSelection={RestoredSelection}",
+                isRefresh,
+                sessionId,
+                captures.Count,
+                restoredSelection is not null);
         }
         catch (Exception exception)
         {
-            if (!IsGalleryLoadCurrent(loadVersion, project.Id, sessionId))
-            {
-                return;
-            }
-
             _logger.LogError(
-                "The screenshot gallery could not be loaded for session {SessionId} ({ExceptionType}).",
+                exception,
+                "Gallery load failed during stage {Stage}. IsRefresh={IsRefresh}, SessionId={SessionId}, LoadVersion={LoadVersion}",
+                stage,
+                isRefresh,
                 sessionId,
-                exception.GetType().FullName);
-            _sessions[targetIndex] = _sessions[targetIndex] with
+                loadVersion);
+
+            if (targetIndex >= 0
+                && targetIndex < _sessions.Count
+                && _selectedProject?.Id == project.Id
+                && _sessions[targetIndex].Session.Id == sessionId)
             {
-                GalleryStatusLabel =
-                    "ShotBinder could not load this session's screenshots. Reopen the project and try again.",
-            };
+                try
+                {
+                    _sessions[targetIndex] = _sessions[targetIndex] with
+                    {
+                        GalleryStatusLabel = "ShotBinder could not load this session's screenshots. See the application log for details.",
+                    };
+                }
+                catch (Exception statusException)
+                {
+                    _logger.LogError(
+                        statusException,
+                        "The gallery load failure could not be displayed. SessionId={SessionId}",
+                        sessionId);
+                }
+            }
         }
     }
 
@@ -1174,9 +1273,9 @@ public sealed partial class ProjectDetailPage : Page
             // A missing/corrupt preview must not hide other captures in the same session.
             // The original remains available and can be used for a later regeneration attempt.
             _logger.LogWarning(
-                "A thumbnail preview could not be loaded for capture {CaptureId} ({ExceptionType}).",
-                capture.Id,
-                exception.GetType().FullName);
+                exception,
+                "A thumbnail preview could not be loaded for capture {CaptureId}.",
+                capture.Id);
             return null;
         }
     }
