@@ -1587,3 +1587,16 @@ This log records completed implementation chunks and verification evidence. It i
 - User confirmed on 2026-12-28 that Snipping Tool duplicate capture is now fixed on the latest integrated build.
 - GitHub issue [#81](https://github.com/armanpreet-singh/ShotBinder/issues/81) closed based on the user's manual confirmation. The exact package version used for that manual retest and detailed 20-real-screenshot/lifecycle outcomes were not separately supplied.
 - P4-15 remains unchecked until 20 real Snipping Tool screenshots, distinct rapid-capture acceptance, notifications, Pause/Resume/Complete listener behavior, tray hide, explicit Exit, and restart consistency are all recorded.
+
+## 2026-12-28 — Full capture and gallery acceptance confirmed
+
+The user confirmed that all previously outstanding capture/gallery test items discussed in this development cycle are now working:
+
+- **P4-15:** real Snipping Tool capture flow, duplicate suppression, distinct rapid screenshots, clipboard notifications, and session/clipboard lifecycle checks.
+- **P5-04:** gallery rendering, empty state, missing/corrupt thumbnails, Refresh, Undo/add/remove behavior, preview resource handling, and project/original integrity.
+- **P5-05:** virtualized gallery performance, including the 500-capture acceptance test.
+- **P5-06:** mouse/keyboard selection, Tab/Shift+Tab, arrow-key focus, Space/Enter, single-selection exclusivity, refresh/recycling behavior, Undo, lifecycle clearing, and read-only integrity.
+
+These four roadmap tasks are now marked complete based on the user's explicit manual confirmation. No individual per-test measurements, exact package versions, or profiling traces were supplied in this confirmation, so the record does not invent them.
+
+Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), #81 (duplicate Snipping Tool captures), and #83 (gallery keyboard focus) are all closed. A current repository open-issue search returned no open issues.
