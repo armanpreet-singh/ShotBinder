@@ -828,7 +828,6 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         _galleryRefreshInProgress = true;
-        _nextGalleryRefreshAllowedAtUtc = now.AddMilliseconds(1500);
         item.IsGalleryRefreshing = true;
         _logger.LogInformation(
             "Screenshot gallery Refresh requested. SessionId={SessionId}, CaptureCount={CaptureCount}",
@@ -865,6 +864,9 @@ public sealed partial class ProjectDetailPage : Page
         {
             _galleryRefreshInProgress = false;
             item.IsGalleryRefreshing = false;
+            // Start the rapid-click cooldown after completion so clicks queued during
+            // a slow refresh cannot immediately launch another full metadata cycle.
+            _nextGalleryRefreshAllowedAtUtc = DateTimeOffset.UtcNow.AddMilliseconds(1500);
             _logger.LogInformation(
                 "Screenshot gallery Refresh handler finished. SessionId={SessionId}, GalleryStillExpanded={GalleryStillExpanded}",
                 item.Session.Id,
