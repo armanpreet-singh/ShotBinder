@@ -33,6 +33,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ThumbnailBitmapCache _thumbnailCache;
     private int _galleryLoadVersion;
+    private bool _galleryRefreshInProgress;
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
@@ -814,11 +815,21 @@ public sealed partial class ProjectDetailPage : Page
         if (sender is not Button { Tag: SessionListItem item }
             || !item.IsGalleryExpanded
             || !_projectLoaded
-            || _sessionTransitionRunning)
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress)
         {
             return;
         }
 
+        _galleryRefreshInProgress = true;
+        var refreshSessionIndex = FindSessionIndex(item.Session.Id);
+        if (refreshSessionIndex >= 0)
+        {
+            _sessions[refreshSessionIndex] = _sessions[refreshSessionIndex] with
+            {
+                IsGalleryRefreshing = true,
+            };
+        }
         _logger.LogInformation(
             "Screenshot gallery Refresh requested. SessionId={SessionId}, CaptureCount={CaptureCount}",
             item.Session.Id,
@@ -855,6 +866,23 @@ public sealed partial class ProjectDetailPage : Page
                         item.Session.Id);
                 }
             }
+        }
+        finally
+        {
+            _galleryRefreshInProgress = false;
+            var currentSessionIndex = FindSessionIndex(item.Session.Id);
+            if (currentSessionIndex >= 0)
+            {
+                _sessions[currentSessionIndex] = _sessions[currentSessionIndex] with
+                {
+                    IsGalleryRefreshing = false,
+                };
+            }
+
+            _logger.LogInformation(
+                "Screenshot gallery Refresh handler finished. SessionId={SessionId}, GalleryStillExpanded={GalleryStillExpanded}",
+                item.Session.Id,
+                item.IsGalleryExpanded);
         }
     }
 
@@ -943,39 +971,51 @@ public sealed partial class ProjectDetailPage : Page
                 selectedItem.Captures.Count,
                 loadVersion);
 
-            stage = "clear existing gallery items";
-            for (var index = 0; index < _sessions.Count; index++)
+            if (!isRefresh)
             {
-                var session = _sessions[index];
-                _logger.LogInformation(
-                    "Clearing gallery items. SessionId={SessionId}, CaptureCount={CaptureCount}",
-                    session.Session.Id,
-                    session.Captures.Count);
-
-                DisposeGalleryItems(session);
-                _sessions[index] = session with
+                stage = "clear previous gallery items before initial load";
+                for (var index = 0; index < _sessions.Count; index++)
                 {
-                    IsGalleryExpanded = session.Session.Id == sessionId,
-                    GalleryStatusLabel = session.Session.Id == sessionId
-                        ? "Loading screenshots..."
-                        : string.Empty,
-                    GallerySelectionLabel = "No screenshot selected.",
-                };
+                    var session = _sessions[index];
+                    _logger.LogInformation(
+                        "Clearing gallery items for initial load. SessionId={SessionId}, CaptureCount={CaptureCount}",
+                        session.Session.Id,
+                        session.Captures.Count);
+
+                    DisposeGalleryItems(session);
+                    _sessions[index] = session with
+                    {
+                        IsGalleryExpanded = session.Session.Id == sessionId,
+                        GalleryStatusLabel = session.Session.Id == sessionId
+                            ? "Loading screenshots..."
+                            : string.Empty,
+                        GallerySelectionLabel = "No screenshot selected.",
+                    };
+                }
+
+                _logger.LogInformation(
+                    "Existing gallery items cleared for initial load. SessionId={SessionId}",
+                    sessionId);
+            }
+            else
+            {
+                // Keep existing ItemsRepeater elements and SoftwareBitmapSource instances alive
+                // while reading metadata. Clearing/recreating every card on Refresh can race
+                // WinUI's native image pipeline and produces visible flicker.
+                _logger.LogInformation(
+                    "Refreshing gallery metadata without clearing existing preview elements. SessionId={SessionId}, ExistingCaptureCount={CaptureCount}",
+                    sessionId,
+                    selectedItem.Captures.Count);
             }
 
-            _logger.LogInformation(
-                "Existing gallery items cleared. SessionId={SessionId}",
-                sessionId);
-
             stage = "load capture metadata";
-            // ProjectOpeningService revalidates the descriptor and database and returns
-            // metadata in the repository's persisted sequence order. No original image is opened.
             var captures = await _projectOpeningService.GetCapturesBySessionAsync(
                 project,
                 sessionId);
 
             _logger.LogInformation(
-                "Gallery metadata loaded. SessionId={SessionId}, CaptureCount={CaptureCount}, LoadVersion={LoadVersion}",
+                "Gallery metadata loaded. IsRefresh={IsRefresh}, SessionId={SessionId}, CaptureCount={CaptureCount}, LoadVersion={LoadVersion}",
+                isRefresh,
                 sessionId,
                 captures.Count,
                 loadVersion);
@@ -989,30 +1029,34 @@ public sealed partial class ProjectDetailPage : Page
                 return;
             }
 
-            stage = "populate gallery collection";
-            _sessions[targetIndex] = _sessions[targetIndex] with
+            stage = isRefresh
+                ? "reconcile gallery captures without resetting realized cards"
+                : "populate gallery collection";
+            var currentItem = _sessions[targetIndex];
+            if (isRefresh)
+            {
+                ReconcileGalleryItems(currentItem, captures, selectedCaptureId);
+            }
+            else
+            {
+                foreach (var capture in captures)
+                {
+                    currentItem.Captures.Add(new CaptureGalleryItem(capture)
+                    {
+                        IsSelected = capture.Id == selectedCaptureId,
+                    });
+                }
+            }
+
+            stage = "restore selected capture state";
+            var restoredSelection = currentItem.Captures
+                .FirstOrDefault(galleryItem => galleryItem.IsSelected);
+            _sessions[targetIndex] = currentItem with
             {
                 CaptureCount = captures.Count,
                 GalleryStatusLabel = captures.Count == 0
                     ? "No screenshots have been saved to this session yet."
                     : string.Empty,
-            };
-
-            // Only lightweight capture metadata is materialized here. ItemsRepeater
-            // realizes visible/near-visible cards and starts thumbnail work from ElementPrepared.
-            foreach (var capture in captures)
-            {
-                _sessions[targetIndex].Captures.Add(new CaptureGalleryItem(capture)
-                {
-                    IsSelected = capture.Id == selectedCaptureId,
-                });
-            }
-
-            stage = "restore selected capture state";
-            var restoredSelection = _sessions[targetIndex].Captures
-                .FirstOrDefault(galleryItem => galleryItem.IsSelected);
-            _sessions[targetIndex] = _sessions[targetIndex] with
-            {
                 GallerySelectionLabel = restoredSelection is null
                     ? "No screenshot selected."
                     : $"Selected: {restoredSelection.SequenceLabel}",
@@ -1058,6 +1102,75 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void ReconcileGalleryItems(
+        SessionListItem session,
+        IReadOnlyList<CaptureItem> persistedCaptures,
+        Guid? selectedCaptureId)
+    {
+        var persistedCaptureIds = persistedCaptures
+            .Select(capture => capture.Id)
+            .ToHashSet();
+
+        // Remove only captures that no longer exist in the database. ItemsRepeater
+        // releases the corresponding realized card; unaffected cards keep their previews.
+        for (var index = session.Captures.Count - 1; index >= 0; index--)
+        {
+            var existingItem = session.Captures[index];
+            if (!persistedCaptureIds.Contains(existingItem.Capture.Id))
+            {
+                _logger.LogInformation(
+                    "Removing capture that no longer exists during gallery refresh. SessionId={SessionId}, CaptureId={CaptureId}, Sequence={Sequence}",
+                    session.Session.Id,
+                    existingItem.Capture.Id,
+                    existingItem.Capture.Sequence);
+                existingItem.IsSelected = false;
+                session.Captures.RemoveAt(index);
+            }
+            else
+            {
+                existingItem.IsSelected = existingItem.Capture.Id == selectedCaptureId;
+            }
+        }
+
+        var existingCaptureIds = session.Captures
+            .Select(item => item.Capture.Id)
+            .ToHashSet();
+
+        // Add only newly persisted captures, inserting them by sequence so the gallery
+        // stays in database order without resetting the ItemsRepeater's existing cards.
+        foreach (var capture in persistedCaptures)
+        {
+            if (!existingCaptureIds.Add(capture.Id))
+            {
+                continue;
+            }
+
+            var insertIndex = 0;
+            while (insertIndex < session.Captures.Count
+                && session.Captures[insertIndex].Capture.Sequence < capture.Sequence)
+            {
+                insertIndex++;
+            }
+
+            session.Captures.Insert(insertIndex, new CaptureGalleryItem(capture)
+            {
+                IsSelected = capture.Id == selectedCaptureId,
+            });
+
+            _logger.LogInformation(
+                "Added newly persisted capture during gallery refresh. SessionId={SessionId}, CaptureId={CaptureId}, Sequence={Sequence}",
+                session.Session.Id,
+                capture.Id,
+                capture.Sequence);
+        }
+
+        _logger.LogInformation(
+            "Gallery refresh reconciliation completed without resetting retained cards. SessionId={SessionId}, CaptureCount={CaptureCount}, RetainedCardCount={RetainedCardCount}",
+            session.Session.Id,
+            persistedCaptures.Count,
+            session.Captures.Count);
+    }
+
     private void GalleryRepeater_ElementPrepared(
         ItemsRepeater sender,
         ItemsRepeaterElementPreparedEventArgs args)
@@ -1071,6 +1184,10 @@ public sealed partial class ProjectDetailPage : Page
             return;
         }
 
+        _logger.LogInformation(
+            "Gallery card prepared. CaptureId={CaptureId}, Sequence={Sequence}",
+            galleryItem.Capture.Id,
+            galleryItem.Capture.Sequence);
         _realizedGalleryCards[galleryItem.Capture.Id] = element;
         element.IsChecked = galleryItem.IsSelected;
         if (element.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
@@ -1095,6 +1212,10 @@ public sealed partial class ProjectDetailPage : Page
         {
             if (element.DataContext is CaptureGalleryItem galleryItem)
             {
+                _logger.LogInformation(
+                    "Gallery card clearing. CaptureId={CaptureId}, Sequence={Sequence}",
+                    galleryItem.Capture.Id,
+                    galleryItem.Capture.Sequence);
                 _realizedGalleryCards.Remove(galleryItem.Capture.Id);
             }
 
@@ -1137,6 +1258,9 @@ public sealed partial class ProjectDetailPage : Page
             image.Source = thumbnailSource;
             image.Visibility = Visibility.Visible;
             statusTextBlock.Visibility = Visibility.Collapsed;
+            _logger.LogInformation(
+                "Gallery thumbnail preview attached. CaptureId={CaptureId}",
+                capture.Id);
             thumbnailSource = null;
         }
         catch (OperationCanceledException)
@@ -1456,6 +1580,10 @@ public sealed partial class ProjectDetailPage : Page
         public ObservableCollection<CaptureGalleryItem> Captures { get; init; } = [];
 
         public bool IsGalleryExpanded { get; init; }
+
+        public bool IsGalleryRefreshing { get; init; }
+
+        public bool GalleryRefreshEnabled => ActionsEnabled && !IsGalleryRefreshing;
 
         public string GalleryStatusLabel { get; init; } = string.Empty;
 

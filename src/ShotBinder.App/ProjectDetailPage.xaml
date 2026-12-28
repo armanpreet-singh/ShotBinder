@@ -291,7 +291,7 @@
                                                         Content="Refresh"
                                                         Tag="{Binding}"
                                                         Click="SessionRefreshGalleryButton_Click"
-                                                        IsEnabled="{Binding ActionsEnabled}" />
+                                                        IsEnabled="{Binding GalleryRefreshEnabled}" />
                                                 </Grid>
                                                 <TextBlock
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
