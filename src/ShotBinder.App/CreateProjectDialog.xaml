@@ -31,9 +31,8 @@
                 </Grid.ColumnDefinitions>
                 <TextBox
                     x:Name="ProjectRootPathTextBox"
-                    IsReadOnly="True"
-                    PlaceholderText="Choose a folder"
-                    IsTabStop="False" />
+                    PlaceholderText="Choose or enter a folder path"
+                    AutomationProperties.Name="Project folder path" />
                 <Button
                     Grid.Column="1"
                     Content="Browse…"
@@ -42,7 +41,7 @@
             <TextBlock
                 FontSize="12"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="The selected folder becomes the project root. ShotBinder creates project.json and .shotbinder/project.db directly inside it."
+                Text="The selected or entered folder becomes the project root. ShotBinder creates it if needed, then writes project.json and .shotbinder/project.db inside it."
                 TextWrapping="Wrap" />
         </StackPanel>
 
