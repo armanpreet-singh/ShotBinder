@@ -375,3 +375,11 @@
 - On 2026-12-28 the user confirmed that the responsive project/session/gallery layout works on the Windows test machine. The supplied screenshot shows the completed `test responsiveness` session with 7 captures and no status message covering the gallery.
 - The responsive-layout visual check is separate from the P5-06 gallery-selection acceptance. P5-06 remains unchecked; pointer/keyboard selection, exclusivity, virtualization recycling, refresh, lifecycle clearing, and read-only behavior still need manual acceptance. Do not start P5-07 until P5-06 is accepted.
 - **Next:** finish P5-06 manual gallery-selection acceptance, then proceed to P5-07.
+
+## 2026-12-28 resume update — partial gallery visual acceptance
+
+- User supplied Windows screenshots of a populated completed session (capture count 7; visible capture cards display sequence labels and filenames) and a separate Ready session with 0 captures (empty-state message shown).
+- P5-04 partial pass: populated gallery and empty-session rendering are visually confirmed. Missing/corrupt thumbnail handling, refresh/Undo consistency, collapse/navigation resource release, and original-file/metadata integrity remain unverified. Keep P5-04 unchecked.
+- P5-05 not tested: no 500-capture fixture, scroll/recycle test, realized-element count, or 64 MiB cache measurement supplied. Keep P5-05 unchecked.
+- P5-06 initial-state pass only: the gallery reports "No screenshot selected" before interaction. Mouse/keyboard selection, exclusivity, virtualization recycling, refresh, Undo, lifecycle clearing, and read-only integrity remain unverified. Keep P5-06 unchecked.
+- **Next:** finish P5-04 manual gallery acceptance. Then run the 500-capture P5-05 test and the 20-capture P5-06 selection test. P5-07 remains blocked until P5-06 is accepted.
