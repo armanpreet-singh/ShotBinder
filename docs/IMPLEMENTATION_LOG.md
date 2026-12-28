@@ -1524,3 +1524,12 @@ This log records completed implementation chunks and verification evidence. It i
 - User confirmed that the resumed-session capture followed by Pause is now working. Screenshot evidence shows ShotBinder remains open, the session status is **Paused**, and the gallery displays **8 captures**.
 - Issue [#79](https://github.com/armanpreet-singh/ShotBinder/issues/79) was closed as no longer reproducing in the latest manual retest. The precise native failure mechanism was not conclusively isolated; reopen the issue if the failure returns.
 - Gallery Refresh burst/stress issue #74 remains separate and open pending its own acceptance.
+
+## 2026-12-28 — Gallery Refresh manual retest confirmed working
+
+- The user confirmed that gallery **Refresh is now working properly** on the latest integrated ShotBinder build.
+- This follows the Refresh lifecycle changes merged in PR [#77](https://github.com/armanpreet-singh/ShotBinder/pull/77) and PR [#78](https://github.com/armanpreet-singh/ShotBinder/pull/78): capture-ID-based reconciliation, stable session view-model instances, in-place property updates, a single-flight guard, and a 1.5-second post-refresh cooldown.
+- The user had previously reported that repeated Refresh clicks closed the app. The latest confirmation indicates that the Refresh failure is no longer reproducing in their manual use.
+- The exact installed package version and number/timing of clicks in this final confirmation were not separately captured. Do not characterize it as a measured 10–20-click stress run.
+- GitHub issue [#74](https://github.com/armanpreet-singh/ShotBinder/issues/74) was closed based on the user's manual confirmation.
+- **Remaining gallery work:** Undo/add/remove reconciliation, large-gallery virtualization, native resource-release behavior, and project/original file-integrity checks remain separate acceptance items. P5-04 remains open until its full manual acceptance checklist is complete.
