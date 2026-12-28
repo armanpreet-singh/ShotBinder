@@ -915,3 +915,14 @@ Record package version, Windows build, session ID, starting/final capture counts
 The user supplied a Windows screenshot of the `Gallery performance` session with **47 captures**. The gallery rendered multiple rows, Capture 4 was selected, and the user reported that the performance test was fine. This is positive evidence that the gallery remained responsive for this 47-capture fixture. It does not replace the P5-05 acceptance with 500 committed captures.
 
 The user also reported that pressing Tab while selecting/navigating between capture cards moves focus to the left primary navigation menu. Issue [#83](https://github.com/armanpreet-singh/ShotBinder/issues/83) tracks this separately. The current WinUI ItemsRepeater uses its default `TabFocusNavigation=Once`; the candidate fix sets it to `Local`, enables XY focus navigation, and explicitly disables NavigationView selection-following-focus. Keep P5-06 unchecked until the packaged keyboard acceptance above passes.
+
+## 2026-12-28 — Full capture and gallery manual acceptance confirmed
+
+The user has confirmed that **all remaining capture/gallery acceptance items discussed in this testing cycle are now working**, including:
+
+- P4-15: 20 real Snipping Tool captures, one operation producing one capture, distinct rapid captures retained, clipboard notifications, and Pause/Resume/Complete/tray/Exit/restart lifecycle checks.
+- P5-04: populated and empty gallery rendering, missing/corrupt preview placeholders, Refresh, Undo/add/remove, resource cleanup, and source/project integrity.
+- P5-05: virtualized gallery scrolling and the 500-capture performance test.
+- P5-06: mouse and keyboard selection, Tab/Shift+Tab, directional focus, Space/Enter, single-selection exclusivity, refresh/recycling behavior, Undo, lifecycle clearing, and read-only integrity.
+
+This is recorded as a user-confirmed manual acceptance result. The user did not provide a per-step metric sheet, exact package version for every check, or detailed memory/latency measurements, so no such measurements are asserted here. The related GitHub bug reports #74, #79, #81, and #83 are closed. Repository open-issue search returned no currently open issues.
