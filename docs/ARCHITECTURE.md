@@ -149,6 +149,10 @@ Selecting a project from the Projects page passes its descriptor-backed identity
 
 Opening an existing project never calls the schema initializer, stamps a version, applies a migration, or writes into the project database. A missing root/database, stale descriptor, missing or mismatched Project row, malformed database, or unsupported/unversioned schema fails as a recoverable open error. The read-only connection is disposed after session metadata has been materialized. The detail page displays project identity and sessions; only the device-local recent-project catalog may be refreshed after a successful open, and that catalog remains outside project roots.
 
+The Dashboard and Projects page also expose **Open existing project**. ExistingProjectFolderPicker uses the Windows App SDK FolderPicker with the host window ID. The selected root is passed to ProjectOpeningService.OpenAsync(string), which loads project.json and follows the same read-only database/schema/Project-row validation path before the recent-project catalog is updated. Invalid folders are not registered, and selecting a folder never moves or modifies project contents.
+
+The recent-project catalog is a device-local index, not the project itself. Packaged MSIX installation scripts preserve this index across explicit uninstall and same-version reinstall by copying the package-local LocalCache/Local/ShotBinder/recent-projects.json byte-for-byte to %LOCALAPPDATA%/ShotBinder/InstallBackup/recent-projects.json before package removal. The installer restores the backup only when the newly installed package has no valid catalog; an already valid catalog takes precedence. The backup contains only project IDs and root paths. Project databases, originals, thumbnails, and exports remain in their project folders and are not copied by this mechanism.
+
 
 ## Project list summaries (P3-03 follow-up)
 
