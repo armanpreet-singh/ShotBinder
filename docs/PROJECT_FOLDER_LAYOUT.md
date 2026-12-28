@@ -52,7 +52,7 @@ This specification defines the canonical layout only. P2-04 does not create dire
 
 Session metadata remains in SQLite. There is deliberately no `Sessions/` directory: stable Session IDs are used as path components under `Originals/` and `Thumbnails/`, so changing a session's display name does not move its files.
 
-Application diagnostics remain in the user's Local Application Data `ShotBinder/Logs` directory, not in the project. User preferences also remain outside project content. P4-10 stores the global shortcut preference at `%LOCALAPPDATA%/ShotBinder/settings.json`; this device-level settings file is not copied into projects or exports.
+Application diagnostics remain in the user's Local Application Data `ShotBinder/Logs` directory, not in the project. User preferences also remain outside project content. P4-10 stores the global shortcut preference at `%LOCALAPPDATA%/ShotBinder/settings.json`; this device-level settings file is not copied into projects or exports. The device-local recent-project catalog is also outside project roots. **Open existing project** selects a root folder containing project.json and .shotbinder/project.db; it validates the existing database read-only and registers the root without moving, copying, or rewriting project files. The MSIX install/uninstall scripts back up only the catalog index outside the package container; all project content remains in its selected root.
 
 ## Canonical relative paths
 
