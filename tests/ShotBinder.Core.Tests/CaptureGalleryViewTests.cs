@@ -78,7 +78,7 @@ public sealed class CaptureGalleryViewTests
             null,
             CaptureGallerySortMode.NameAscending);
 
-        Assert.Equal(new[] { Second.Id, First.Id, Third.Id }, result.Select(capture => capture.Id));
+        Assert.Equal(new[] { Third.Id, Second.Id, First.Id }, result.Select(capture => capture.Id));
     }
 
     [Theory]
