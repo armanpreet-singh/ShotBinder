@@ -10,6 +10,7 @@ V1 keeps project data on the user's device. It preserves original captures, uses
 
 - Capture screenshots copied by Windows Snipping Tool into an actively capturing session.
 - Organize captures by project and session.
+- Open existing ShotBinder project folders to rebuild the device-local Projects list after a reinstall or catalog reset.
 - Inspect metadata and identify exact duplicates.
 - Build screenshot galleries with disk-backed thumbnails and virtualization.
 - Resize and compress derived copies without overwriting originals.
