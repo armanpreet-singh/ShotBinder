@@ -130,7 +130,7 @@ jobs:
             -property:GenerateAppxPackageOnBuild=true `
             -property:AppxBundle=Never `
             -property:AppxPackageDir="$publishRoot\\" `
-            -property:AppxPackageVersion=0.1.7.0 `
+            -property:AppxPackageVersion=0.1.8.0 `
             -property:PublishReadyToRun=false `
             -property:PublishTrimmed=false `
             -binaryLogger:"$artifactRoot/ShotBinder.Package.binlog" `
@@ -231,7 +231,7 @@ jobs:
           $runtime = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
           $readmePath = Join-Path $env:ARTIFACT_ROOT 'README-INSTALLATION.md'
           $readme = Get-Content $readmePath -Raw
-          $readme = $readme.Replace('@@APP_VERSION@@', '0.1.7.0')
+          $readme = $readme.Replace('@@APP_VERSION@@', '0.1.8.0')
           $readme = $readme.Replace('@@COMMIT@@', (git rev-parse HEAD))
           $readme = $readme.Replace('@@WINDOWS_APP_SDK_VERSION@@', $env:WINDOWS_APP_SDK_VERSION)
           $readme = $readme.Replace('@@RUNTIME_DEPENDENCIES@@', ($runtime | ConvertTo-Json -Depth 8))
