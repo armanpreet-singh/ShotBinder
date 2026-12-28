@@ -1343,6 +1343,7 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         SoftwareBitmap? fullResolutionBitmap = null;
+        SoftwareBitmapSource? bitmapSource = null;
         Image? viewerImage = null;
         try
         {
@@ -1419,12 +1420,13 @@ public sealed partial class ProjectDetailPage : Page
                 fullResolutionBitmap = decodedBitmap;
             }
 
-            var bitmapSource = new SoftwareBitmapSource();
-            await bitmapSource.SetBitmapAsync(fullResolutionBitmap);
+            var createdBitmapSource = new SoftwareBitmapSource();
+            bitmapSource = createdBitmapSource;
+            await createdBitmapSource.SetBitmapAsync(fullResolutionBitmap);
 
             var imageElement = new Image
             {
-                Source = bitmapSource,
+                Source = createdBitmapSource,
                 Width = pixelWidth,
                 Height = pixelHeight,
                 Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
@@ -1537,6 +1539,7 @@ public sealed partial class ProjectDetailPage : Page
                 viewerImage.Source = null;
             }
 
+            bitmapSource?.Dispose();
             fullResolutionBitmap?.Dispose();
         }
     }
