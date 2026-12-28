@@ -1,3 +1,4 @@
+using ShotBinder.Infrastructure.Capture;
 using Xunit;
 
 namespace ShotBinder.Infrastructure.Tests;
@@ -65,8 +66,12 @@ public sealed class ClipboardImageDuplicateFilterTests
     {
         var filter = new ClipboardImageDuplicateFilter();
 
-        Assert.Throws<ArgumentException>(
-            () => filter.IsDuplicate(1, ReadOnlySpan<byte>.Empty, BaselineUtc));
+        Action invoke = () =>
+        {
+            _ = filter.IsDuplicate(1, Array.Empty<byte>(), BaselineUtc);
+        };
+
+        Assert.Throws<ArgumentException>(invoke);
     }
 
     [Fact]
@@ -75,7 +80,11 @@ public sealed class ClipboardImageDuplicateFilterTests
         var filter = new ClipboardImageDuplicateFilter();
         var localOffset = new DateTimeOffset(2026, 12, 28, 12, 0, 0, TimeSpan.FromHours(1));
 
-        Assert.Throws<ArgumentException>(
-            () => filter.IsDuplicate(1, [1], localOffset));
+        Action invoke = () =>
+        {
+            _ = filter.IsDuplicate(1, new byte[] { 1 }, localOffset);
+        };
+
+        Assert.Throws<ArgumentException>(invoke);
     }
 }
