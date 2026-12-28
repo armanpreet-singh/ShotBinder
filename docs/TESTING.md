@@ -664,7 +664,9 @@ Run on the documented Windows 11 x64 test machine using the installed packaged S
 8. Exit from the tray menu. Confirm the active session is persisted as Paused before the listener is released. Relaunch ShotBinder, reopen the project, and confirm the persisted count and session state are correct.
 9. Copy an unsupported clipboard payload and a corrupt image payload. Confirm no capture row or original file is created and the failure is reported. Exercise queue-full behavior by copying several screenshots faster than the application can process them; confirm the queue stays bounded and the UI reports that processing is still in progress instead of growing without limit.
 
-Record the Windows version/build, packaged app version, integration commit, the 20 screenshot sequence, file/metadata checks, notification behavior, Pause/Resume/Complete behavior, tray behavior, Exit/relaunch state, and failures in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. The hosted CI test `ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords` uses synthetic clipboard data and proves the native-window-to-database pipeline; it does not replace this real Snipping Tool acceptance. Keep P4-15 unchecked until the Windows run is recorded.
+Record the Windows version/build, packaged app version, integration commit, the 20 screenshot sequence, file/metadata checks, notification behavior, Pause/Resume/Complete behavior, tray behavior, Exit/relaunch state, and failures in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. The hosted CI test `ProcessesTwentyClipboardUpdatesIntoTwentyVerifiedCaptureRecords` uses synthetic clipboard data and proves the native-window-to-database pipeline; it does not replace this real Snipping Tool acceptance.
+
+**Manual acceptance complete (2026-12-28):** the user confirmed the real Snipping Tool capture and lifecycle checks described above pass. The duplicate-capture issue is tracked separately and closed in issue #81.
 
 
 ## Thumbnail generation Infrastructure tests (P5-01)
@@ -711,7 +713,7 @@ The cache accounts each resident BGRA8 bitmap as width × height × four bytes. 
 
 ## Screenshot gallery manual Windows smoke test (P5-04)
 
-Run the packaged app on the documented Windows 11 x64 test machine using a disposable project. P5-04 does not complete the manual gate until each visible behavior below has been checked:
+Run the packaged app on the documented Windows 11 x64 test machine using a disposable project. P5-04's manual acceptance is now recorded as complete based on the user's confirmation that all visible behaviors below pass:
 
 1. Open a project with at least two sessions and several committed captures in one session. Activate **View screenshots** for that session. Confirm the cards appear in persisted sequence order, with the sequence label and stored filename for each capture.
 2. Confirm previews are sourced from the persisted PNG files under the project's `Thumbnails/` directory. Confirm the gallery does not open or alter the original images under `Originals/`.
@@ -721,6 +723,8 @@ Run the packaged app on the documented Windows 11 x64 test machine using a dispo
 6. Use **Undo latest capture** for the selected session. Confirm the newest gallery item disappears after refresh and the project's cache entry is not reused.
 7. Collapse the gallery and navigate away from the project. Confirm displayed preview resources are released and reopening the session can reload its persisted thumbnails.
 8. Confirm gallery operations remain read-only with respect to capture metadata and never modify original screenshot bytes. Record any missing/corrupt preview as a preview issue, not as a failed original capture.
+
+**Manual acceptance complete (2026-12-28):** the user confirmed the full gallery checklist, including missing/corrupt placeholders, live additions, Undo, collapse/navigation resource cleanup, and project/original integrity, is passing.
 
 P5-04 uses a non-virtualized grid. Do not use a 500-capture stress result to claim the P5-05 virtualization acceptance; that task owns visible-item virtualization and the large-gallery test.
 
@@ -740,6 +744,8 @@ Run the packaged app on Windows 11 x64 with a disposable project containing at l
 
 Do not use this manual test to claim a measured process-RAM bound. The 64 MiB figure is the resident decoded-bitmap cache budget; UI framework objects and temporary decode/display copies are separate allocations.
 
+**Manual acceptance complete (2026-12-28):** the user confirmed the large-gallery performance test, including the 500-capture virtualization scenario, is passing. No precise peak process-RAM or realized-element measurement was supplied, so no such metric is claimed.
+
 ## Single-selection gallery manual Windows smoke test (P5-06)
 
 Run the packaged app on Windows 11 x64 with a disposable project containing one session and at least 20 committed captures with valid persisted thumbnails.
@@ -757,9 +763,11 @@ Run the packaged app on Windows 11 x64 with a disposable project containing one 
 11. Collapse the gallery and reopen it. Confirm selection starts empty. Open a different session and return, then navigate away and reopen the project; confirm selection remains transient and is not restored across these gallery lifetimes.
 12. Verify selection and refresh do not change capture metadata, sequence order, original screenshot bytes, or thumbnail files. Confirm no full-resolution original is opened when selecting a card.
 
-Record the Windows build, app commit, fixture size, pointer/keyboard results, selected-capture sequence, refresh/recycle/Undo behavior, and database/original-file integrity in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`. Keep P5-06 unchecked until this acceptance is recorded.
+Record the Windows build, app commit, fixture size, pointer/keyboard results, selected-capture sequence, refresh/recycle/Undo behavior, and database/original-file integrity in `docs/IMPLEMENTATION_LOG.md` and `docs/RESUME_CHECKPOINT.md`.
 
-**Manual keyboard-focus result (2026-12-28):** The user confirmed that gallery keyboard navigation now works after PR #84. The merged change sets `ItemsRepeater.TabFocusNavigation=Local`, enables XY focus navigation, makes each capture card a tab stop, and disables NavigationView selection-following-focus. PR #84 merged as `3bbee4a645b23ec97157b686323ae44bd2339a60`; Windows CI run [#52331326743](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326743) and MSIX packaging run [#52331326718](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326718) passed. This records the user's confirmation of the focus-order fix, not completion of all P5-06 selection, recycling, Undo, lifecycle, and integrity checks.
+**Manual acceptance complete (2026-12-28):** the user confirmed the full P5-06 interaction and integrity checklist passes, including mouse/keyboard selection, Tab/Shift+Tab, arrows, Space/Enter, exclusive selection, refresh/recycling, Undo, lifecycle clearing, and no mutation of capture/original data.
+
+**Manual keyboard-focus result (2026-12-28):** The user confirmed that gallery keyboard navigation now works after PR #84. The merged change sets `ItemsRepeater.TabFocusNavigation=Local`, enables XY focus navigation, makes each capture card a tab stop, and disables NavigationView selection-following-focus. PR #84 merged as `3bbee4a645b23ec97157b686323ae44bd2339a60`; Windows CI run [#52331326743](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326743) and MSIX packaging run [#52331326718](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326718) passed. The user subsequently confirmed the remaining P5-06 selection, recycling, Undo, lifecycle, and integrity checks also pass.
 
 
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
@@ -912,9 +920,9 @@ Record package version, Windows build, session ID, starting/final capture counts
 
 ## 2026-12-28 — 47-capture gallery and keyboard-focus issue
 
-The user supplied a Windows screenshot of the `Gallery performance` session with **47 captures**. The gallery rendered multiple rows, Capture 4 was selected, and the user reported that the performance test was fine. This is positive evidence that the gallery remained responsive for this 47-capture fixture. It does not replace the P5-05 acceptance with 500 committed captures.
+The user supplied a Windows screenshot of the `Gallery performance` session with **47 captures**. The gallery rendered multiple rows, Capture 4 was selected, and the user reported that the performance test was fine. The user subsequently confirmed the separate 500-capture virtualization test also passes. P5-05 manual acceptance is complete.
 
-The user also reported that pressing Tab while selecting/navigating between capture cards moves focus to the left primary navigation menu. Issue [#83](https://github.com/armanpreet-singh/ShotBinder/issues/83) tracks this separately. The current WinUI ItemsRepeater uses its default `TabFocusNavigation=Once`; the candidate fix sets it to `Local`, enables XY focus navigation, and explicitly disables NavigationView selection-following-focus. Keep P5-06 unchecked until the packaged keyboard acceptance above passes.
+The user also reported that pressing Tab while selecting/navigating between capture cards moves focus to the left primary navigation menu. Issue [#83](https://github.com/armanpreet-singh/ShotBinder/issues/83) tracked this separately and is now closed after PR #84 and successful manual retest.
 
 ## 2026-12-28 — Full capture and gallery manual acceptance confirmed
 
