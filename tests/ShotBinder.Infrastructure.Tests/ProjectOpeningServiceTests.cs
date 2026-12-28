@@ -372,8 +372,27 @@ public sealed class ProjectOpeningServiceTests
             {
                 await using var command = connection.CreateCommand();
                 command.CommandText = """
-                    ALTER TABLE Captures DROP COLUMN DisplayName;
+                    PRAGMA foreign_keys = OFF;
+                    DROP TABLE Captures;
+                    CREATE TABLE Captures (
+                        Id TEXT NOT NULL PRIMARY KEY,
+                        SessionId TEXT NOT NULL,
+                        Sequence INTEGER NOT NULL CHECK (Sequence > 0),
+                        CapturedUtc TEXT NOT NULL,
+                        CaptureMethod TEXT NOT NULL CHECK (length(trim(CaptureMethod)) > 0),
+                        RelativePath TEXT NOT NULL CHECK (length(trim(RelativePath)) > 0),
+                        ThumbnailPath TEXT NOT NULL CHECK (length(trim(ThumbnailPath)) > 0),
+                        Width INTEGER NOT NULL CHECK (Width > 0),
+                        Height INTEGER NOT NULL CHECK (Height > 0),
+                        ByteSize INTEGER NOT NULL CHECK (ByteSize > 0),
+                        MimeType TEXT NOT NULL CHECK (length(trim(MimeType)) > 0),
+                        Hash TEXT NOT NULL CHECK (length(trim(Hash)) > 0),
+                        SourceAppName TEXT NULL,
+                        FOREIGN KEY (SessionId) REFERENCES Sessions (Id) ON DELETE RESTRICT,
+                        UNIQUE (SessionId, Sequence)
+                    );
                     PRAGMA user_version = 1;
+                    PRAGMA foreign_keys = ON;
                     """;
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
