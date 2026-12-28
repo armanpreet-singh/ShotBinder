@@ -78,6 +78,11 @@
                                     TextAlignment="Center"
                                     TextWrapping="Wrap" />
                                 <Button
+                                    x:Name="OpenExistingProjectButton"
+                                    HorizontalAlignment="Center"
+                                    Content="Open existing project"
+                                    Click="OpenExistingProjectButton_Click" />
+                                <Button
                                     x:Name="CreateProjectButton"
                                     HorizontalAlignment="Center"
                                     Content="Create project"
