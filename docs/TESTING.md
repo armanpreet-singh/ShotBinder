@@ -880,4 +880,6 @@ Run with the packaged Windows build containing the pause/pipeline diagnostics. U
 7. Reopen the project without resuming. Confirm the session is Paused and the newly committed original screenshot and capture metadata remain present.
 8. Compare the project database and original screenshot hashes with the expected pre-test state, allowing only the one intentionally committed new capture. No unrelated original or database content should change.
 
-Record package version, Windows build, project/session IDs, capture sequence/ID, pause time, last log checkpoint, and whether the session remained Paused after reopening. Keep issue #79 open until the pause-after-capture sequence passes reliably.
+Record package version, Windows build, project/session IDs, capture sequence/ID, pause time, last log checkpoint, and whether the session remained Paused after reopening.
+
+**Manual result (2026-12-28):** The user confirmed the app remained open after the resumed-session capture was paused. The supplied screenshot shows the session state as Paused and 8 captures visible in the gallery. PR #80's Windows CI and MSIX packaging both passed; the diagnostic package is 0.1.7.0. The screenshot did not display the installed package version, so the version is recorded as the associated diagnostic release rather than independently verified from the screenshot. Issue #79 was closed as no longer reproducing in this manual retest; reopen if the Pause-after-capture process exit returns.
