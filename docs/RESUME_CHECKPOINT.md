@@ -419,3 +419,11 @@
 - Separate GitHub issue: [#79](https://github.com/armanpreet-singh/ShotBinder/issues/79). Do not conflate with gallery Refresh issue #74.
 - Branch `diagnostics/session-pause-clipboard-shutdown` adds stage markers and full exception details for session state persistence, clipboard listener teardown, worker cancellation/drain, and post-pause gallery/UI cleanup. Package version advanced to `0.1.7.0`.
 - **Next:** pass Windows CI and MSIX packaging, install 0.1.7.0, perform exactly one controlled Resume → one screenshot → Pause test, and capture the newest package log if the process closes. Do not repeat the test before reviewing the log. Keep issue #79 open until Pause-after-capture is stable and session state/original captures are verified.
+
+## 2026-12-28 resume update — pause-after-capture retest successful
+
+- PR #80 diagnostics merged as `20098150cc91dc765eda5fcfa2efffdf2f6869ae`; Windows CI and MSIX packaging both passed.
+- Diagnostic release package version: `0.1.7.0`. The user's screenshot did not show the installed package version independently.
+- User confirms the resumed-session screenshot capture followed by Pause now works. Screenshot shows ShotBinder remains open, the session is **Paused**, and 8 captures are present.
+- Issue #79 closed as no longer reproducing in the manual retest. The native crash mechanism was not conclusively isolated; reopen if the failure returns.
+- **Next:** continue the separate gallery Refresh stress acceptance under issue #74. Do not conflate that remaining gallery issue with the now-passing Pause-after-capture retest. Preserve the disposable test project and original screenshot integrity.
