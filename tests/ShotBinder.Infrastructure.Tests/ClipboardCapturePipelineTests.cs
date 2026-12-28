@@ -41,11 +41,11 @@ public sealed class ClipboardCapturePipelineTests
                 ready,
                 SessionState.Capturing,
                 cancellationToken).GetAwaiter().GetResult();
-            var image = ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+            var initialPngBytes = ClipboardImagePngConverterTests.CreateDistinctPngBytesAsync(
+                0,
                 cancellationToken).GetAwaiter().GetResult();
-            var pngBytes = image.PngData.ToArray();
 
-            clipboardApi = new FakeClipboardDataApi(pngBytes);
+            clipboardApi = new FakeClipboardDataApi(initialPngBytes);
             var listenerHost = new ClipboardListenerHost();
             pipeline = new ClipboardCapturePipeline(
                 workspace.Project,
@@ -66,8 +66,14 @@ public sealed class ClipboardCapturePipelineTests
             pipeline.CaptureFailed += (_, args) => failures.Enqueue(args.Exception);
 
             Assert.True(pipeline.IsListening);
+            var expectedPngBySequence = new Dictionary<int, byte[]>();
             for (var index = 0; index < 20; index++)
             {
+                var pngBytes = ClipboardImagePngConverterTests.CreateDistinctPngBytesAsync(
+                    index + 1,
+                    cancellationToken).GetAwaiter().GetResult();
+                expectedPngBySequence.Add(index + 1, pngBytes);
+                clipboardApi.SetClipboardImage(pngBytes);
                 clipboardApi.AdvanceSequenceNumber();
                 SendClipboardUpdate(listenerHost);
                 Assert.True(
@@ -78,6 +84,13 @@ public sealed class ClipboardCapturePipelineTests
                     "The capture commit signal was raised without capture metadata.");
                 Assert.Equal(index + 1, committed.Sequence);
                 Assert.Equal("Clipboard", committed.CaptureMethod);
+
+                // A second notification for the same clipboard sequence must not create a
+                // second capture record, even when the pipeline is otherwise idle.
+                SendClipboardUpdate(listenerHost);
+                Assert.False(
+                    committedSignal.Wait(TimeSpan.FromMilliseconds(100), cancellationToken),
+                    "A repeated notification for the same clipboard sequence created a duplicate capture.");
             }
 
             Assert.Empty(failures);
@@ -97,7 +110,7 @@ public sealed class ClipboardCapturePipelineTests
                     workspace.Project.RootPath,
                     capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
                 Assert.True(File.Exists(originalPath));
-                Assert.Equal(pngBytes, File.ReadAllBytes(originalPath));
+                Assert.Equal(expectedPngBySequence[capture.Sequence], File.ReadAllBytes(originalPath));
                 Assert.StartsWith("sha256:", capture.Hash, StringComparison.Ordinal);
             }
         }
@@ -177,13 +190,24 @@ public sealed class ClipboardCapturePipelineTests
         Project Project,
         string DatabasePath);
 
-    private sealed class FakeClipboardDataApi(byte[] pngBytes) : IClipboardDataApi, IDisposable
+    private sealed class FakeClipboardDataApi : IClipboardDataApi, IDisposable
     {
         private const uint RegisteredPngFormatId = 0xC123;
         private readonly Dictionary<nint, nint> _lockedPointers = [];
+        private byte[] _pngBytes;
         private uint _sequenceNumber = 1;
 
+        public FakeClipboardDataApi(byte[] pngBytes)
+        {
+            _pngBytes = pngBytes ?? throw new ArgumentNullException(nameof(pngBytes));
+        }
+
         public bool Registering { get; private set; }
+
+        public void SetClipboardImage(byte[] pngBytes)
+        {
+            _pngBytes = pngBytes ?? throw new ArgumentNullException(nameof(pngBytes));
+        }
 
         public void AdvanceSequenceNumber()
         {
