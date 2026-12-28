@@ -564,3 +564,15 @@
 - Added double-click and context-menu launch to an on-demand WIC full-resolution viewer. It validates the canonical original path, byte size, dimensions, and existing 256 MiB/64-million-pixel bounds, displays native dimensions with scroll/pan and 10–300% zoom, and releases the SoftwareBitmap when closed. No thumbnail fallback, viewer cache, DB write, or original-file mutation.
 - Bumped package to 0.1.15.0; P5-12 manual acceptance steps are in docs/TESTING.md.
 - **Next:** static review and create the stacked PR for P5-12; validate with Windows CI, then proceed to P5-13 sorting/filtering. Preserve the PR stack and do not merge without user instruction.
+
+
+## 2026-12-28 resume update — P5-13 gallery sorting and filtering
+
+- User wants manual Windows acceptance batched after multiple features. Combine P5-07 through P5-13 in one packaged test cycle; do not interrupt implementation for per-feature manual tests.
+- P5-12 PR #90 is open and unmerged on `feat/gallery-full-resolution-viewer`; its Windows CI result must be checked on the latest head before treating it as verified.
+- Started P5-13 on `feat/gallery-sorting-filtering`, stacked on the P5-12 PR #90 feature branch.
+- Added the pure Core `CaptureGalleryView` projection with Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Search matches custom/automatic labels, filenames and paths, source app, MIME type, method, hash, and dimensions.
+- Added session-scoped `VisibleCaptures` separate from persisted `Captures`. The gallery uses the visible projection while DB sequence numbers stay canonical. Projection reconciliation reuses existing gallery item models/previews by stable IDs.
+- Selection is cleared whenever search/sort changes; Ctrl+A/range use visible results. Drag/drop is disabled unless view is unfiltered Manual order.
+- Added Core tests and P5-13 Windows acceptance checklist. Package bumped to 0.1.16.0. No P5-13 CI result is yet available.
+- **Next:** static review, run P5-13 Windows CI, fix any regressions, open stacked PR, then all Phase 5 gallery chunks P5-07 through P5-13 are ready for the single batched manual test.
