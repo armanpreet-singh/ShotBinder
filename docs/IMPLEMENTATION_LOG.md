@@ -1555,3 +1555,13 @@ This log records completed implementation chunks and verification evidence. It i
 - Bumped the Windows test package from `0.1.7.0` to `0.1.8.0`.
 
 **Verification pending:** Windows CI, MSIX packaging, and the packaged Snipping Tool manual acceptance in `docs/TESTING.md`. Keep issue #81 open until one Snipping Tool crop creates exactly one capture and distinct rapid screenshots are still accepted.
+
+## 2026-12-28 — 47-capture gallery evidence and keyboard focus-order issue
+
+- User supplied a Windows screenshot showing the `Gallery performance` session with **47 captures**, a selected Capture 4, and a multi-row gallery. User confirmed the performance test was fine. Record this as positive responsive-gallery evidence for a 47-capture fixture only; do not mark the dedicated 500-capture virtualization acceptance P5-05 complete.
+- User reports that after selecting a capture, pressing Tab moves focus to the left Dashboard/Projects navigation items rather than advancing among capture cards. The primary selected page remains vulnerable to accidental navigation during intended gallery interaction.
+- Created [issue #83](https://github.com/armanpreet-singh/ShotBinder/issues/83).
+- Code finding: gallery cards are ToggleButtons inside a WinUI ItemsRepeater, whose documented default `TabFocusNavigation` is `Once`. This makes the repeater behave as one tab-navigation stop rather than exposing each capture ToggleButton in the local tab sequence.
+- Candidate fix in branch `fix/gallery-tab-focus-navigation`: set `ItemsRepeater.TabFocusNavigation=Local`; explicitly enable `XYFocusKeyboardNavigation`; set each card ToggleButton as a tab stop; and explicitly set `NavigationView.SelectionFollowsFocus=Disabled`.
+- Bump Windows test package from `0.1.8.0` to `0.1.9.0`.
+- **Verification pending:** Windows CI/MSIX and manual test with at least 20 captures: Tab/Shift+Tab traversal in order, Space/Enter single selection, arrow-key directional focus, sidebar remains inactive until focus leaves the gallery. P5-06 remains unchecked.
