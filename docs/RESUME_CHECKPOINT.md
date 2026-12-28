@@ -427,3 +427,12 @@
 - User confirms the resumed-session screenshot capture followed by Pause now works. Screenshot shows ShotBinder remains open, the session is **Paused**, and 8 captures are present.
 - Issue #79 closed as no longer reproducing in the manual retest. The native crash mechanism was not conclusively isolated; reopen if the failure returns.
 - **Next:** continue the separate gallery Refresh stress acceptance under issue #74. Do not conflate that remaining gallery issue with the now-passing Pause-after-capture retest. Preserve the disposable test project and original screenshot integrity.
+
+## 2026-12-28 resume update — gallery Refresh confirmed working
+
+- User confirmed that gallery Refresh is working properly on the latest integrated build.
+- Refresh fixes from PRs #77 and #78 are merged: retain unchanged cards/previews through capture-ID reconciliation, keep the outer SessionListItem view-model stable, update bindings in place, and apply in-flight/cooldown protection.
+- Earlier, the user reported burst clicks could close the app. The latest confirmation indicates that the Refresh failure is no longer reproducing in normal manual use.
+- The exact installed package version and number/timing of clicks in this final confirmation were not separately recorded; do not claim a measured 10–20-click stress test or file-hash verification.
+- GitHub issue #74 has been closed based on the user's confirmation.
+- **Next:** continue remaining P5-04/P5-05 acceptance separately: Undo/add/remove reconciliation, large-gallery virtualization, resource release, and project/database/original-file integrity. Do not reopen #74 unless Refresh starts closing the app again.
