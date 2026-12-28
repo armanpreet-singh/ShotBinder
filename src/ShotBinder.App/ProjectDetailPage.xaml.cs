@@ -1413,21 +1413,23 @@ public sealed partial class ProjectDetailPage : Page
                         "The original screenshot dimensions no longer match the stored capture metadata.");
                 }
 
-                fullResolutionBitmap = await decoder.GetSoftwareBitmapAsync(
+                var decodedBitmap = await decoder.GetSoftwareBitmapAsync(
                     BitmapPixelFormat.Bgra8,
                     BitmapAlphaMode.Premultiplied);
+                fullResolutionBitmap = decodedBitmap;
             }
 
             var bitmapSource = new SoftwareBitmapSource();
             await bitmapSource.SetBitmapAsync(fullResolutionBitmap);
 
-            viewerImage = new Image
+            var imageElement = new Image
             {
                 Source = bitmapSource,
                 Width = pixelWidth,
                 Height = pixelHeight,
                 Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
             };
+            viewerImage = imageElement;
 
             var zoomValueLabel = new TextBlock
             {
@@ -1446,8 +1448,8 @@ public sealed partial class ProjectDetailPage : Page
             zoomSlider.ValueChanged += (_, args) =>
             {
                 var scale = args.NewValue / 100d;
-                viewerImage.Width = pixelWidth * scale;
-                viewerImage.Height = pixelHeight * scale;
+                imageElement.Width = pixelWidth * scale;
+                imageElement.Height = pixelHeight * scale;
                 zoomValueLabel.Text = $"{args.NewValue:0}%";
             };
 
@@ -1487,7 +1489,7 @@ public sealed partial class ProjectDetailPage : Page
 
             var imageScrollViewer = new ScrollViewer
             {
-                Content = viewerImage,
+                Content = imageElement,
                 HorizontalScrollMode = ScrollMode.Enabled,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
                 VerticalScrollMode = ScrollMode.Enabled,
