@@ -553,3 +553,14 @@
 - Details use existing CaptureItem metadata only; no original-image reads, extra thumbnail decoding, background processing, database migration, or new cache.
 - Bumped package version to 0.1.14.0 and added the P5-11 manual procedure to docs/TESTING.md.
 - **Next:** review the stacked UI change, wait for/inspect P5-10 CI, then create a stacked PR for P5-11 and run the Windows CI. Continue to P5-12 one-image full-resolution viewer; batch all P5-07 through P5-12 manual testing later.
+
+
+## 2026-12-28 resume update — P5-12 full-resolution viewer
+
+- Manual Windows tests remain batched per user request. P5-07 through P5-12 are to be verified together after multiple gallery features are ready.
+- P5-10 PR #88 is open and unmerged. Its updated Windows CI run #52346488021 passed after correcting the FK error filter and schema-v1 migration fixture. MSIX packaging does not auto-trigger for this stacked PR base.
+- P5-11 PR #89 is open and unmerged on `feat/gallery-image-details`; Windows CI run #52346561635 was still in progress the last time polled.
+- Started P5-12 on `feat/gallery-full-resolution-viewer`, stacked on P5-11 head `b270e6636474b4b29c32f30edf81e56953435108`.
+- Added double-click and context-menu launch to an on-demand WIC full-resolution viewer. It validates the canonical original path, byte size, dimensions, and existing 256 MiB/64-million-pixel bounds, displays native dimensions with scroll/pan and 10–300% zoom, and releases the SoftwareBitmap when closed. No thumbnail fallback, viewer cache, DB write, or original-file mutation.
+- Bumped package to 0.1.15.0; P5-12 manual acceptance steps are in docs/TESTING.md.
+- **Next:** static review and create the stacked PR for P5-12; validate with Windows CI, then proceed to P5-13 sorting/filtering. Preserve the PR stack and do not merge without user instruction.
