@@ -103,7 +103,7 @@ public sealed class CaptureSelectionStateTests
 
         selection.Reconcile(new[] { CaptureIds[0], CaptureIds[2], CaptureIds[3] });
 
-        Assert.Equal(new[] { CaptureIds[0] }, selection.GetSelectedCaptureIds(new[] { CaptureIds[0], CaptureIds[2], CaptureIds[4] }));
+        Assert.Equal(new[] { CaptureIds[0] }, selection.GetSelectedCaptureIds(new[] { CaptureIds[0], CaptureIds[2], CaptureIds[3] }));
         Assert.Null(selection.AnchorCaptureId);
     }
 
@@ -147,6 +147,6 @@ public sealed class CaptureSelectionStateTests
         var selection = new CaptureSelectionState();
 
         Assert.Throws<ArgumentException>(() =>
-            selection.SelectAll([CaptureIds[0], CaptureIds[0]]));
+            selection.SelectAll(new[] { CaptureIds[0], CaptureIds[0] }));
     }
 }
