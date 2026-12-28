@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -34,6 +36,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly ThumbnailBitmapCache _thumbnailCache;
     private int _galleryLoadVersion;
     private bool _galleryRefreshInProgress;
+    private DateTimeOffset _nextGalleryRefreshAllowedAtUtc;
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
@@ -292,10 +295,7 @@ public sealed partial class ProjectDetailPage : Page
                         var sessionIndex = FindSessionIndex(item.Session.Id);
                         if (sessionIndex >= 0)
                         {
-                            _sessions[sessionIndex] = _sessions[sessionIndex] with
-                            {
-                                GallerySelectionLabel = "No screenshot selected.",
-                            };
+                            _sessions[sessionIndex].GallerySelectionLabel = "No screenshot selected.";
                         }
                     }
                 }
@@ -308,10 +308,9 @@ public sealed partial class ProjectDetailPage : Page
             {
                 if (_sessions[index].Session.Id == item.Session.Id)
                 {
-                    _sessions[index] = _sessions[index] with
-                    {
-                        CaptureCount = Math.Max(0, _sessions[index].CaptureCount - (undoneCapture is null ? 0 : 1)),
-                    };
+                    _sessions[index].CaptureCount = Math.Max(
+                        0,
+                        _sessions[index].CaptureCount - (undoneCapture is null ? 0 : 1));
                     break;
                 }
             }
@@ -796,12 +795,9 @@ public sealed partial class ProjectDetailPage : Page
             if (index >= 0)
             {
                 DisposeGalleryItems(_sessions[index]);
-                _sessions[index] = _sessions[index] with
-                {
-                    IsGalleryExpanded = false,
-                    GalleryStatusLabel = string.Empty,
-                    GallerySelectionLabel = "No screenshot selected.",
-                };
+                _sessions[index].IsGalleryExpanded = false;
+                _sessions[index].GalleryStatusLabel = string.Empty;
+                _sessions[index].GallerySelectionLabel = "No screenshot selected.";
             }
 
             return;
@@ -821,15 +817,19 @@ public sealed partial class ProjectDetailPage : Page
             return;
         }
 
-        _galleryRefreshInProgress = true;
-        var refreshSessionIndex = FindSessionIndex(item.Session.Id);
-        if (refreshSessionIndex >= 0)
+        var now = DateTimeOffset.UtcNow;
+        if (now < _nextGalleryRefreshAllowedAtUtc)
         {
-            _sessions[refreshSessionIndex] = _sessions[refreshSessionIndex] with
-            {
-                IsGalleryRefreshing = true,
-            };
+            _logger.LogDebug(
+                "Gallery Refresh click ignored by the rapid-click cooldown. SessionId={SessionId}, CooldownUntilUtc={CooldownUntilUtc}",
+                item.Session.Id,
+                _nextGalleryRefreshAllowedAtUtc);
+            return;
         }
+
+        _galleryRefreshInProgress = true;
+        _nextGalleryRefreshAllowedAtUtc = now.AddMilliseconds(1500);
+        item.IsGalleryRefreshing = true;
         _logger.LogInformation(
             "Screenshot gallery Refresh requested. SessionId={SessionId}, CaptureCount={CaptureCount}",
             item.Session.Id,
@@ -848,37 +848,23 @@ public sealed partial class ProjectDetailPage : Page
                 "An unexpected exception escaped the screenshot gallery Refresh operation. SessionId={SessionId}",
                 item.Session.Id);
 
-            var index = FindSessionIndex(item.Session.Id);
-            if (index >= 0)
+            try
             {
-                try
-                {
-                    _sessions[index] = _sessions[index] with
-                    {
-                        GalleryStatusLabel = "ShotBinder could not refresh this gallery. See the application log for details.",
-                    };
-                }
-                catch (Exception statusException)
-                {
-                    _logger.LogError(
-                        statusException,
-                        "The gallery refresh failure could not be displayed. SessionId={SessionId}",
-                        item.Session.Id);
-                }
+                item.GalleryStatusLabel =
+                    "ShotBinder could not refresh this gallery. See the application log for details.";
+            }
+            catch (Exception statusException)
+            {
+                _logger.LogError(
+                    statusException,
+                    "The gallery refresh failure could not be displayed. SessionId={SessionId}",
+                    item.Session.Id);
             }
         }
         finally
         {
             _galleryRefreshInProgress = false;
-            var currentSessionIndex = FindSessionIndex(item.Session.Id);
-            if (currentSessionIndex >= 0)
-            {
-                _sessions[currentSessionIndex] = _sessions[currentSessionIndex] with
-                {
-                    IsGalleryRefreshing = false,
-                };
-            }
-
+            item.IsGalleryRefreshing = false;
             _logger.LogInformation(
                 "Screenshot gallery Refresh handler finished. SessionId={SessionId}, GalleryStillExpanded={GalleryStillExpanded}",
                 item.Session.Id,
@@ -927,10 +913,7 @@ public sealed partial class ProjectDetailPage : Page
             }
         }
 
-        _sessions[sessionIndex] = sessionItem with
-        {
-            GallerySelectionLabel = $"Selected: {selectedItem.SequenceLabel}",
-        };
+        sessionItem.GallerySelectionLabel = $"Selected: {selectedItem.SequenceLabel}";
     }
 
     private async Task LoadSessionGalleryAsync(
@@ -983,14 +966,11 @@ public sealed partial class ProjectDetailPage : Page
                         session.Captures.Count);
 
                     DisposeGalleryItems(session);
-                    _sessions[index] = session with
-                    {
-                        IsGalleryExpanded = session.Session.Id == sessionId,
-                        GalleryStatusLabel = session.Session.Id == sessionId
-                            ? "Loading screenshots..."
-                            : string.Empty,
-                        GallerySelectionLabel = "No screenshot selected.",
-                    };
+                    session.IsGalleryExpanded = session.Session.Id == sessionId;
+                    session.GalleryStatusLabel = session.Session.Id == sessionId
+                        ? "Loading screenshots..."
+                        : string.Empty;
+                    session.GallerySelectionLabel = "No screenshot selected.";
                 }
 
                 _logger.LogInformation(
@@ -1051,16 +1031,16 @@ public sealed partial class ProjectDetailPage : Page
             stage = "restore selected capture state";
             var restoredSelection = currentItem.Captures
                 .FirstOrDefault(galleryItem => galleryItem.IsSelected);
-            _sessions[targetIndex] = currentItem with
-            {
-                CaptureCount = captures.Count,
-                GalleryStatusLabel = captures.Count == 0
-                    ? "No screenshots have been saved to this session yet."
-                    : string.Empty,
-                GallerySelectionLabel = restoredSelection is null
-                    ? "No screenshot selected."
-                    : $"Selected: {restoredSelection.SequenceLabel}",
-            };
+            // Update the existing session view-model in place. Replacing the outer
+            // SessionListItem recreates its XAML subtree and can tear down native
+            // ItemsRepeater/SoftwareBitmapSource resources during repeated Refresh.
+            currentItem.CaptureCount = captures.Count;
+            currentItem.GalleryStatusLabel = captures.Count == 0
+                ? "No screenshots have been saved to this session yet."
+                : string.Empty;
+            currentItem.GallerySelectionLabel = restoredSelection is null
+                ? "No screenshot selected."
+                : $"Selected: {restoredSelection.SequenceLabel}";
 
             _logger.LogInformation(
                 "Gallery load completed. IsRefresh={IsRefresh}, SessionId={SessionId}, CaptureCount={CaptureCount}, RestoredSelection={RestoredSelection}",
@@ -1086,10 +1066,8 @@ public sealed partial class ProjectDetailPage : Page
             {
                 try
                 {
-                    _sessions[targetIndex] = _sessions[targetIndex] with
-                    {
-                        GalleryStatusLabel = "ShotBinder could not load this session's screenshots. See the application log for details.",
-                    };
+                    _sessions[targetIndex].GalleryStatusLabel =
+                        "ShotBinder could not load this session's screenshots. See the application log for details.";
                 }
                 catch (Exception statusException)
                 {
@@ -1479,12 +1457,9 @@ public sealed partial class ProjectDetailPage : Page
         for (var index = 0; index < _sessions.Count; index++)
         {
             DisposeGalleryItems(_sessions[index]);
-            _sessions[index] = _sessions[index] with
-            {
-                IsGalleryExpanded = false,
-                GalleryStatusLabel = string.Empty,
-                GallerySelectionLabel = "No screenshot selected.",
-            };
+            _sessions[index].IsGalleryExpanded = false;
+            _sessions[index].GalleryStatusLabel = string.Empty;
+            _sessions[index].GallerySelectionLabel = "No screenshot selected.";
         }
     }
 
@@ -1507,13 +1482,13 @@ public sealed partial class ProjectDetailPage : Page
         {
             if (_sessions[index].Session.Id == capture.SessionId)
             {
-                _sessions[index] = _sessions[index] with
+                var sessionItem = _sessions[index];
+                sessionItem.CaptureCount = checked(sessionItem.CaptureCount + 1);
+                if (sessionItem.IsGalleryExpanded)
                 {
-                    CaptureCount = checked(_sessions[index].CaptureCount + 1),
-                    GalleryStatusLabel = _sessions[index].IsGalleryExpanded
-                        ? "A new screenshot was saved. Refresh this gallery to load it."
-                        : _sessions[index].GalleryStatusLabel,
-                };
+                    sessionItem.GalleryStatusLabel =
+                        "A new screenshot was saved. Refresh this gallery to load it.";
+                }
                 return;
             }
         }
@@ -1567,27 +1542,107 @@ public sealed partial class ProjectDetailPage : Page
 
         for (var index = 0; index < _sessions.Count; index++)
         {
-            _sessions[index] = _sessions[index] with { ActionsEnabled = actionsEnabled };
+            _sessions[index].ActionsEnabled = actionsEnabled;
         }
     }
 
-    private sealed record SessionListItem(
-        Session Session,
-        string StartedLabel,
-        bool ActionsEnabled,
-        int CaptureCount)
+    private sealed class SessionListItem : INotifyPropertyChanged
     {
-        public ObservableCollection<CaptureGalleryItem> Captures { get; init; } = [];
+        private bool _actionsEnabled;
+        private int _captureCount;
+        private bool _isGalleryExpanded;
+        private bool _isGalleryRefreshing;
+        private string _galleryStatusLabel = string.Empty;
+        private string _gallerySelectionLabel = "No screenshot selected.";
 
-        public bool IsGalleryExpanded { get; init; }
+        public SessionListItem(
+            Session session,
+            string startedLabel,
+            bool actionsEnabled,
+            int captureCount)
+        {
+            Session = session ?? throw new ArgumentNullException(nameof(session));
+            StartedLabel = startedLabel ?? throw new ArgumentNullException(nameof(startedLabel));
+            _actionsEnabled = actionsEnabled;
+            _captureCount = captureCount;
+        }
 
-        public bool IsGalleryRefreshing { get; init; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public Session Session { get; }
+
+        public string StartedLabel { get; }
+
+        public bool ActionsEnabled
+        {
+            get => _actionsEnabled;
+            set
+            {
+                if (SetProperty(ref _actionsEnabled, value))
+                {
+                    OnPropertyChanged(nameof(GalleryRefreshEnabled));
+                }
+            }
+        }
+
+        public int CaptureCount
+        {
+            get => _captureCount;
+            set
+            {
+                if (SetProperty(ref _captureCount, value))
+                {
+                    OnPropertyChanged(nameof(CaptureCountLabel));
+                }
+            }
+        }
+
+        public ObservableCollection<CaptureGalleryItem> Captures { get; } = [];
+
+        public bool IsGalleryExpanded
+        {
+            get => _isGalleryExpanded;
+            set
+            {
+                if (SetProperty(ref _isGalleryExpanded, value))
+                {
+                    OnPropertyChanged(nameof(GalleryButtonLabel));
+                    OnPropertyChanged(nameof(GalleryVisibility));
+                }
+            }
+        }
+
+        public bool IsGalleryRefreshing
+        {
+            get => _isGalleryRefreshing;
+            set
+            {
+                if (SetProperty(ref _isGalleryRefreshing, value))
+                {
+                    OnPropertyChanged(nameof(GalleryRefreshEnabled));
+                }
+            }
+        }
 
         public bool GalleryRefreshEnabled => ActionsEnabled && !IsGalleryRefreshing;
 
-        public string GalleryStatusLabel { get; init; } = string.Empty;
+        public string GalleryStatusLabel
+        {
+            get => _galleryStatusLabel;
+            set
+            {
+                if (SetProperty(ref _galleryStatusLabel, value))
+                {
+                    OnPropertyChanged(nameof(GalleryStatusVisibility));
+                }
+            }
+        }
 
-        public string GallerySelectionLabel { get; init; } = "No screenshot selected.";
+        public string GallerySelectionLabel
+        {
+            get => _gallerySelectionLabel;
+            set => SetProperty(ref _gallerySelectionLabel, value);
+        }
 
         public string GalleryButtonLabel => IsGalleryExpanded
             ? "Hide screenshots"
@@ -1600,6 +1655,7 @@ public sealed partial class ProjectDetailPage : Page
         public Visibility GalleryStatusVisibility => string.IsNullOrWhiteSpace(GalleryStatusLabel)
             ? Visibility.Collapsed
             : Visibility.Visible;
+
         public string Name => Session.Name;
 
         public string StateLabel => Session.State.ToString();
@@ -1643,6 +1699,28 @@ public sealed partial class ProjectDetailPage : Page
         public Visibility ImportImageActionVisibility => Session.State == SessionState.Capturing
             ? Visibility.Visible
             : Visibility.Collapsed;
+
+        private bool SetProperty<T>(
+            ref T storage,
+            T value,
+            [CallerMemberName] string? propertyName = null)
+        {
+            if (EqualityComparer<T>.Default.Equals(storage, value))
+            {
+                return false;
+            }
+
+            storage = value;
+            OnPropertyChanged(propertyName);
+            return true;
+        }
+
+        private void OnPropertyChanged(string? propertyName)
+        {
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(propertyName));
+        }
     }
 
     private sealed class CaptureGalleryItem
