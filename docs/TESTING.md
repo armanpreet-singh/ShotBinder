@@ -799,3 +799,12 @@ Run this check on the Windows 11 x64 product-test environment with a packaged bu
 **Manual result recorded 2026-12-28:** The user confirmed that the responsive layout is working on the Windows test machine. The supplied screenshot shows a completed `test responsiveness` session, a capture count of 7, and gallery content without a status message over the thumbnails. This is user-reported visual confirmation; an exhaustive window-size/DPI matrix is not recorded. The PR #71 post-merge Windows CI and MSIX packaging workflows both passed (runs [#52234522591](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522591) and [#52234522615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522615)).
 
 This visual check does not replace P5-06's separate pointer/keyboard selection, single-selection, virtualization, refresh, lifecycle, and read-only acceptance tests.
+
+## 2026-12-28 — Partial manual gallery evidence
+
+User-provided Windows screenshots show:
+- **P5-04 populated gallery:** a completed session reports 7 captures; visible cards show capture sequence labels and stored filenames.
+- **P5-04 empty state:** a Ready session reports 0 captures and displays "No screenshots have been saved to this session yet."
+- **P5-06 initial selection state:** the gallery reports "No screenshot selected" before any selection is made.
+
+These are visual checks only. They do not verify corrupt/missing thumbnail placeholders, original-file or database integrity, refresh/Undo behavior, resource release, 500-capture virtualization, pointer/keyboard selection, selection exclusivity, or recycling behavior. Keep P5-04, P5-05, and P5-06 unchecked until the remaining manual procedures above are completed and recorded.
