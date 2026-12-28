@@ -336,7 +336,7 @@ public sealed class ProjectOpeningServiceTests
             await using (var connection = await OpenWritableConnectionAsync(workspace.DatabasePath, cancellationToken))
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = "PRAGMA user_version = 2;";
+                command.CommandText = $"PRAGMA user_version = {ProjectDatabaseSchemaVersionManager.CurrentVersion + 1};";
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -347,10 +347,62 @@ public sealed class ProjectOpeningServiceTests
                 workspace.DatabasePath,
                 cancellationToken);
             Assert.Equal(
-                2,
+                ProjectDatabaseSchemaVersionManager.CurrentVersion + 1,
                 await ProjectDatabaseSchemaVersionManager.GetVersionAsync(
                     verificationConnection,
                     cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task OpeningVersionOneProjectAppliesTheCaptureDisplayNameMigration()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            await using (var connection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken))
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    ALTER TABLE Captures DROP COLUMN DisplayName;
+                    PRAGMA user_version = 1;
+                    """;
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            var opened = await new ProjectOpeningService().OpenAsync(
+                workspace.Project,
+                cancellationToken);
+
+            Assert.Equal(workspace.Project.Id, opened.Project.Id);
+
+            await using var verificationConnection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken);
+            Assert.Equal(
+                ProjectDatabaseSchemaVersionManager.CurrentVersion,
+                await ProjectDatabaseSchemaVersionManager.GetVersionAsync(
+                    verificationConnection,
+                    cancellationToken));
+
+            await using var columnCommand = verificationConnection.CreateCommand();
+            columnCommand.CommandText = "PRAGMA table_info(Captures);";
+            await using var reader = await columnCommand.ExecuteReaderAsync(cancellationToken);
+            var columns = new List<string>();
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                columns.Add(reader.GetString(1));
+            }
+
+            Assert.Contains("DisplayName", columns);
         }
         finally
         {
