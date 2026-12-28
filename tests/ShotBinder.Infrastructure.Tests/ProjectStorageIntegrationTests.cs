@@ -75,7 +75,9 @@ public sealed class ProjectStorageIntegrationTests
                 "*",
                 SearchOption.AllDirectories));
 
-            Assert.Equal(1, await ReadSchemaVersionAsync(reopenedConnection, cancellationToken));
+            Assert.Equal(
+                ProjectDatabaseSchemaVersionManager.CurrentVersion,
+                await ReadSchemaVersionAsync(reopenedConnection, cancellationToken));
         }
         finally
         {
