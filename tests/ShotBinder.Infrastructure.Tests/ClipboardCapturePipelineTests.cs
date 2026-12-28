@@ -68,6 +68,7 @@ public sealed class ClipboardCapturePipelineTests
             Assert.True(pipeline.IsListening);
             for (var index = 0; index < 20; index++)
             {
+                clipboardApi.AdvanceSequenceNumber();
                 SendClipboardUpdate(listenerHost);
                 Assert.True(
                     committedSignal.Wait(TimeSpan.FromSeconds(10), cancellationToken),
@@ -180,8 +181,20 @@ public sealed class ClipboardCapturePipelineTests
     {
         private const uint RegisteredPngFormatId = 0xC123;
         private readonly Dictionary<nint, nint> _lockedPointers = [];
+        private uint _sequenceNumber = 1;
 
         public bool Registering { get; private set; }
+
+        public void AdvanceSequenceNumber()
+        {
+            _sequenceNumber++;
+        }
+
+        public uint GetClipboardSequenceNumber()
+        {
+            Assert.True(Registering);
+            return _sequenceNumber;
+        }
 
         public uint RegisterClipboardFormat(string formatName)
         {
