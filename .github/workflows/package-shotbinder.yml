@@ -2,6 +2,20 @@ name: Package ShotBinder (Windows MSIX)
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/v1-development
+    paths:
+      - 'src/ShotBinder.App/**'
+      - 'src/ShotBinder.Core/**'
+      - 'src/ShotBinder.Infrastructure/**'
+      - 'Directory.Build.props'
+      - 'Directory.Build.targets'
+      - 'global.json'
+      - 'NuGet.config'
+      - 'ShotBinder.sln'
+      - 'scripts/package/**'
+      - '.github/workflows/package-shotbinder.yml'
   push:
     branches:
       - feature/v1-development
@@ -38,10 +52,10 @@ jobs:
       WINDOWS_APP_SDK_VERSION: 2.7.2
 
     steps:
-      - name: Check out actual integration source
+      - name: Check out requested source commit
         uses: actions/checkout@v4
         with:
-          ref: feature/v1-development
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Set up exact .NET SDK
@@ -53,7 +67,14 @@ jobs:
       - name: Verify source branch and SDK
         shell: pwsh
         run: |
-          if ((git branch --show-current) -ne 'feature/v1-development') { throw 'Packaging must use feature/v1-development.' }
+          $expectedCommit = '${{ github.event.pull_request.head.sha || github.sha }}'
+          $actualCommit = (git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $actualCommit -ne $expectedCommit) {
+            throw "Packaging checkout mismatch. Expected $expectedCommit; got $actualCommit."
+          }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -ne 'feature/v1-development') {
+            throw 'Push-triggered package builds are only allowed from feature/v1-development.'
+          }
           $sdk = dotnet --version
           if ($LASTEXITCODE -ne 0 -or $sdk.Trim() -ne '10.0.405') { throw "Expected .NET SDK 10.0.405, found '$sdk'." }
           [xml]$manifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
@@ -109,7 +130,7 @@ jobs:
             -property:GenerateAppxPackageOnBuild=true `
             -property:AppxBundle=Never `
             -property:AppxPackageDir="$publishRoot\\" `
-            -property:AppxPackageVersion=0.1.0.0 `
+            -property:AppxPackageVersion=0.1.1.0 `
             -property:PublishReadyToRun=false `
             -property:PublishTrimmed=false `
             -binaryLogger:"$artifactRoot/ShotBinder.Package.binlog" `
@@ -138,6 +159,15 @@ jobs:
           $ns.AddNamespace('f', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
           $identity = $appx.SelectSingleNode('/f:Package/f:Identity', $ns)
           if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:UNSIGNED_PACKAGE_PUBLISHER) { throw 'Generated unsigned MSIX identity or publisher mismatch.' }
+          $application = $appx.SelectSingleNode('/f:Package/f:Applications/f:Application', $ns)
+          if (-not $application) { throw 'Generated AppxManifest.xml has no Application element.' }
+          if ($application.EntryPoint -ne 'Windows.FullTrustApplication') {
+            throw "Generated WinUI 3 MSIX has an unexpected entry point: '$($application.EntryPoint)'. Expected Windows.FullTrustApplication."
+          }
+          if ($application.Executable -ne 'ShotBinder.exe') {
+            throw "Generated WinUI 3 MSIX has an unexpected executable: '$($application.Executable)'. Expected ShotBinder.exe."
+          }
+          Write-Host "Verified WinUI 3 desktop activation: $($application.Executable), EntryPoint=$($application.EntryPoint)"
           $signatureBlock = Join-Path (Join-Path $inspection 'unpacked') 'AppxSignature.p7x'
           if (Test-Path $signatureBlock) { throw 'The test MSIX unexpectedly contains an AppxSignature.p7x file; this workflow must produce an unsigned package.' }
           $dependencies = @(
@@ -154,6 +184,8 @@ jobs:
           $report = [PSCustomObject]@{
             Identity = $identity.Name
             Publisher = $identity.Publisher
+            ApplicationExecutable = $application.Executable
+            ApplicationEntryPoint = $application.EntryPoint
             FrameworkDependencies = $dependencies
             WindowsAppSdkNuget = $env:WINDOWS_APP_SDK_VERSION
             PackageMode = 'Unsigned Windows 11 test MSIX; install with Add-AppxPackage -AllowUnsigned.'
@@ -199,7 +231,7 @@ jobs:
           $runtime = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
           $readmePath = Join-Path $env:ARTIFACT_ROOT 'README-INSTALLATION.md'
           $readme = Get-Content $readmePath -Raw
-          $readme = $readme.Replace('@@APP_VERSION@@', '0.1.0.0')
+          $readme = $readme.Replace('@@APP_VERSION@@', '0.1.1.0')
           $readme = $readme.Replace('@@COMMIT@@', (git rev-parse HEAD))
           $readme = $readme.Replace('@@WINDOWS_APP_SDK_VERSION@@', $env:WINDOWS_APP_SDK_VERSION)
           $readme = $readme.Replace('@@RUNTIME_DEPENDENCIES@@', ($runtime | ConvertTo-Json -Depth 8))
@@ -274,7 +306,7 @@ jobs:
           $lines = @(
             '# ShotBinder Windows test package'
             ''
-            "- Source: feature/v1-development @ $(git rev-parse HEAD)"
+            "- Source: $env:GITHUB_REF @ $(git rev-parse HEAD)"
             "- .NET SDK: $(dotnet --version)"
             "- Windows App SDK NuGet: $env:WINDOWS_APP_SDK_VERSION"
             "- Package identity: $env:PACKAGE_IDENTITY"
