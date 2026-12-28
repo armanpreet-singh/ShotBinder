@@ -252,14 +252,14 @@ public sealed class ClipboardCapturePipelineTests
         public nuint GetGlobalSize(nint memoryHandle)
         {
             Assert.Equal((nint)RegisteredPngFormatId, memoryHandle);
-            return (nuint)pngBytes.Length;
+            return (nuint)_pngBytes.Length;
         }
 
         public nint LockGlobalMemory(nint memoryHandle)
         {
             Assert.Equal((nint)RegisteredPngFormatId, memoryHandle);
-            var pointer = Marshal.AllocHGlobal(pngBytes.Length);
-            Marshal.Copy(pngBytes, 0, pointer, pngBytes.Length);
+            var pointer = Marshal.AllocHGlobal(_pngBytes.Length);
+            Marshal.Copy(_pngBytes, 0, pointer, _pngBytes.Length);
             _lockedPointers[memoryHandle] = pointer;
             return pointer;
         }
