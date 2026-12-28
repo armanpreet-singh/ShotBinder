@@ -12,7 +12,7 @@ public sealed class ClipboardImageData
 {
     private readonly byte[] _data;
 
-    internal ClipboardImageData(ClipboardImageFormat format, uint formatId, byte[] data)
+    internal ClipboardImageData(ClipboardImageFormat format, uint formatId, uint sequenceNumber, byte[] data)
     {
         ArgumentNullException.ThrowIfNull(data);
         if (data.Length == 0)
@@ -22,6 +22,7 @@ public sealed class ClipboardImageData
 
         Format = format;
         FormatId = formatId;
+        SequenceNumber = sequenceNumber;
         _data = data;
     }
 
@@ -34,6 +35,11 @@ public sealed class ClipboardImageData
     /// Gets the native clipboard format identifier.
     /// </summary>
     public uint FormatId { get; }
+
+    /// <summary>
+    /// Gets the Windows clipboard sequence number observed while the data was copied.
+    /// </summary>
+    public uint SequenceNumber { get; }
 
     /// <summary>
     /// Gets the process-owned copy of the clipboard image bytes.
