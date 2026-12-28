@@ -1312,6 +1312,12 @@ public sealed partial class ProjectDetailPage : Page
                 galleryItem.Capture.Id,
                 normalizedName);
             galleryItem.Capture = renamedCapture;
+            // A rename can make the card stop matching the active filter. Rebuild the
+            // visible projection by stable ID and clear selection before a hidden card
+            // could remain the target of a destructive action.
+            sessionItem.ApplyGalleryView();
+            sessionItem.SelectionState.Clear();
+            SynchronizeGallerySelection(sessionItem);
             sessionItem.GalleryStatusLabel = renamedCapture.DisplayName is null
                 ? $"Capture {renamedCapture.Sequence:N0} restored to its automatic name."
                 : $"Screenshot renamed to “{renamedCapture.DisplayName}”.";
