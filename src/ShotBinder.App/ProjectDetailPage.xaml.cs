@@ -1008,7 +1008,21 @@ public sealed partial class ProjectDetailPage : Page
             return;
         }
 
-        if (e.Key == VirtualKey.A && IsModifierPressed(VirtualKey.Control))
+        var controlPressed = IsModifierPressed(VirtualKey.Control);
+        var shiftPressed = IsModifierPressed(VirtualKey.Shift);
+        if (e.Key == VirtualKey.Space && (controlPressed || shiftPressed))
+        {
+            sessionItem.SelectionState.Apply(
+                galleryItem.Capture.Id,
+                GetOrderedCaptureIds(sessionItem),
+                controlPressed,
+                shiftPressed);
+            SynchronizeGallerySelection(sessionItem);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == VirtualKey.A && controlPressed)
         {
             sessionItem.SelectionState.SelectAll(GetOrderedCaptureIds(sessionItem));
             SynchronizeGallerySelection(sessionItem);
