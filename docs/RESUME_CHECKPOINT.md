@@ -505,3 +505,16 @@
 - Added P5-07 Windows manual test steps to `docs/TESTING.md`.
 - Test package version advanced to `0.1.10.0`.
 - **Next:** finish static review, open PR, pass Windows CI/MSIX, then install 0.1.10.0 and run mouse/keyboard multi-selection, refresh/Undo, recycling and file-integrity acceptance. P5-07 remains unchecked until the packaged manual test passes.
+
+
+## 2026-12-28 resume update — P5-08 drag/drop capture reorder implementation
+
+- User requested batching manual Windows tests after implementing multiple features rather than installing/testing after each feature. Keep P5-07 and P5-08 manual acceptance pending and combine their procedures in `docs/TESTING.md` when a later batch is ready.
+- P5-07 remains implemented and merged in PR #85, but unchecked until the batched manual acceptance cycle.
+- Started P5-08 on `feat/gallery-drag-drop-reorder`, based on integrated commit `8041014bb86e75bf367c15637bdbdae063456edb`.
+- Added stable-ID ordering logic and eight Core tests; added an Infrastructure service that validates the project/session and persists reordering with collision-safe temporary sequence values in a single SQLite transaction.
+- Wired WinUI card drag/drop for same-session single-capture moves. Multi-selection drag is rejected. Refresh/reorder reconcile by stable IDs and preserve gallery item models/previews as far as virtualization allows.
+- Serialized reordering with commit/thumbnail/Undo through the existing shared capture-operation semaphore.
+- Adjusted Undo to use capture chronology rather than visual order and compact remaining one-based sequences after deletion. Added tests for transaction rollback/session scope and for preserving originals through reorder followed by chronological Undo.
+- Bumped the test package to 0.1.11.0. CI and MSIX checks are pending; no manual test has been claimed.
+- **Next:** finish static review, run feature-branch Windows CI and MSIX checks, then proceed to P5-09 rename. Batch P5-07/P5-08 manual testing with later completed gallery features.
