@@ -1514,3 +1514,13 @@ This log records completed implementation chunks and verification evidence. It i
 - Bump package version from `0.1.6.0` to `0.1.7.0`.
 
 **Verification pending:** Windows CI, MSIX packaging, and one controlled Pause-after-capture test. Do not repeat the crash sequence before the diagnostic package is installed. Keep issue #79 open; this branch adds diagnostics, not a claimed root-cause fix.
+
+## 2026-12-28 — Pause-after-capture manual retest passed
+
+- PR #80 merged to `feature/v1-development` as `20098150cc91dc765eda5fcfa2efffdf2f6869ae`.
+- Post-merge Windows CI [#52280214949](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52280214949) passed.
+- Post-merge MSIX packaging [#52280214929](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52280214929) passed and uploaded the `ShotBinder-Windows-x64-MSIX` artifact.
+- The diagnostic package version is `0.1.7.0`. The user's screenshot did not show the installed version, so the manual run is recorded as following the PR #80 diagnostic release without independently asserting the installed version from the screenshot.
+- User confirmed that the resumed-session capture followed by Pause is now working. Screenshot evidence shows ShotBinder remains open, the session status is **Paused**, and the gallery displays **8 captures**.
+- Issue [#79](https://github.com/armanpreet-singh/ShotBinder/issues/79) was closed as no longer reproducing in the latest manual retest. The precise native failure mechanism was not conclusively isolated; reopen the issue if the failure returns.
+- Gallery Refresh burst/stress issue #74 remains separate and open pending its own acceptance.
