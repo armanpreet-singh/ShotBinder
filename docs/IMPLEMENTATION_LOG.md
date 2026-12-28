@@ -1446,3 +1446,22 @@ This log records completed implementation chunks and verification evidence. It i
 - Updated the packaged installation README and Windows CI PowerShell syntax-validation path documentation.
 
 **Manual acceptance pending:** Use the Dashboard and Projects folder picker to reopen an existing project after an empty catalog, reject unrelated/invalid folders, verify duplicate registration is prevented, and compare project descriptor/database/original hashes before and after. Then exercise uninstaller backup and installer restore. Do not mark P3-04 complete until these Windows checks pass.
+
+## 2026-12-28 — Repeated gallery Refresh closes package 0.1.4.0; incremental reconciliation added
+
+**User reproduction and diagnostic evidence**
+- On package 0.1.4.0, the user reports the first Refresh flickers and the second Refresh closes ShotBinder.
+- Packaged log: `%LOCALAPPDATA%/Packages/ShotBinder.App_afhbsz50je2p4/LocalCache/Local/ShotBinder/Logs/shotbinder-20261228.log`.
+- The initial gallery load completed with 3 captures. First Refresh request (LoadVersion 3) cleared all 3 gallery items, loaded 3 captures, and logged `Gallery load completed`. The second Refresh request (LoadVersion 4) repeated the full clear/repopulate path and also logged `Gallery load completed`.
+- The corrupt thumbnail emitted a caught `COMException (0x88982F50)` warning from `TryLoadThumbnailSourceAsync`; the healthy preview continued to display. No `Critical`, `Unhandled`, or gallery-load failure entry appeared before the process exited.
+- This evidence shows the metadata refresh and managed exception path completed. It does not prove the exact native termination site; the failure may occur in the subsequent WinUI/ItemsRepeater preview lifecycle.
+
+**Candidate fix in branch `fix/gallery-refresh-preserve-realized-previews`:**
+- Refresh now leaves existing gallery items and realized thumbnail image sources in place while re-reading metadata.
+- Reconciles persisted captures by stable capture ID: keeps unchanged cards/previews, inserts newly persisted captures in sequence order, and removes only captures no longer present.
+- Preserves selected capture identity if it remains in the refreshed metadata; selection clears when the selected capture was removed.
+- Adds a page-level in-flight guard and temporarily disables the Refresh button to prevent overlapping refresh requests.
+- Adds diagnostic events for card preparation, card clearing, and successful preview attachment.
+- Package version advanced from `0.1.4.0` to `0.1.5.0`.
+
+**Verification status:** Windows CI/MSIX validation and manual Windows regression are pending. This is a targeted stabilization change based on the observed clear/recreate lifecycle, not a proven root-cause diagnosis until the repeated-refresh test passes. Keep issue #74 and P5-04 open until the two-refresh Windows acceptance passes.
