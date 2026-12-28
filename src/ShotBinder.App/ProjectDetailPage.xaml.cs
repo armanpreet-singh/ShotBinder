@@ -2194,6 +2194,7 @@ public sealed partial class ProjectDetailPage : Page
                 OnPropertyChanged(nameof(Capture));
                 OnPropertyChanged(nameof(AccessibilityLabel));
                 OnPropertyChanged(nameof(DisplayNameLabel));
+                OnPropertyChanged(nameof(SequenceDetailsVisibility));
                 OnPropertyChanged(nameof(SequenceLabel));
                 OnPropertyChanged(nameof(FileNameLabel));
             }
@@ -2201,9 +2202,15 @@ public sealed partial class ProjectDetailPage : Page
 
         public bool IsSelected { get; set; }
 
-        public string AccessibilityLabel => $"{DisplayNameLabel}, {SequenceLabel}, {FileNameLabel}";
+        public string AccessibilityLabel => Capture.DisplayName is null
+            ? $"{SequenceLabel}, {FileNameLabel}"
+            : $"{DisplayNameLabel}, {SequenceLabel}, {FileNameLabel}";
 
         public string DisplayNameLabel => Capture.DisplayName ?? SequenceLabel;
+
+        public Visibility SequenceDetailsVisibility => Capture.DisplayName is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
 
