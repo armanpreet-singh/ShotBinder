@@ -1565,3 +1565,14 @@ This log records completed implementation chunks and verification evidence. It i
 - Candidate fix in branch `fix/gallery-tab-focus-navigation`: set `ItemsRepeater.TabFocusNavigation=Local`; explicitly enable `XYFocusKeyboardNavigation`; set each card ToggleButton as a tab stop; and explicitly set `NavigationView.SelectionFollowsFocus=Disabled`.
 - Bump Windows test package from `0.1.8.0` to `0.1.9.0`.
 - **Verification pending:** Windows CI/MSIX and manual test with at least 20 captures: Tab/Shift+Tab traversal in order, Space/Enter single selection, arrow-key directional focus, sidebar remains inactive until focus leaves the gallery. P5-06 remains unchecked.
+
+## 2026-12-28 — Gallery keyboard focus retest passed; issue #83 closed
+
+- PR [#84](https://github.com/armanpreet-singh/ShotBinder/pull/84) merged to `feature/v1-development` as `3bbee4a645b23ec97157b686323ae44bd2339a60`.
+- Post-merge Windows CI [#52331326743](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326743) and MSIX packaging [#52331326718](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326718) both passed for the PR #84 head.
+- User confirmed that the gallery keyboard navigation now works. This resolves the reported symptom where Tab moved focus to the Dashboard/Projects sidebar instead of navigating capture cards.
+- The merged change applies local tab navigation to the gallery ItemsRepeater, enables XY directional focus, makes capture ToggleButtons explicit tab stops, and prevents NavigationView selection from following focus.
+- GitHub issue [#83](https://github.com/armanpreet-singh/ShotBinder/issues/83) closed based on the user's manual confirmation.
+- P5-06 remains open because the user has not yet confirmed all remaining behaviors: Space/Enter activation and single-selection exclusivity, selection through recycling, preservation/reset after refresh, Undo behavior, gallery lifecycle clearing, and no-mutation integrity.
+- P5-05 remains open: the user confirmed a responsive 47-capture gallery, but the separate 500-capture virtualization acceptance has not been completed.
+- Issue #81 (Snipping Tool duplicate capture suppression) remains open pending the dedicated packaged 0.1.8.0 manual test that one crop creates one capture while distinct rapid crops are retained.
