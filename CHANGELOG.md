@@ -81,6 +81,7 @@ All notable changes to ShotBinder are documented here.
 
 ### Documentation
 - Added the mandatory resume-checkpoint process and defined the recovery fields.
+- Recorded partial Windows visual acceptance for the populated and empty screenshot gallery states, plus the initial no-selection state. P5-04, P5-05, and P5-06 remain unchecked pending their remaining manual acceptance criteria.
 
 ### Technical
 - Kept SQLite DDL versioning (`PRAGMA user_version`) separate from the project metadata `SchemaVersion` field in `project.json` and the Projects table. Future DDL changes require explicit sequential migrations and tests before the supported version is incremented.
