@@ -770,6 +770,31 @@ Record the Windows build, app commit, fixture size, pointer/keyboard results, se
 **Manual keyboard-focus result (2026-12-28):** The user confirmed that gallery keyboard navigation now works after PR #84. The merged change sets `ItemsRepeater.TabFocusNavigation=Local`, enables XY focus navigation, makes each capture card a tab stop, and disables NavigationView selection-following-focus. PR #84 merged as `3bbee4a645b23ec97157b686323ae44bd2339a60`; Windows CI run [#52331326743](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326743) and MSIX packaging run [#52331326718](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52331326718) passed. The user subsequently confirmed the remaining P5-06 selection, recycling, Undo, lifecycle, and integrity checks also pass.
 
 
+
+
+## Multi-selection gallery manual Windows smoke test (P5-07)
+
+Run the packaged app on Windows 11 x64 with a disposable project containing one session and at least 20 committed captures with valid persisted thumbnails.
+
+1. Open the gallery. Confirm the status says **No screenshot selected**.
+2. Click Capture 2 normally. Confirm only Capture 2 is selected and the status says **Selected: Capture 2**.
+3. Hold **Ctrl** and click Capture 5. Confirm Capture 2 and Capture 5 are both selected and the status reports **2 captures selected**.
+4. Hold **Ctrl** and click Capture 5 again. Confirm Capture 5 is removed from the selection while Capture 2 remains selected.
+5. Click Capture 3 normally to establish a new range anchor. Hold **Shift** and click Capture 7. Confirm Captures 3 through 7 are selected in sequence.
+6. With Capture 3 still the anchor, Shift-click Capture 5. Confirm the range shrinks to Captures 3 through 5 rather than leaving Captures 6 and 7 selected.
+7. Hold **Ctrl+Shift** and click Capture 9. Confirm the range 3 through 9 is added to the current selection rather than replacing it.
+8. Focus any capture card and press **Ctrl+A**. Confirm every capture in the gallery becomes selected and the count equals the gallery capture count.
+9. Press **Escape**. Confirm all selection outlines clear and the status returns to **No screenshot selected**.
+10. Select at least three non-adjacent captures with Ctrl+click, then press **Refresh**. Confirm every still-existing selected capture remains selected. Remove one selected capture from a disposable copy and refresh; confirm only the removed ID is dropped from selection.
+11. In a Capturing or Paused session, select multiple captures including the newest, then use **Undo latest capture**. Confirm only the newest capture is removed; all other selected captures remain selected. Repeat with the newest capture unselected and confirm selection is unchanged.
+12. Collapse and reopen the gallery. Confirm the selection resets to empty. Recycle cards by scrolling and confirm selected state stays attached to the correct capture IDs.
+13. Verify that multi-selection is transient UI state only: it must not alter capture metadata, order, original screenshots, or thumbnail bytes. Confirm no bulk action is accidentally invoked by Ctrl/Shift selection.
+14. Use Tab/Shift+Tab and arrow keys after multi-selecting. Confirm keyboard focus navigation from P5-06 remains functional and focus alone does not alter selection.
+
+**Expected behavior:** a plain click replaces selection; Ctrl toggles individual membership; Shift creates a contiguous range from the anchor; Ctrl+Shift adds a range; Ctrl+A selects all; Escape clears. Refresh preserves IDs that still exist, Undo removes only the deleted capture from the selection, and collapsing the gallery clears the transient selection.
+
+Record Windows build, app package version, app commit, fixture size, selected capture sequences for each operation, keyboard/mouse results, refresh/Undo behavior, and integrity checks in the implementation log and resume checkpoint. Keep P5-07 unchecked until this packaged manual test passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
