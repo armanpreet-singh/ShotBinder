@@ -312,6 +312,8 @@
                                                     ZoomMode="Disabled">
                                                     <ItemsRepeater
                                                         ItemsSource="{Binding Captures}"
+                                                        TabFocusNavigation="Local"
+                                                        XYFocusKeyboardNavigation="Enabled"
                                                         ElementPrepared="GalleryRepeater_ElementPrepared"
                                                         ElementClearing="GalleryRepeater_ElementClearing">
                                                         <ItemsRepeater.Layout>
@@ -332,6 +334,7 @@
                                                                     VerticalContentAlignment="Stretch"
                                                                     Background="Transparent"
                                                                     BorderThickness="0"
+                                                                    IsTabStop="True"
                                                                     Tag="{Binding}"
                                                                     Click="GalleryCaptureCard_Click"
                                                                     AutomationProperties.Name="{Binding AccessibilityLabel}">

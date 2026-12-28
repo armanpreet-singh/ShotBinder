@@ -8,6 +8,7 @@
         PaneDisplayMode="Left"
         IsBackButtonVisible="Collapsed"
         IsSettingsVisible="True"
+        SelectionFollowsFocus="Disabled"
         SelectionChanged="PrimaryNavigation_SelectionChanged">
         <NavigationView.MenuItems>
             <NavigationViewItem
