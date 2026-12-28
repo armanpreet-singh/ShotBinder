@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using ShotBinder.Core.Projects;
 using ShotBinder.Infrastructure.Projects;
-using Windows.Storage.Pickers;
+using Microsoft.Windows.Storage.Pickers;
 
 namespace ShotBinder.App;
 
@@ -39,14 +39,15 @@ public sealed partial class CreateProjectDialog : ContentDialog
                 return;
             }
 
-            var picker = new FolderPicker
+            // Windows App SDK 1.8+ pickers use the host WindowId directly.
+            // Unlike the legacy Windows.Storage.Pickers API, this API also supports
+            // apps running with an elevated token.
+            var picker = new FolderPicker(hostWindow.AppWindow.Id)
             {
                 SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+                CommitButtonText = "Select folder",
+                Title = "Choose a project folder",
             };
-            picker.FileTypeFilter.Add("*");
-
-            var windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(hostWindow);
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, windowHandle);
 
             var selectedFolder = await picker.PickSingleFolderAsync();
             if (selectedFolder is not null)
@@ -57,10 +58,8 @@ public sealed partial class CreateProjectDialog : ContentDialog
         }
         catch (Exception exception)
         {
-            _logger.LogError(
-                "The project folder picker failed ({ExceptionType}).",
-                exception.GetType().FullName);
-            ShowStatus("ShotBinder could not open the folder picker. Try again.");
+            _logger.LogError(exception, "The project folder picker failed.");
+            ShowStatus("ShotBinder could not open the folder picker. You can type or paste a folder path instead.");
         }
     }
 
@@ -110,9 +109,7 @@ public sealed partial class CreateProjectDialog : ContentDialog
         }
         catch (Exception exception)
         {
-            _logger.LogError(
-                "Project creation failed ({ExceptionType}).",
-                exception.GetType().FullName);
+            _logger.LogError(exception, "Project creation failed.");
             ShowStatus("ShotBinder could not create the project. Check the selected folder and try again.");
         }
         finally
