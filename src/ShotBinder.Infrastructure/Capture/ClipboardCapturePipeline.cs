@@ -42,6 +42,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     /// <param name="listenerHost">Optional listener host, primarily for native-boundary testing.</param>
     /// <param name="clipboardApi">Optional clipboard API boundary, primarily for native-boundary testing.</param>
     /// <param name="queueCapacity">Maximum number of copied images awaiting conversion.</param>
+    /// <param name="logger">Optional logger for capture processing and native pipeline shutdown diagnostics.</param>
     public ClipboardCapturePipeline(
         Project project,
         Session session,
@@ -249,10 +250,9 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
                 try
                 {
                     _logger?.LogInformation(
-                        "Clipboard worker started processing a copied image. SessionId={SessionId}, CapturedUtc={CapturedUtc}, QueueDepth={QueueDepth}",
+                        "Clipboard worker started processing a copied image. SessionId={SessionId}, CapturedUtc={CapturedUtc}",
                         SessionId,
-                        request.CapturedUtc,
-                        _queue.Reader.Count);
+                        request.CapturedUtc);
                     var capture = await _processor.ProcessAsync(
                             request.Image,
                             request.CapturedUtc,
