@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Input;
 using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
@@ -16,6 +17,8 @@ using ShotBinder.Infrastructure.Projects;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
 using Windows.Storage;
+using Windows.System;
+using Windows.UI.Core;
 
 namespace ShotBinder.App;
 
@@ -306,17 +309,10 @@ public sealed partial class ProjectDetailPage : Page
                     capture => capture.Capture.Id == undoneCapture.Id);
                 if (galleryItem is not null)
                 {
-                    var wasSelected = galleryItem.IsSelected;
-                    galleryItem.IsSelected = false;
                     item.Captures.Remove(galleryItem);
-                    if (wasSelected)
-                    {
-                        var sessionIndex = FindSessionIndex(item.Session.Id);
-                        if (sessionIndex >= 0)
-                        {
-                            _sessions[sessionIndex].GallerySelectionLabel = "No screenshot selected.";
-                        }
-                    }
+                    item.SelectionState.Reconcile(
+                        item.Captures.Select(capture => capture.Capture.Id).ToArray());
+                    SynchronizeGallerySelection(item);
                 }
             }
 
@@ -970,39 +966,117 @@ public sealed partial class ProjectDetailPage : Page
             return;
         }
 
-        var sessionIndex = -1;
-        for (var index = 0; index < _sessions.Count; index++)
-        {
-            if (_sessions[index].IsGalleryExpanded
-                && _sessions[index].Captures.Contains(selectedItem))
-            {
-                sessionIndex = index;
-                break;
-            }
-        }
-
-        if (sessionIndex < 0)
+        var sessionItem = FindGallerySessionItem(selectedItem);
+        if (sessionItem is null)
         {
             return;
         }
 
-        var sessionItem = _sessions[sessionIndex];
+        var orderedCaptureIds = GetOrderedCaptureIds(sessionItem);
+        var controlPressed = IsModifierPressed(VirtualKey.Control);
+        var shiftPressed = IsModifierPressed(VirtualKey.Shift);
+
+        sessionItem.SelectionState.Apply(
+            selectedItem.Capture.Id,
+            orderedCaptureIds,
+            controlPressed,
+            shiftPressed);
+        SynchronizeGallerySelection(sessionItem);
+
+        _logger.LogInformation(
+            "Gallery multi-selection changed. SessionId={SessionId}, CaptureId={CaptureId}, SelectedCount={SelectedCount}, ControlPressed={ControlPressed}, ShiftPressed={ShiftPressed}",
+            sessionItem.Session.Id,
+            selectedItem.Capture.Id,
+            sessionItem.SelectionState.Count,
+            controlPressed,
+            shiftPressed);
+    }
+
+    private void GalleryCaptureCard_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (sender is not ToggleButton { Tag: CaptureGalleryItem galleryItem }
+            || !_projectLoaded
+            || _sessionTransitionRunning)
+        {
+            return;
+        }
+
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        if (e.Key == VirtualKey.A && IsModifierPressed(VirtualKey.Control))
+        {
+            sessionItem.SelectionState.SelectAll(GetOrderedCaptureIds(sessionItem));
+            SynchronizeGallerySelection(sessionItem);
+            e.Handled = true;
+            _logger.LogInformation(
+                "All gallery captures selected. SessionId={SessionId}, SelectedCount={SelectedCount}",
+                sessionItem.Session.Id,
+                sessionItem.SelectionState.Count);
+            return;
+        }
+
+        if (e.Key == VirtualKey.Escape && sessionItem.SelectionState.HasSelection)
+        {
+            sessionItem.SelectionState.Clear();
+            SynchronizeGallerySelection(sessionItem);
+            e.Handled = true;
+            _logger.LogInformation(
+                "Gallery selection cleared with Escape. SessionId={SessionId}",
+                sessionItem.Session.Id);
+        }
+    }
+
+    private static bool IsModifierPressed(VirtualKey key)
+    {
+        return (InputKeyboardSource.GetKeyStateForCurrentThread(key)
+            & CoreVirtualKeyStates.Down) == CoreVirtualKeyStates.Down;
+    }
+
+    private SessionListItem? FindGallerySessionItem(CaptureGalleryItem galleryItem)
+    {
+        return _sessions.FirstOrDefault(session =>
+            session.IsGalleryExpanded && session.Captures.Contains(galleryItem));
+    }
+
+    private static IReadOnlyList<Guid> GetOrderedCaptureIds(SessionListItem sessionItem)
+    {
+        return sessionItem.Captures
+            .Select(capture => capture.Capture.Id)
+            .ToArray();
+    }
+
+    private void SynchronizeGallerySelection(SessionListItem sessionItem)
+    {
         foreach (var galleryItem in sessionItem.Captures)
         {
-            var isSelected = galleryItem.Capture.Id == selectedItem.Capture.Id;
+            var isSelected = sessionItem.SelectionState.IsSelected(galleryItem.Capture.Id);
             galleryItem.IsSelected = isSelected;
 
-            if (_realizedGalleryCards.TryGetValue(galleryItem.Capture.Id, out var card))
+            if (!_realizedGalleryCards.TryGetValue(galleryItem.Capture.Id, out var card))
             {
-                card.IsChecked = isSelected;
-                if (card.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
-                {
-                    selectionBorder.Opacity = isSelected ? 1d : 0d;
-                }
+                continue;
+            }
+
+            card.IsChecked = isSelected;
+            if (card.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
+            {
+                selectionBorder.Opacity = isSelected ? 1d : 0d;
             }
         }
 
-        sessionItem.GallerySelectionLabel = $"Selected: {selectedItem.SequenceLabel}";
+        var selectedItems = sessionItem.Captures
+            .Where(capture => capture.IsSelected)
+            .ToArray();
+        sessionItem.GallerySelectionLabel = selectedItems.Length switch
+        {
+            0 => "No screenshot selected.",
+            1 => $"Selected: {selectedItems[0].SequenceLabel}",
+            _ => $"{selectedItems.Length:N0} captures selected.",
+        };
     }
 
     private async Task LoadSessionGalleryAsync(
@@ -1023,9 +1097,8 @@ public sealed partial class ProjectDetailPage : Page
 
         try
         {
-            var selectedCaptureId = selectedItem.Captures
-                .FirstOrDefault(capture => capture.IsSelected)
-                ?.Capture.Id;
+            var selectedCaptureIds = selectedItem.SelectionState.GetSelectedCaptureIds(
+                GetOrderedCaptureIds(selectedItem));
             loadVersion = checked(++_galleryLoadVersion);
             targetIndex = FindSessionIndex(sessionId);
             if (targetIndex < 0)
@@ -1104,7 +1177,7 @@ public sealed partial class ProjectDetailPage : Page
             var currentItem = _sessions[targetIndex];
             if (isRefresh)
             {
-                ReconcileGalleryItems(currentItem, captures, selectedCaptureId);
+                ReconcileGalleryItems(currentItem, captures);
             }
             else
             {
@@ -1112,14 +1185,16 @@ public sealed partial class ProjectDetailPage : Page
                 {
                     currentItem.Captures.Add(new CaptureGalleryItem(capture)
                     {
-                        IsSelected = capture.Id == selectedCaptureId,
+                        IsSelected = currentItem.SelectionState.IsSelected(capture.Id),
                     });
                 }
             }
 
             stage = "restore selected capture state";
-            var restoredSelection = currentItem.Captures
-                .FirstOrDefault(galleryItem => galleryItem.IsSelected);
+            currentItem.SelectionState.Reconcile(
+                captures.Select(capture => capture.Id).ToArray());
+            SynchronizeGallerySelection(currentItem);
+            var restoredSelectionCount = currentItem.SelectionState.Count;
             // Update the existing session view-model in place. Replacing the outer
             // SessionListItem recreates its XAML subtree and can tear down native
             // ItemsRepeater/SoftwareBitmapSource resources during repeated Refresh.
@@ -1127,16 +1202,12 @@ public sealed partial class ProjectDetailPage : Page
             currentItem.GalleryStatusLabel = captures.Count == 0
                 ? "No screenshots have been saved to this session yet."
                 : string.Empty;
-            currentItem.GallerySelectionLabel = restoredSelection is null
-                ? "No screenshot selected."
-                : $"Selected: {restoredSelection.SequenceLabel}";
-
             _logger.LogInformation(
-                "Gallery load completed. IsRefresh={IsRefresh}, SessionId={SessionId}, CaptureCount={CaptureCount}, RestoredSelection={RestoredSelection}",
+                "Gallery load completed. IsRefresh={IsRefresh}, SessionId={SessionId}, CaptureCount={CaptureCount}, RestoredSelectionCount={RestoredSelectionCount}",
                 isRefresh,
                 sessionId,
                 captures.Count,
-                restoredSelection is not null);
+                restoredSelectionCount);
         }
         catch (Exception exception)
         {
@@ -1171,12 +1242,12 @@ public sealed partial class ProjectDetailPage : Page
 
     private void ReconcileGalleryItems(
         SessionListItem session,
-        IReadOnlyList<CaptureItem> persistedCaptures,
-        Guid? selectedCaptureId)
+        IReadOnlyList<CaptureItem> persistedCaptures)
     {
         var persistedCaptureIds = persistedCaptures
             .Select(capture => capture.Id)
             .ToHashSet();
+        session.SelectionState.Reconcile(persistedCaptureIds.ToArray());
 
         // Remove only captures that no longer exist in the database. ItemsRepeater
         // releases the corresponding realized card; unaffected cards keep their previews.
@@ -1195,7 +1266,7 @@ public sealed partial class ProjectDetailPage : Page
             }
             else
             {
-                existingItem.IsSelected = existingItem.Capture.Id == selectedCaptureId;
+                existingItem.IsSelected = session.SelectionState.IsSelected(existingItem.Capture.Id);
             }
         }
 
@@ -1221,7 +1292,7 @@ public sealed partial class ProjectDetailPage : Page
 
             session.Captures.Insert(insertIndex, new CaptureGalleryItem(capture)
             {
-                IsSelected = capture.Id == selectedCaptureId,
+                IsSelected = session.SelectionState.IsSelected(capture.Id),
             });
 
             _logger.LogInformation(
@@ -1231,11 +1302,13 @@ public sealed partial class ProjectDetailPage : Page
                 capture.Sequence);
         }
 
+        SynchronizeGallerySelection(session);
         _logger.LogInformation(
-            "Gallery refresh reconciliation completed without resetting retained cards. SessionId={SessionId}, CaptureCount={CaptureCount}, RetainedCardCount={RetainedCardCount}",
+            "Gallery refresh reconciliation completed without resetting retained cards. SessionId={SessionId}, CaptureCount={CaptureCount}, RetainedCardCount={RetainedCardCount}, SelectedCount={SelectedCount}",
             session.Session.Id,
             persistedCaptures.Count,
-            session.Captures.Count);
+            session.Captures.Count,
+            session.SelectionState.Count);
     }
 
     private void GalleryRepeater_ElementPrepared(
@@ -1556,6 +1629,7 @@ public sealed partial class ProjectDetailPage : Page
     {
         // Clearing the source makes ItemsRepeater raise ElementClearing for realized
         // cards, where each viewport-owned preview is cancelled and disposed.
+        item.SelectionState.Clear();
         foreach (var capture in item.Captures)
         {
             capture.IsSelected = false;
@@ -1687,6 +1761,8 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         public ObservableCollection<CaptureGalleryItem> Captures { get; } = [];
+
+        public CaptureSelectionState SelectionState { get; } = new();
 
         public bool IsGalleryExpanded
         {
