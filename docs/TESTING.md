@@ -895,6 +895,27 @@ Run this procedure together with the P5-07 through P5-11 gallery acceptance test
 
 Record package version, Windows build, app commit, capture IDs/dimensions/file sizes, zoom behavior, open/close repetitions, rejected-file cases, and before/after original/database integrity checks in the implementation log and resume checkpoint. P5-07 through P5-12 remain unchecked until the combined batched manual acceptance passes.
 
+## Gallery sorting and filtering manual Windows test (P5-13)
+
+Run this procedure together with the P5-07 through P5-12 checks on packaged build **0.1.16.0 or later**, using a disposable project with one session containing at least 20 captures, including renamed and automatically named captures, different file sizes, capture times, MIME/method/source metadata, and varied dimensions.
+
+1. Open the gallery in its default state. Confirm the view summary shows all captures in Manual order and the visible card sequence matches persisted one-based sequence numbers.
+2. Select Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Confirm each order matches the capture metadata. Unnamed captures should sort by their visible automatic `Capture N` label.
+3. Confirm the sort mode is scoped to its session: change one session's sort mode, then open another session and confirm the second session remains in Manual order until changed independently.
+4. Filter by a custom display name, filename, capture sequence, source application, MIME type, capture method, content hash, and dimensions. Confirm matching is case-insensitive and the summary reports visible versus total captures.
+5. Combine a filter with each sort mode. Confirm only matching cards appear and the resulting order follows the selected sort mode. Try an unmatched query and confirm the empty result does not show stale cards.
+6. Clear the filter. Confirm all captures return in the selected sort mode; choose Manual order and confirm the original persisted order returns unchanged.
+7. Multi-select several captures, then change the filter or sort mode. Confirm selection is cleared and no hidden selection remains. With an active filter, press Ctrl+A and confirm only currently visible matching cards are selected. Confirm Shift range selection follows the visible order.
+8. With Newest first or another non-manual sort selected, attempt drag/drop reorder. Confirm it is rejected with a clear message. Repeat with a non-empty filter while Manual order is selected; drag must also be rejected. Clear the filter and select Manual order, then confirm drag/drop is enabled again.
+9. Refresh the gallery while a filter/sort is active. Confirm the view remains applied, the result count updates, and the persisted order is not changed. Collapse/reopen the gallery and confirm the session view settings remain consistent while the page/session view model is retained.
+10. Rename and trash captures while a filter is active. Confirm matching results update appropriately, the selected/visible collections reconcile by stable capture ID, and no unrelated capture is modified.
+11. Reopen the project and confirm its persisted sequence numbers still match the order chosen before view sorting. No sort mode should become a persisted reorder.
+12. Compare database capture sequences, original/thumbnail paths, and file SHA-256 values before and after sorting/filtering. Confirm no database order update or image file read/write is caused by simply changing the view.
+
+**Expected behavior:** sort/filter controls only change the visible projection. Manual order remains the persisted capture sequence. Search is case-insensitive over the documented metadata fields. Selection is cleared when the view changes; Ctrl+A and range selection operate on visible results. Drag reorder is only available in unfiltered Manual order. Existing gallery item instances/previews remain attached to stable capture IDs.
+
+Record package version, Windows build, app commit, fixture size, selected sort modes, sample filter terms/results, refresh/reopen behavior, drag gating, and before/after database/file hashes in the implementation log and resume checkpoint. P5-07 through P5-13 remain unchecked until the combined batched manual acceptance passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
