@@ -366,3 +366,8 @@ A capture's optional DisplayName is user-facing metadata, not a storage identifi
 ## Project-local capture trash (P5-10)
 
 Capture deletion is a reversible project-local file move, not permanent deletion. `CaptureTrashService` shares the capture-operation semaphore with capture commit, thumbnail persistence, reorder, rename, and Undo. It validates the selected project/session, moves the original and available thumbnail to `.shotbinder/trash/{operationId}/{captureId}`, and inserts the complete recovery metadata row in `CaptureTrash` while deleting the active `Captures` row and compacting visible sequence values in one SQLite transaction. File moves are reversed if the metadata transaction fails. Derived-asset or comparison foreign keys reject the operation and the source files are restored. The recovery row retains the canonical original/thumbnail relative paths and all capture metadata for a later restore implementation; P5-10 does not permanently delete trash.
+
+
+## Selected capture details panel (P5-11)
+
+The expanded gallery projects selected `CaptureItem` metadata into a lightweight inline details panel. It appears only for exactly one selected stable capture ID and collapses when the selection is empty or contains multiple captures. Dimensions, byte size, media type, capture method/time, source app, original path/name and content hash are already persisted fields; no additional database lookup, original image read, decode, cache, or schema migration is required. Rename/reorder updates flow through the retained `CaptureGalleryItem` notification model, so the panel remains attached to capture identity through virtualization and sequence changes.
