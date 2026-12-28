@@ -1670,3 +1670,14 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - Added integration tests for multi-capture trashing, original/thumbnail byte preservation in trash, metadata preservation, sequence compaction, and rollback when a derived asset prevents deletion. Extended schema migration and project-opening tests to confirm schema v3 exists after v1 project upgrade.
 - Bumped the Windows test package from `0.1.12.0` to `0.1.13.0`.
 - **Verification pending:** Windows CI and MSIX packaging for the P5-10 stacked branch, plus batched manual Windows acceptance for P5-07 through P5-10. None of these tasks is marked manually complete.
+
+
+## 2026-12-28 — P5-11 selected image details panel
+
+- Started P5-11 on branch `feat/gallery-image-details`, stacked on P5-10 branch head `a539a87e53a12ee566984756b77a5087f4819d56`. PR #88 remains open and unmerged.
+- Added a details panel within each expanded session gallery. The panel is visible only when exactly one capture is selected; no-selection and multi-selection states keep it collapsed.
+- The panel shows display name/sequence, original dimensions, formatted original file size, MIME type, capture method, local capture time, source application, original filename and project-relative path, and content hash.
+- Detail values are projected from the existing CaptureItem metadata through CaptureGalleryItem properties. Capture item notifications refresh the panel after rename/reorder without replacing item models. Selecting an item or changing selection updates the selected-details binding through the existing SynchronizeGallerySelection path.
+- No original image is opened or decoded, no new cache is added, no SQLite schema change is made, and no additional file I/O occurs for the details panel.
+- Bumped the Windows test package from `0.1.13.0` to `0.1.14.0`.
+- **Verification pending:** feature-branch Windows CI and MSIX packaging for the stacked PR, plus batched manual acceptance for P5-07 through P5-11. P5-11 remains unchecked until the combined Windows test cycle passes.
