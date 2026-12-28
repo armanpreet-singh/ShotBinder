@@ -371,3 +371,8 @@ Capture deletion is a reversible project-local file move, not permanent deletion
 ## Selected capture details panel (P5-11)
 
 The expanded gallery projects selected `CaptureItem` metadata into a lightweight inline details panel. It appears only for exactly one selected stable capture ID and collapses when the selection is empty or contains multiple captures. Dimensions, byte size, media type, capture method/time, source app, original path/name and content hash are already persisted fields; no additional database lookup, original image read, decode, cache, or schema migration is required. Rename/reorder updates flow through the retained `CaptureGalleryItem` notification model, so the panel remains attached to capture identity through virtualization and sequence changes.
+
+
+## On-demand full-resolution viewer (P5-12)
+
+The gallery full-resolution viewer opens one capture's immutable ID-based original PNG only after a double-click or explicit context-menu command. Before decode it validates the canonical `Originals/{sessionId}/{captureId}.png` path, project containment, recorded file size and image dimensions, the existing 256 MiB source limit, and the established 64-million-pixel bound. WIC decodes a single BGRA8 SoftwareBitmap. The modal viewer renders at native size in a scrollable viewport and changes layout size for 10–300% zoom; it adds no persistent cache and does not use thumbnail files as a fallback. The input stream is closed after decode, then the image source is detached and bitmap disposed when the dialog closes or fails. Viewing is read-only and does not update SQLite or image files.
