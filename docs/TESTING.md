@@ -784,3 +784,18 @@ Uninstall the test app with:
 A successful CI package job does not mean local installation or launch has passed. Record those checks on the target Windows PC before using the package for manual P5 acceptance.
 
 Microsoft reference: https://learn.microsoft.com/windows/msix/package/unsigned-package
+
+## Responsive project/session/gallery layout manual smoke test (PR #71)
+
+Run this check on the Windows 11 x64 product-test environment with a packaged build containing PR #71:
+
+1. Open a project with at least one session and several captures.
+2. Confirm the project heading, session name/state/start details, capture status, capture count, and helper text remain readable and wrap within the available card width.
+3. Confirm the session action buttons use the two-row, three-column arrangement and that labels such as **Undo latest capture** wrap without clipping.
+4. Confirm clipboard/status feedback is displayed in its dedicated row below the project heading and does not cover screenshot thumbnails.
+5. Confirm long project/session names and gallery filenames wrap within their cards; filename captions may occupy up to two lines.
+6. Resize the app to a narrower usable width and back to a wider width. Check for clipped labels, overlapping controls, and horizontal overflow.
+
+**Manual result recorded 2026-12-28:** The user confirmed that the responsive layout is working on the Windows test machine. The supplied screenshot shows a completed `test responsiveness` session, a capture count of 7, and gallery content without a status message over the thumbnails. This is user-reported visual confirmation; an exhaustive window-size/DPI matrix is not recorded. The PR #71 post-merge Windows CI and MSIX packaging workflows both passed (runs [#52234522591](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522591) and [#52234522615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522615)).
+
+This visual check does not replace P5-06's separate pointer/keyboard selection, single-selection, virtualization, refresh, lifecycle, and read-only acceptance tests.

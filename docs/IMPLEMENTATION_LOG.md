@@ -1381,3 +1381,26 @@ This log records completed implementation chunks and verification evidence. It i
 - Installer validation checks the unsigned manifest identity, absence of AppxSignature.p7x, Windows 11 x64, admin elevation, .NET 10, and the exact framework dependencies declared by the generated AppX manifest. Installation uses Add-AppxPackage -AllowUnsigned.
 - This is strictly a test installation path. Production distribution must remove the reserved OID and use a trusted package-signing identity.
 - No claim of successful local installation or launch is made until the tester runs the artifact on Windows 11. P5-04/05/06 manual acceptance remains pending; P5-07 remains unstarted.
+
+## 2026-12-28 — PR #71 responsive session and gallery layout: manual acceptance
+
+**Branch:** `feature/v1-development`  
+**PR:** [#71 — Make project session and gallery text responsive](https://github.com/armanpreet-singh/ShotBinder/pull/71)  
+**Merge commit:** `2c36ef07e0d6a1460ce15453414a7f93d35d99a1`
+
+**Implementation verified:**
+- Session title, state, start details, capture status, and capture count use the available card width and wrap instead of being squeezed beside the action controls.
+- Session actions use a two-row, three-column layout with wrapping button labels.
+- The clipboard/status message has its own row below the project heading instead of appearing over screenshot thumbnails.
+- Long project/session labels and gallery captions can wrap; gallery items have additional height for two-line captions.
+- The package manifest was advanced to version `0.1.3.0`.
+
+**Manual Windows visual result (user-reported):** On 2026-12-28 the user confirmed that responsiveness is working in the installed Windows app. The supplied screenshot shows the completed `test responsiveness` session, a reported capture count of 7, and gallery thumbnails/captions with no status message covering the thumbnails. This is a manual visual confirmation, not an automated UI test or a complete window-size/DPI matrix.
+
+**Post-merge verification:**
+- [Windows CI run #52234522591](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522591): completed successfully. The packaged WinUI probe, restore, formatting verification, Release build, and automated test steps all passed.
+- [MSIX packaging run #52234522615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52234522615): completed successfully. The x64 unsigned test MSIX was built, inspected, and uploaded as an Actions artifact.
+
+**Scope and remaining work:** This closes the visual verification for the PR #71 layout correction only. It does not satisfy the separate P5-06 gallery-selection acceptance criteria. Keep P5-06 unchecked until its pointer/keyboard, single-selection, virtualization-recycling, refresh, lifecycle-clearing, and read-only checks are recorded. P5-07 remains dependent on P5-06.
+
+**Next:** Complete the remaining P5-06 manual gallery-selection acceptance, then proceed to P5-07.
