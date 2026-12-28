@@ -893,7 +893,7 @@ Record package version, Windows build, project/session IDs, capture sequence/ID,
 
 ## Snipping Tool duplicate-capture suppression manual Windows test (P4-15 follow-up, issue #81)
 
-Run on Windows 11 x64 with test package **0.1.8.0** and a disposable project/session in the **Capturing** state.
+Run on Windows 11 x64 with test package **0.1.9.0 or later** and a disposable project/session in the **Capturing** state. Clipboard sequence/payload deduplication was introduced in 0.1.8.0 and is included in the integrated 0.1.9.0 build.
 
 1. Note the current capture count.
 2. Press **Print Screen** to open Snipping Tool. Select one rectangular crop and confirm/copy the crop once.
@@ -906,7 +906,9 @@ Run on Windows 11 x64 with test package **0.1.8.0** and a disposable project/ses
 
 **Expected behavior:** one Print Screen -> one Snipping Tool crop -> one user confirmation creates exactly one ShotBinder capture. Distinct images captured close together are both retained. An identical image copied again within the 1.5-second duplicate window is treated as the same clipboard operation; an identical copy after the window expires is accepted.
 
-Record package version, Windows build, session ID, starting/final capture counts, capture sequence IDs, log evidence, and whether the duplicate was correctly suppressed in the implementation log and resume checkpoint. Keep issue #81 open until this test passes on the packaged Windows app.
+Record package version, Windows build, session ID, starting/final capture counts, capture sequence IDs, log evidence, and whether the duplicate was correctly suppressed in the implementation log and resume checkpoint.
+
+**Manual result (2026-12-28):** The user subsequently confirmed that Snipping Tool duplicate captures are fixed on the latest integrated ShotBinder build. PR #82 merged as `62ff1f5ca23bf9013fa16db31a51ff3107dcb597`; its Windows CI run [#52298203198](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52298203198) and MSIX packaging run [#52298203220](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52298203220) both passed. The current integrated package manifest is 0.1.9.0. The exact package version used for the user's manual retest and the full 20-real-screenshot/lifecycle checklist were not independently recorded. Issue #81 was closed based on the user's confirmation. Keep P4-15 unchecked until the remaining 20-real-screenshot, notification, lifecycle, tray, Exit, and restart acceptance is recorded.
 
 ## 2026-12-28 — 47-capture gallery and keyboard-focus issue
 
