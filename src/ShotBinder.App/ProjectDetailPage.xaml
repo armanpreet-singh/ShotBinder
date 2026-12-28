@@ -303,6 +303,11 @@
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Text="{Binding GallerySelectionLabel}"
                                                     TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="Click to select. Ctrl+click adds or removes captures. Shift+click selects a range. Ctrl+A selects all. Esc clears selection."
+                                                    TextWrapping="Wrap" />
                                                 <ScrollViewer
                                                     Height="420"
                                                     HorizontalScrollMode="Disabled"
@@ -337,6 +342,7 @@
                                                                     IsTabStop="True"
                                                                     Tag="{Binding}"
                                                                     Click="GalleryCaptureCard_Click"
+                                                                    KeyDown="GalleryCaptureCard_KeyDown"
                                                                     AutomationProperties.Name="{Binding AccessibilityLabel}">
                                                                     <Grid>
                                                                         <StackPanel Spacing="6">
