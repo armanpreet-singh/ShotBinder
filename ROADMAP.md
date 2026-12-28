@@ -193,7 +193,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Current blockers and notes
 
-- **Issue #79 — Pause after resumed capture:** user reports ShotBinder exits after resuming a Paused session, capturing a screenshot, then pressing Pause. Package 0.1.6.0 logs show two new captures committed and a pipeline stop event, but no explicit pause-stage markers. Diagnostic branch `diagnostics/session-pause-clipboard-shutdown` adds full stage logs; keep issue open until controlled Windows retest passes.
+- **Issue #79 — Pause after resumed capture:** closed after the user confirmed a successful resumed-session capture followed by Pause on the PR #80 diagnostic release. Screenshot showed the app remained open, session status Paused, and 8 captures. PR #80 merge and post-merge Windows CI/MSIX checks passed. The precise native crash mechanism was not conclusively isolated; reopen if it recurs.
 
 - P0-02 requires a Windows development environment with the selected Visual Studio workloads, .NET 10 SDK, and Windows SDK. Repository access cannot verify those local installations.
 - The exact minimum Windows 11 build will be recorded after API compatibility and test-machine validation, before release.
