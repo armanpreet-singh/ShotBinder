@@ -317,7 +317,7 @@ public sealed class CaptureRepositoryTests
             Assert.True(await repository.UpdateSequenceAsync(
                 second.Id,
                 sessionId,
-                1,
+                3,
                 transaction,
                 cancellationToken));
             await transaction.RollbackAsync(cancellationToken);
