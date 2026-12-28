@@ -59,6 +59,7 @@ jobs:
           [xml]$manifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
           if ($manifest.Package.Identity.Name -ne $env:PACKAGE_IDENTITY) { throw 'Unexpected package identity.' }
           if ($manifest.Package.Identity.Publisher -ne $env:PACKAGE_PUBLISHER) { throw 'Unexpected package publisher.' }
+          [xml]$project = Get-Content $env:APP_PROJECT -Raw
           if ($project.Project.PropertyGroup.AssemblyName -ne $env:APP_ASSEMBLY) { throw 'Unexpected application assembly name.' }
           Write-Host "Source commit: $(git rev-parse HEAD)"
           Write-Host "SDK: $sdk; package: $($manifest.Package.Identity.Name); publisher: $($manifest.Package.Identity.Publisher)"
