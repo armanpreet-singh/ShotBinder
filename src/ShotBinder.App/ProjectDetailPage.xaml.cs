@@ -322,6 +322,7 @@ public sealed partial class ProjectDetailPage : Page
                     item.Captures.Remove(galleryItem);
                     item.SelectionState.Reconcile(
                         item.Captures.Select(capture => capture.Capture.Id).ToArray());
+                    item.ApplyGalleryView();
                     SynchronizeGallerySelection(item);
                 }
             }
@@ -967,6 +968,34 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void GalleryFilterTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is not TextBox { Tag: SessionListItem sessionItem } filterTextBox
+            || !sessionItem.UpdateFilterText(filterTextBox.Text))
+        {
+            return;
+        }
+
+        sessionItem.SelectionState.Clear();
+        SynchronizeGallerySelection(sessionItem);
+        sessionItem.GalleryStatusLabel = "Gallery filter updated. Persisted screenshot order is unchanged.";
+    }
+
+    private void GallerySortComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ComboBox { Tag: SessionListItem sessionItem } sortComboBox
+            || !sessionItem.UpdateSortModeIndex(sortComboBox.SelectedIndex))
+        {
+            return;
+        }
+
+        sessionItem.SelectionState.Clear();
+        SynchronizeGallerySelection(sessionItem);
+        sessionItem.GalleryStatusLabel = sessionItem.SortModeIndex == (int)CaptureGallerySortMode.ManualOrder
+            ? "Manual screenshot order restored. Persisted sequence numbers were not changed."
+            : "Gallery sort updated. Persisted screenshot order was not changed.";
+    }
+
     private void GalleryCaptureCard_DragStarting(UIElement sender, DragStartingEventArgs args)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem draggedItem }
@@ -979,13 +1008,16 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         var sessionItem = FindGallerySessionItem(draggedItem);
-        if (sessionItem is null || sessionItem.SelectionState.Count > 1)
+        if (sessionItem is null
+            || sessionItem.SelectionState.Count > 1
+            || !sessionItem.CanManuallyReorder)
         {
             args.Cancel = true;
             if (sessionItem is not null)
             {
-                sessionItem.GalleryStatusLabel =
-                    "Clear the multi-selection before reordering a single capture.";
+                sessionItem.GalleryStatusLabel = !sessionItem.CanManuallyReorder
+                    ? "Return to Manual order and clear the filter before dragging screenshots."
+                    : "Clear the multi-selection before reordering a single capture.";
             }
 
             return;
@@ -1008,6 +1040,7 @@ public sealed partial class ProjectDetailPage : Page
             && targetItem.Capture.Id != draggedCaptureId
             && FindGallerySessionItem(targetItem) is { } targetSession
             && targetSession.Session.Id == draggedSessionId
+            && targetSession.CanManuallyReorder
             && !_galleryRefreshInProgress
             && !_sessionTransitionRunning)
         {
@@ -1027,6 +1060,7 @@ public sealed partial class ProjectDetailPage : Page
             || _draggedSessionId is not { } draggedSessionId
             || FindGallerySessionItem(targetItem) is not { } sessionItem
             || sessionItem.Session.Id != draggedSessionId
+            || !sessionItem.CanManuallyReorder
             || draggedCaptureId == targetItem.Capture.Id
             || _selectedProject is not { } project
             || _galleryRefreshInProgress
@@ -1659,7 +1693,7 @@ public sealed partial class ProjectDetailPage : Page
 
     private static IReadOnlyList<Guid> GetOrderedCaptureIds(SessionListItem sessionItem)
     {
-        return sessionItem.Captures
+        return sessionItem.VisibleCaptures
             .Select(capture => capture.Capture.Id)
             .ToArray();
     }
@@ -1809,6 +1843,7 @@ public sealed partial class ProjectDetailPage : Page
             stage = "restore selected capture state";
             currentItem.SelectionState.Reconcile(
                 captures.Select(capture => capture.Id).ToArray());
+            currentItem.ApplyGalleryView();
             SynchronizeGallerySelection(currentItem);
             var restoredSelectionCount = currentItem.SelectionState.Count;
             // Update the existing session view-model in place. Replacing the outer
@@ -1933,6 +1968,7 @@ public sealed partial class ProjectDetailPage : Page
             }
         }
 
+        session.ApplyGalleryView();
         SynchronizeGallerySelection(session);
         _logger.LogInformation(
             "Gallery refresh reconciliation completed without resetting retained cards. SessionId={SessionId}, CaptureCount={CaptureCount}, RetainedCardCount={RetainedCardCount}, SelectedCount={SelectedCount}",
@@ -2276,6 +2312,7 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         item.Captures.Clear();
+        item.VisibleCaptures.Clear();
     }
 
     private void OnCaptureCommittedForUi(CaptureItem capture)
@@ -2357,6 +2394,8 @@ public sealed partial class ProjectDetailPage : Page
         private string _galleryStatusLabel = string.Empty;
         private string _gallerySelectionLabel = "No screenshot selected.";
         private CaptureGalleryItem? _selectedCaptureDetails;
+        private string _filterText = string.Empty;
+        private int _sortModeIndex;
 
         public SessionListItem(
             Session session,
@@ -2400,9 +2439,107 @@ public sealed partial class ProjectDetailPage : Page
             }
         }
 
+        // Captures is the canonical persisted sequence. VisibleCaptures is only a display
+        // projection for search/sort and must never be written back to SQLite.
         public ObservableCollection<CaptureGalleryItem> Captures { get; } = [];
 
+        public ObservableCollection<CaptureGalleryItem> VisibleCaptures { get; } = [];
+
         public CaptureSelectionState SelectionState { get; } = new();
+
+        public string FilterText => _filterText;
+
+        public int SortModeIndex => _sortModeIndex;
+
+        public bool CanManuallyReorder => _sortModeIndex == (int)CaptureGallerySortMode.ManualOrder
+            && string.IsNullOrWhiteSpace(_filterText);
+
+        public string GalleryViewSummaryLabel =>
+            $"{VisibleCaptures.Count:N0} of {Captures.Count:N0} screenshots · {SortModeLabel}";
+
+        private string SortModeLabel => (CaptureGallerySortMode)_sortModeIndex switch
+        {
+            CaptureGallerySortMode.ManualOrder => "Manual order",
+            CaptureGallerySortMode.NewestFirst => "Newest first",
+            CaptureGallerySortMode.OldestFirst => "Oldest first",
+            CaptureGallerySortMode.LargestFirst => "Largest first",
+            CaptureGallerySortMode.NameAscending => "Name A to Z",
+            _ => "Manual order",
+        };
+
+        public bool UpdateFilterText(string? filterText)
+        {
+            var normalized = filterText ?? string.Empty;
+            if (string.Equals(_filterText, normalized, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            _filterText = normalized;
+            OnPropertyChanged(nameof(FilterText));
+            ApplyGalleryView();
+            return true;
+        }
+
+        public bool UpdateSortModeIndex(int sortModeIndex)
+        {
+            if (!Enum.IsDefined((CaptureGallerySortMode)sortModeIndex)
+                || _sortModeIndex == sortModeIndex)
+            {
+                return false;
+            }
+
+            _sortModeIndex = sortModeIndex;
+            OnPropertyChanged(nameof(SortModeIndex));
+            OnPropertyChanged(nameof(CanManuallyReorder));
+            ApplyGalleryView();
+            return true;
+        }
+
+        public void ApplyGalleryView()
+        {
+            var orderedCaptures = CaptureGalleryView.Apply(
+                Captures.Select(item => item.Capture).ToArray(),
+                _filterText,
+                (CaptureGallerySortMode)_sortModeIndex);
+            var galleryItemsById = Captures.ToDictionary(item => item.Capture.Id);
+            var desiredItems = orderedCaptures
+                .Select(capture => galleryItemsById[capture.Id])
+                .ToArray();
+            var desiredIds = desiredItems
+                .Select(item => item.Capture.Id)
+                .ToHashSet();
+
+            for (var index = VisibleCaptures.Count - 1; index >= 0; index--)
+            {
+                if (!desiredIds.Contains(VisibleCaptures[index].Capture.Id))
+                {
+                    VisibleCaptures.RemoveAt(index);
+                }
+            }
+
+            for (var targetIndex = 0; targetIndex < desiredItems.Length; targetIndex++)
+            {
+                var desiredItem = desiredItems[targetIndex];
+                var existingIndex = VisibleCaptures.IndexOf(desiredItem);
+                if (existingIndex < 0)
+                {
+                    VisibleCaptures.Insert(targetIndex, desiredItem);
+                }
+                else if (existingIndex != targetIndex)
+                {
+                    VisibleCaptures.Move(existingIndex, targetIndex);
+                }
+            }
+
+            while (VisibleCaptures.Count > desiredItems.Length)
+            {
+                VisibleCaptures.RemoveAt(VisibleCaptures.Count - 1);
+            }
+
+            OnPropertyChanged(nameof(GalleryViewSummaryLabel));
+            OnPropertyChanged(nameof(CanManuallyReorder));
+        }
 
         public bool IsGalleryExpanded
         {
