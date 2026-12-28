@@ -783,7 +783,7 @@ Run the packaged app on Windows 11 x64 with a disposable project containing one 
 5. Click Capture 3 normally to establish a new range anchor. Hold **Shift** and click Capture 7. Confirm Captures 3 through 7 are selected in sequence.
 6. With Capture 3 still the anchor, Shift-click Capture 5. Confirm the range shrinks to Captures 3 through 5 rather than leaving Captures 6 and 7 selected.
 7. Hold **Ctrl+Shift** and click Capture 9. Confirm the range 3 through 9 is added to the current selection rather than replacing it.
-8. Focus any capture card and press **Ctrl+A**. Confirm every capture in the gallery becomes selected and the count equals the gallery capture count.
+8. Focus any capture card and press **Ctrl+Space**. Confirm the focused capture is toggled into/out of the selection without changing other selected captures. Press **Ctrl+A** and confirm every capture in the gallery becomes selected and the count equals the gallery capture count.
 9. Press **Escape**. Confirm all selection outlines clear and the status returns to **No screenshot selected**.
 10. Select at least three non-adjacent captures with Ctrl+click, then press **Refresh**. Confirm every still-existing selected capture remains selected. Remove one selected capture from a disposable copy and refresh; confirm only the removed ID is dropped from selection.
 11. In a Capturing or Paused session, select multiple captures including the newest, then use **Undo latest capture**. Confirm only the newest capture is removed; all other selected captures remain selected. Repeat with the newest capture unselected and confirm selection is unchanged.
