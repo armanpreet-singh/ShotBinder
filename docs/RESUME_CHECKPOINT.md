@@ -392,3 +392,12 @@
 - The catalog backup is only an index of Project IDs and root paths. It does not copy or replace project.json, .shotbinder/project.db, Originals/, Thumbnails/, or exports.
 - Added two Infrastructure tests for root-folder open and non-project-folder rejection; added manual acceptance steps to docs/TESTING.md.
 - **Next:** complete Windows folder-picker/re-registration acceptance and the uninstall/reinstall catalog-restoration check. P3-04 remains unchecked until these checks and existing project-open no-mutation checks pass. P5-04/P5-05/P5-06 remain pending as previously recorded.
+
+## 2026-12-28 resume update — issue #74 repeated Refresh process exit
+
+- User installed package 0.1.4.0 and reproduced: first gallery Refresh flickers; second Refresh closes ShotBinder.
+- Correct packaged log location is under `%LOCALAPPDATA%/Packages/ShotBinder.App_afhbsz50je2p4/LocalCache/Local/ShotBinder/Logs`.
+- The latest log shows the initial gallery load and both Refresh metadata operations completed with 3 captures. Each Refresh cleared all three gallery items, re-read metadata, and repopulated the collection. The corrupt thumbnail logged a caught `COMException (0x88982F50)`; there was no managed Critical/Unhandled entry before exit.
+- Branch `fix/gallery-refresh-preserve-realized-previews` changes Refresh to reconcile by capture ID without clearing retained gallery cards/previews, guards against an in-flight second Refresh, and adds preview lifecycle logs.
+- New Windows test package version: `0.1.5.0`. CI and MSIX validation/manual regression pending.
+- **Next:** wait for PR #77 validation, install 0.1.5.0, repeat the two-refresh test once on the disposable project, and capture the new log. Keep issue #74/P5-04 open until the process remains stable and original/database hashes are unchanged. P5-05/P5-06 remain pending.
