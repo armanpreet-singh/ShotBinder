@@ -1727,7 +1727,7 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 
 ## 2026-12-29 — P6-02 exact saved-file fingerprints
 
-- Verified that `CaptureCommitService` reads the canonical saved original with a sequential FileStream and 64 KiB buffer. It compares each disk chunk with the validated normalized PNG while incrementally calculating SHA-256; it does not load existing project originals into memory.
+- Verified that `CaptureCommitService` reads the canonical saved original with a sequential FileStream and 64 KiB buffer. It compares each disk chunk with the validated normalized PNG while incrementally calculating SHA-256; it does not load all project originals or entire original files into memory; only the bounded 64 KiB buffer is used for disk verification and hashing.
 - The persisted fingerprint format is `sha256:` plus lowercase hexadecimal and is stored in `Captures.Hash`.
 - Added `AssignsTheSameSha256FingerprintToDistinctCapturesWithIdenticalSavedBytes`, which commits distinct capture IDs/paths with identical bytes and verifies the saved originals and SQLite fingerprints match the expected SHA-256 value.
 - PR #95 merged into `feature/v1-development` at `866d02a37e31dc501241e29eedf641fb792c7b40`. Windows CI run [#52473261979](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52473261979) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests.
