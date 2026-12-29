@@ -61,6 +61,59 @@ public sealed class CaptureCommitServiceTests
     }
 
     [Fact]
+    public async Task AssignsTheSameSha256FingerprintToDistinctCapturesWithIdenticalSavedBytes()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(
+                workspace,
+                "Exact duplicate fingerprints",
+                cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var service = new CaptureCommitService();
+
+            var first = await CommitOneAsync(workspace, service, session, image, cancellationToken);
+            var second = await CommitOneAsync(workspace, service, session, image, cancellationToken);
+
+            Assert.NotEqual(first.Id, second.Id);
+            Assert.NotEqual(first.RelativePath, second.RelativePath);
+
+            var firstPath = Path.Combine(
+                workspace.Project.RootPath,
+                first.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var secondPath = Path.Combine(
+                workspace.Project.RootPath,
+                second.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var firstBytes = await File.ReadAllBytesAsync(firstPath, cancellationToken);
+            var secondBytes = await File.ReadAllBytesAsync(secondPath, cancellationToken);
+            var expectedHash =
+                $"sha256:{Convert.ToHexString(SHA256.HashData(firstBytes)).ToLowerInvariant()}";
+
+            Assert.Equal(firstBytes, secondBytes);
+            Assert.Equal(first.Hash, second.Hash);
+            Assert.Equal(expectedHash, first.Hash);
+            Assert.Equal(expectedHash, second.Hash);
+
+            var storedCaptures = await ListCapturesAsync(
+                workspace,
+                session.Id,
+                cancellationToken);
+            Assert.Collection(
+                storedCaptures,
+                capture => Assert.Equal(first.Hash, capture.Hash),
+                capture => Assert.Equal(second.Hash, capture.Hash));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task AssignsSequenceWithinEachSessionAndPreservesCaptureOrdering()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
