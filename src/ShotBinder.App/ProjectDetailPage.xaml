@@ -457,9 +457,13 @@
                                                                     DropCompleted="GalleryCaptureCard_DropCompleted"
                                                                     DragOver="GalleryCaptureCard_DragOver"
                                                                     Drop="GalleryCaptureCard_Drop"
+                                                                    DoubleTapped="GalleryCaptureCard_DoubleTapped"
                                                                     AutomationProperties.Name="{Binding AccessibilityLabel}">
                                                                     <ToggleButton.ContextFlyout>
                                                                         <MenuFlyout>
+                                                                            <MenuFlyoutItem
+                                                                                Text="View full resolution"
+                                                                                Click="GalleryCaptureOpenFullResolutionMenuFlyoutItem_Click" />
                                                                             <MenuFlyoutItem
                                                                                 Text="Rename screenshot"
                                                                                 Click="GalleryCaptureRenameMenuFlyoutItem_Click" />

@@ -875,6 +875,26 @@ Run this procedure with the P5-07 through P5-10 gallery acceptance tests on pack
 
 Record package version, Windows build, app commit, tested capture IDs, metadata matches, selection states, virtualization result, and narrower-window layout result in the implementation log and resume checkpoint. P5-07 through P5-11 remain unchecked until the combined batched manual acceptance passes.
 
+## One-image full-resolution viewer manual Windows test (P5-12)
+
+Run this procedure together with the P5-07 through P5-11 gallery acceptance tests on packaged build **0.1.15.0 or later**, using a disposable project with varied screenshot sizes and valid originals/thumbnails.
+
+1. Double-click one gallery card. Confirm the original image opens in the full-resolution viewer, not the 320 × 320 thumbnail. Confirm the viewer reports the persisted native dimensions.
+2. Close the viewer, then open the same capture using the card context menu's **View full resolution** command. Confirm it opens the same original image.
+3. At 100% zoom, confirm the image is displayed at native pixel dimensions. Use horizontal and vertical scrollbars to pan across large images.
+4. Move the zoom slider through its 10%, intermediate, 100%, and 300% values. Confirm displayed size changes smoothly while the original file remains unchanged.
+5. Open a second capture after closing the first viewer. Confirm only the requested image is displayed and no stale image from the previous capture remains.
+6. Repeat with a very large but supported image near the existing 64-million-pixel boundary. Confirm it opens as one viewer image. A source exceeding 64 million pixels or 256 MiB must be rejected with a clear status message before full decode.
+7. In a disposable copy, temporarily remove or rename an original file, then try to open that card. Confirm the viewer reports the missing original and does not fall back silently to the thumbnail as though it were full resolution. Restore the test file afterwards.
+8. In a disposable copy, corrupt an original or make its byte size/dimensions disagree with persisted metadata. Confirm the viewer refuses to display it and leaves the file and capture metadata untouched.
+9. Open and close the viewer repeatedly. Confirm the app remains responsive, no viewer stays open after closing, and no thumbnail cache entries or session captures are changed.
+10. While the viewer is open, close it using the Close button and the dialog dismissal gesture. Confirm the viewer releases its SoftwareBitmap and can immediately open another capture.
+11. Compare original file SHA-256 and database rows before and after viewing. Confirm viewing is read-only and never rewrites or moves original files or thumbnails.
+
+**Expected behavior:** the full-resolution viewer loads the immutable original on demand, displays native-size pixels with scroll/pan and a 10–300% zoom range, validates project path and stored image metadata, enforces the established source-size/pixel limits, and disposes the one decoded bitmap on close. It must not silently use a thumbnail as a full-resolution fallback or change any project data.
+
+Record package version, Windows build, app commit, capture IDs/dimensions/file sizes, zoom behavior, open/close repetitions, rejected-file cases, and before/after original/database integrity checks in the implementation log and resume checkpoint. P5-07 through P5-12 remain unchecked until the combined batched manual acceptance passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
