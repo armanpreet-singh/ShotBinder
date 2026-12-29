@@ -1,8 +1,8 @@
 # ShotBinder
 
 <p align="center">
-  <strong>A lightweight, memory-efficient Windows screenshot manager.</strong><br />
-  Capture, organize, compare, compress, and export screenshots into professional PDF, DOCX, and ZIP packages.
+  <strong>A lightweight, local-first Windows screenshot manager.</strong><br />
+  Capture, organize, inspect, compare, process, and deliver screenshots from named projects and sessions.
 </p>
 
 <p align="center">
@@ -15,81 +15,83 @@
   <img src="https://img.shields.io/badge/Status-Pre--release-orange" alt="Pre-release" />
 </p>
 
-> **Active development:** ShotBinder is being built on [`feature/v1-development`](https://github.com/armanpreet-singh/ShotBinder/tree/feature/v1-development). This `main` branch is the public project homepage and intended stable release branch. New implementation work is integrated and validated on the development branch before it is promoted here.
+ShotBinder is a local-first Windows desktop application for collecting screenshots into named projects and sessions. Project data stays on the user's device. Original captures are preserved, derived images are kept separate, and unnecessary background work and image decoding are avoided.
 
 ## Project status
 
 | Area | Current status |
 |---|---|
-| V1 milestone | Phase 3: Projects and sessions UI |
-| Latest integrated feature | P3-09: Session lifecycle controls ([PR #36](https://github.com/armanpreet-singh/ShotBinder/pull/36)) |
-| Next planned task | P3-10: Capture status and counter placeholders |
-| Roadmap | 28 of 133 task IDs recorded complete in the [V1 roadmap](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/ROADMAP.md) |
-| Release | Pre-release. No public release or installer is published yet. |
+| V1 milestone | Phase 5 gallery and image management complete |
+| Latest integrated feature | P5-13 gallery search and sorting, with P5-08 drag/drop reorder accepted |
+| Roadmap | 51 of 133 task IDs marked complete |
+| Test package | Windows x64 MSIX 0.1.16.0 |
+| Release | Pre-release. V1 is not feature-complete and no signed public installer is published. |
 
-The latest P3-09 PR-head Windows validation passed **261 automated tests** (127 Core and 134 Infrastructure), with zero Release build warnings or errors. The post-merge Windows CI workflow also passed on the current integration commit.
+The user-confirmed Windows acceptance for P4-15 and P5-04 through P5-13 is complete on the 0.1.16.0 test package. Earlier application-shell and project-screen manual checks, later V1 phases, and final release hardening remain tracked in the roadmap.
 
-- [P3-09 PR-head CI run](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809138933)
-- [Post-merge integration CI run](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51809521788)
-- [Open the active development branch](https://github.com/armanpreet-singh/ShotBinder/tree/feature/v1-development)
+Latest integration validation:
+- [Windows CI on the integration branch](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805)
+- [Windows MSIX packaging run](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804)
+- [Gallery integration PR #92](https://github.com/armanpreet-singh/ShotBinder/pull/92)
 
-Automated CI is not the same as final product acceptance. Several interactive Windows UI checks are still outstanding, and the V1 feature set is not complete.
+The unsigned MSIX is a development acceptance package, not a signed public release installer.
 
 ## What is implemented
 
-The current development branch contains the foundations for the desktop application, including:
+The current integration branch includes:
 
-- A packaged WinUI 3 desktop application shell with Dashboard, Projects, and Settings navigation.
-- Project creation, recent-project listing, project opening, renaming, and safe deletion through the Windows Recycle Bin.
-- SQLite-backed project, session, and capture metadata repositories.
-- Session creation and lifecycle controls for Ready, Capturing, Paused, and Completed states.
-- Transactional validation around project and session updates.
-- Windows CI for toolchain checks, formatting, Release builds, and automated tests.
-
-These are implementation milestones, not a claim that every workflow has completed manual acceptance or that the application is ready for general release.
+- A packaged WinUI 3 desktop app with Dashboard, Projects, Settings, and project/session navigation.
+- Project creation, listing, opening, existing-folder recovery, renaming, and safe deletion.
+- SQLite-backed project, session, and capture metadata with versioned schema migrations.
+- Windows Snipping Tool and clipboard-based screenshot capture, image import, duplicate suppression, notifications, hotkeys, tray controls, Pause/Resume, and Undo.
+- A virtualized screenshot gallery with disk-backed thumbnails, mouse and keyboard selection, multi-selection, and same-session drag/drop reorder.
+- Capture rename, recoverable project trash, image metadata details, and an on-demand full-resolution viewer.
+- Session-scoped gallery search and display-only sorting that does not change the persisted capture order.
+- Automated Core and Windows Infrastructure tests, plus Windows CI and MSIX packaging workflows.
 
 ## What is still being built
 
-The V1 roadmap continues beyond the current project and session UI work. Major product areas still to be implemented and validated include:
+The V1 roadmap continues beyond the gallery milestone. Remaining major product areas include:
 
-- Screenshot capture and clipboard-based capture workflows.
-- Image processing and organization.
-- Screenshot comparison and compression.
-- Export workflows for PDF, DOCX, and ZIP.
-- Final Windows acceptance, packaging, and release validation.
+- Screenshot intelligence: image metadata, exact duplicate handling, source-app metadata, and an OCR feasibility decision.
+- Image resizing and compression.
+- Side-by-side and overlay screenshot comparison.
+- PDF and DOCX generation.
+- Selected-asset ZIP handoff.
+- Recovery, performance, privacy, installer, and end-to-end release hardening.
 
-See the [full V1 roadmap](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/ROADMAP.md) for task-level status. Planned capabilities should not be treated as available features until they are implemented and verified.
+See the [V1 roadmap](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/ROADMAP.md) for task-level status. Planned capabilities should not be treated as available until implemented and verified.
 
 ## Technology
 
 - **Language:** C#
-- **Runtime:** .NET 10
-- **Desktop UI:** WinUI 3
+- **Runtime:** .NET 10 LTS
+- **Desktop UI:** WinUI 3 and Windows App SDK
 - **Metadata storage:** SQLite
-- **Target platform:** Windows 11 x64 baseline
+- **Image operations:** Windows Imaging Component
+- **Target platform:** Windows 11 x64
 
 ## Repository workflow
 
-To keep the public release branch stable while development continues:
+- `main` is the public-facing project page and intended stable release branch.
+- `feature/v1-development` is the active integration branch.
+- Individual tasks are developed on scoped feature branches and merged into the integration branch through pull requests.
+- The integration branch is promoted to `main` after its changes, automated checks, manual Windows acceptance, and packaging are reviewed.
 
-1. `main` is the public-facing project page and future V1 release branch.
-2. `feature/v1-development` is the active integration branch.
-3. Individual tasks are developed on scoped feature branches and merged into the integration branch through pull requests.
-4. The integration branch will be proposed for `main` when the V1 release criteria, automated checks, manual Windows acceptance, and packaging checks are satisfied.
-
-This means the code visible on `main` may lag behind active development by design. Follow the [development branch](https://github.com/armanpreet-singh/ShotBinder/tree/feature/v1-development) for the latest implementation.
+Follow the [development branch](https://github.com/armanpreet-singh/ShotBinder/tree/feature/v1-development) for the latest implementation.
 
 ## Project documentation
 
-The detailed engineering documentation is maintained alongside the implementation on the development branch:
+Detailed engineering documentation is maintained alongside the implementation:
 
 - [V1 roadmap](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/ROADMAP.md)
 - [Changelog](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/CHANGELOG.md)
 - [Architecture](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/docs/ARCHITECTURE.md)
 - [Database schema](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/docs/DATABASE_SCHEMA.md)
+- [Development setup](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/docs/DEVELOPMENT_SETUP.md)
 - [Windows testing guide](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/docs/TESTING.md)
 - [Resume checkpoint](https://github.com/armanpreet-singh/ShotBinder/blob/feature/v1-development/docs/RESUME_CHECKPOINT.md)
 
 ---
 
-ShotBinder is under active development. Features, interfaces, and documentation may change as the V1 implementation progresses.
+ShotBinder is under active development. Interfaces and capabilities may change as V1 progresses.

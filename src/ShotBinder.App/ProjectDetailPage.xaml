@@ -1,0 +1,574 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ShotBinder.App.ProjectDetailPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <ScrollViewer
+            HorizontalScrollMode="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <Border Padding="24,24">
+                <Grid
+                    MaxWidth="1200"
+                    HorizontalAlignment="Center">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Spacing="18">
+                        <Button
+                            HorizontalAlignment="Left"
+                            Click="BackButton_Click"
+                            Content="Back to projects" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                            <StackPanel Spacing="8">
+                                <TextBlock
+                                    x:Name="ProjectNameTextBlock"
+                                    FontSize="32"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                    Text="Project"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    x:Name="ProjectRootPathTextBlock"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <Button
+                                    x:Name="CreateSessionButton"
+                                    Click="CreateSessionButton_Click"
+                                    Content="Create session" />
+                                <Button
+                                    x:Name="RenameProjectButton"
+                                    Click="RenameProjectButton_Click"
+                                    Content="Rename project" />
+                                <Button
+                                    x:Name="DeleteProjectButton"
+                                    Click="DeleteProjectButton_Click"
+                                    Content="Delete project" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock
+                        x:Name="StatusTextBlock"
+                        Grid.Row="1"
+                        Margin="0,16,0,0"
+                        Padding="12"
+                        HorizontalAlignment="Stretch"
+                        FontSize="14"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextAlignment="Left"
+                        TextWrapping="Wrap"
+                        Visibility="Collapsed" />
+
+                    <Grid
+                        Grid.Row="2"
+                        Margin="0,20,0,0">
+                        <StackPanel
+                            x:Name="LoadingPanel"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="12">
+                            <ProgressRing
+                                IsActive="True"
+                                Width="32"
+                                Height="32" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Opening project..." />
+                        </StackPanel>
+
+                        <StackPanel
+                            x:Name="EmptyStatePanel"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="10"
+                            Visibility="Collapsed">
+                            <TextBlock
+                                FontSize="22"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                Text="No sessions yet"
+                                TextAlignment="Center" />
+                            <TextBlock
+                                MaxWidth="560"
+                                FontSize="16"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Sessions for this project will appear here when they are created."
+                                TextAlignment="Center"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <ListView
+                            x:Name="SessionsListView"
+                            SelectionMode="None"
+                            Visibility="Collapsed">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Margin="0,0,0,10"
+                                        Padding="20"
+                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12">
+                                        <StackPanel Spacing="12">
+                                            <StackPanel Spacing="8">
+                                                <TextBlock
+                                                    FontSize="18"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                    Text="{Binding Name}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding StateLabel}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding StartedLabel}"
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Border
+                                                Padding="12,8"
+                                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8">
+                                                <StackPanel Spacing="4">
+                                                    <Grid
+                                                        ColumnDefinitions="Auto,*"
+                                                        RowDefinitions="Auto,Auto"
+                                                        ColumnSpacing="12"
+                                                        RowSpacing="4">
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="Capture status" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            FontSize="12"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{Binding CaptureStatusLabel}"
+                                                            TextWrapping="Wrap" />
+                                                        <TextBlock
+                                                            Grid.Row="1"
+                                                            FontSize="12"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="Capture count" />
+                                                        <TextBlock
+                                                            Grid.Row="1"
+                                                            Grid.Column="1"
+                                                            FontSize="12"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Text="{Binding CaptureCountLabel}"
+                                                            TextWrapping="Wrap" />
+                                                    </Grid>
+                                                    <TextBlock
+                                                        FontSize="11"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Text="Copy a screenshot while this session is Capturing. Clipboard images are saved as original PNG files in the project."
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Grid
+                                                ColumnDefinitions="*,*,*"
+                                                RowDefinitions="Auto,Auto"
+                                                ColumnSpacing="8"
+                                                RowSpacing="8">
+                                                <Button
+                                                    Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    MinHeight="40"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Tag="{Binding}"
+                                                    Click="SessionPrimaryActionButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}"
+                                                    Visibility="{Binding PrimaryActionVisibility}">
+                                                    <TextBlock
+                                                        Text="{Binding PrimaryActionLabel}"
+                                                        TextAlignment="Center"
+                                                        TextWrapping="Wrap" />
+                                                </Button>
+                                                <Button
+                                                    Grid.Row="0"
+                                                    Grid.Column="1"
+                                                    MinHeight="40"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Tag="{Binding}"
+                                                    Click="SessionImportImageButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}"
+                                                    Visibility="{Binding ImportImageActionVisibility}">
+                                                    <TextBlock
+                                                        Text="Import image"
+                                                        TextAlignment="Center"
+                                                        TextWrapping="Wrap" />
+                                                </Button>
+                                                <Button
+                                                    Grid.Row="0"
+                                                    Grid.Column="2"
+                                                    MinHeight="40"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Tag="{Binding}"
+                                                    Click="SessionUndoCaptureButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}"
+                                                    Visibility="{Binding UndoActionVisibility}">
+                                                    <TextBlock
+                                                        Text="Undo latest capture"
+                                                        TextAlignment="Center"
+                                                        TextWrapping="Wrap" />
+                                                </Button>
+                                                <Button
+                                                    Grid.Row="1"
+                                                    Grid.Column="0"
+                                                    MinHeight="40"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Tag="{Binding}"
+                                                    Click="SessionViewGalleryButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}">
+                                                    <TextBlock
+                                                        Text="{Binding GalleryButtonLabel}"
+                                                        TextAlignment="Center"
+                                                        TextWrapping="Wrap" />
+                                                </Button>
+                                                <Button
+                                                    Grid.Row="1"
+                                                    Grid.Column="1"
+                                                    MinHeight="40"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Tag="{Binding}"
+                                                    Click="SessionCompleteButton_Click"
+                                                    IsEnabled="{Binding ActionsEnabled}"
+                                                    Visibility="{Binding CompleteActionVisibility}">
+                                                    <TextBlock
+                                                        Text="Complete"
+                                                        TextAlignment="Center"
+                                                        TextWrapping="Wrap" />
+                                                </Button>
+                                                <TextBlock
+                                                    Grid.Row="1"
+                                                    Grid.Column="2"
+                                                    HorizontalAlignment="Stretch"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="Completed"
+                                                    TextAlignment="Center"
+                                                    TextWrapping="Wrap"
+                                                    Visibility="{Binding CompletedLabelVisibility}" />
+                                            </Grid>
+                                            <Border
+                                            Padding="12"
+                                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Visibility="{Binding GalleryVisibility}">
+                                            <StackPanel Spacing="12">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                        Text="Screenshots" />
+                                                    <Button
+                                                        Grid.Column="1"
+                                                        Content="Refresh"
+                                                        Tag="{Binding}"
+                                                        Click="SessionRefreshGalleryButton_Click"
+                                                        IsEnabled="{Binding GalleryRefreshEnabled}" />
+                                                </Grid>
+                                                <TextBlock
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding GalleryStatusLabel}"
+                                                    TextWrapping="Wrap"
+                                                    Visibility="{Binding GalleryStatusVisibility}" />
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding GallerySelectionLabel}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="Click to select. Ctrl+click adds or removes captures. Shift+click selects a range. Ctrl+Space toggles the focused capture. Ctrl+A selects all. Esc clears selection."
+                                                    TextWrapping="Wrap" />
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <TextBox
+                                                        Grid.Column="0"
+                                                        Tag="{Binding}"
+                                                        PlaceholderText="Filter by name, file, app, format..."
+                                                        Text="{Binding FilterText, Mode=OneWay}"
+                                                        TextChanged="GalleryFilterTextBox_TextChanged"
+                                                        AutomationProperties.Name="Filter screenshots" />
+                                                    <ComboBox
+                                                        Grid.Column="1"
+                                                        Tag="{Binding}"
+                                                        MinWidth="152"
+                                                        SelectedIndex="{Binding SortModeIndex, Mode=OneWay}"
+                                                        SelectionChanged="GallerySortComboBox_SelectionChanged"
+                                                        AutomationProperties.Name="Sort screenshots">
+                                                        <ComboBoxItem Content="Manual order" />
+                                                        <ComboBoxItem Content="Newest first" />
+                                                        <ComboBoxItem Content="Oldest first" />
+                                                        <ComboBoxItem Content="Largest first" />
+                                                        <ComboBoxItem Content="Name A to Z" />
+                                                    </ComboBox>
+                                                </Grid>
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding GalleryViewSummaryLabel}"
+                                                    TextWrapping="Wrap" />
+                                                <Border
+                                                    Padding="12"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Visibility="{Binding DetailsVisibility}">
+                                                    <StackPanel Spacing="8">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                            <TextBlock
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                Text="Image details" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                FontSize="12"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="{Binding SelectedCaptureDetails.SequenceLabel}" />
+                                                        </Grid>
+                                                        <TextBlock
+                                                            FontSize="16"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                            Text="{Binding SelectedCaptureDetails.DisplayNameLabel}"
+                                                            TextWrapping="Wrap" />
+                                                        <Grid
+                                                            ColumnDefinitions="*,*"
+                                                            ColumnSpacing="20"
+                                                            RowDefinitions="Auto,Auto,Auto">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Dimensions" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.DimensionsLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="File size" />
+                                                                <TextBlock Text="{Binding SelectedCaptureDetails.FileSizeLabel}" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Format" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.FormatLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Capture method" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.CaptureMethodLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="2" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Captured" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.CapturedAtLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Source application" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.SourceApplicationLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Original file" />
+                                                            <TextBlock
+                                                                Text="{Binding SelectedCaptureDetails.FileNameLabel}"
+                                                                TextWrapping="Wrap" />
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="{Binding SelectedCaptureDetails.RelativePathLabel}"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Content hash" />
+                                                            <TextBlock
+                                                                FontSize="12"
+                                                                Text="{Binding SelectedCaptureDetails.ContentHashLabel}"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ScrollViewer
+                                                    Height="420"
+                                                    HorizontalScrollMode="Disabled"
+                                                    HorizontalScrollBarVisibility="Disabled"
+                                                    VerticalScrollMode="Enabled"
+                                                    VerticalScrollBarVisibility="Auto"
+                                                    ZoomMode="Disabled">
+                                                    <ItemsRepeater
+                                                        ItemsSource="{Binding VisibleCaptures}"
+                                                        TabFocusNavigation="Local"
+                                                        XYFocusKeyboardNavigation="Enabled"
+                                                        ElementPrepared="GalleryRepeater_ElementPrepared"
+                                                        ElementClearing="GalleryRepeater_ElementClearing">
+                                                        <ItemsRepeater.Layout>
+                                                            <UniformGridLayout
+                                                                Orientation="Horizontal"
+                                                                MinItemWidth="196"
+                                                                MinItemHeight="208"
+                                                                MinColumnSpacing="12"
+                                                                MinRowSpacing="12"
+                                                                ItemsStretch="Fill" />
+                                                        </ItemsRepeater.Layout>
+                                                        <ItemsRepeater.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <ToggleButton
+                                                                    Margin="0,0,12,12"
+                                                                    Padding="0"
+                                                                    HorizontalContentAlignment="Stretch"
+                                                                    VerticalContentAlignment="Stretch"
+                                                                    Background="Transparent"
+                                                                    BorderThickness="0"
+                                                                    IsTabStop="True"
+                                                                    CanDrag="True"
+                                                                    AllowDrop="True"
+                                                                    Tag="{Binding}"
+                                                                    Click="GalleryCaptureCard_Click"
+                                                                    KeyDown="GalleryCaptureCard_KeyDown"
+                                                                    DragStarting="GalleryCaptureCard_DragStarting"
+                                                                    DropCompleted="GalleryCaptureCard_DropCompleted"
+                                                                    DragOver="GalleryCaptureCard_DragOver"
+                                                                    Drop="GalleryCaptureCard_Drop"
+                                                                    DoubleTapped="GalleryCaptureCard_DoubleTapped"
+                                                                    AutomationProperties.Name="{Binding AccessibilityLabel}">
+                                                                    <ToggleButton.ContextFlyout>
+                                                                        <MenuFlyout>
+                                                                            <MenuFlyoutItem
+                                                                                Text="View full resolution"
+                                                                                Click="GalleryCaptureOpenFullResolutionMenuFlyoutItem_Click" />
+                                                                            <MenuFlyoutItem
+                                                                                Text="Rename screenshot"
+                                                                                Click="GalleryCaptureRenameMenuFlyoutItem_Click" />
+                                                                            <MenuFlyoutItem
+                                                                                Text="Move to project trash"
+                                                                                Click="GalleryCaptureMoveToTrashMenuFlyoutItem_Click" />
+                                                                        </MenuFlyout>
+                                                                    </ToggleButton.ContextFlyout>
+                                                                    <!-- Keep pointer hit-testing on the card so its AllowDrop and routed drag events receive the input. -->
+                                                                    <Grid IsHitTestVisible="False">
+                                                                        <StackPanel Spacing="6">
+                                                                            <Border
+                                                                                Height="120"
+                                                                                Padding="4"
+                                                                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                                                BorderThickness="1"
+                                                                                CornerRadius="6">
+                                                                                <Grid>
+                                                                                    <Image
+                                                                                        x:Name="GalleryThumbnailImage"
+                                                                                        Stretch="Uniform"
+                                                                                        Visibility="Collapsed" />
+                                                                                    <TextBlock
+                                                                                        x:Name="GalleryThumbnailStatusTextBlock"
+                                                                                        HorizontalAlignment="Center"
+                                                                                        VerticalAlignment="Center"
+                                                                                        FontSize="12"
+                                                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                                        Text="Loading preview..."
+                                                                                        TextAlignment="Center"
+                                                                                        TextWrapping="Wrap" />
+                                                                                </Grid>
+                                                                            </Border>
+                                                                            <TextBlock
+                                                                                FontWeight="SemiBold"
+                                                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                                Text="{Binding DisplayNameLabel}"
+                                                                                TextWrapping="Wrap" />
+                                                                            <TextBlock
+                                                                                FontSize="11"
+                                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                                Text="{Binding SequenceLabel}"
+                                                                                Visibility="{Binding SequenceDetailsVisibility}"
+                                                                                TextWrapping="Wrap" />
+                                                                            <TextBlock
+                                                                                FontSize="12"
+                                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                                Text="{Binding FileNameLabel}"
+                                                                                MaxLines="2"
+                                                                                TextWrapping="Wrap"
+                                                                                TextTrimming="CharacterEllipsis" />
+                                                                        </StackPanel>
+                                                                        <Border
+                                                                            x:Name="GalleryCardSelectionBorder"
+                                                                            BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                                                            BorderThickness="2"
+                                                                            CornerRadius="8"
+                                                                            IsHitTestVisible="False"
+                                                                            Opacity="0" />
+                                                                    </Grid>
+                                                                </ToggleButton>
+                                                            </DataTemplate>
+                                                        </ItemsRepeater.ItemTemplate>
+                                                    </ItemsRepeater>
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+
+                    </Grid>
+                </Grid>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</Page>
