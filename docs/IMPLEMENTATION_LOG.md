@@ -1742,3 +1742,14 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - Bumped the packaged Windows test build to **0.1.17.0**. PR #96 merged into `feature/v1-development` at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`.
 - Windows CI [#52493489615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489615) passed formatting, Release build, and automated tests. MSIX packaging [#52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563) passed package inspection/hygiene and uploaded artifact [ShotBinder-Windows-x64-MSIX](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563).
 - **Manual acceptance is still pending:** the packaged Skip/Keep UI procedure is recorded under P6-03 in `docs/TESTING.md`. No claim is made that the user has run that Windows test yet.
+
+
+## 2026-12-29 — P6-04 clipboard owner source metadata implementation
+
+- Extended the clipboard API boundary to identify the process that owns the current clipboard. The Win32 adapter follows `GetClipboardOwner` → `GetWindowThreadProcessId` → `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` → `QueryFullProcessImageNameW`.
+- `FileVersionInfo.FileDescription` is preferred as the display name; the process executable name is the fallback when version metadata is missing. Generic Windows broker processes (Application Frame Host, Runtime Broker, Shell Experience Host, Start Menu Experience Host, svchost, and dwm) and inaccessible/vanished owners return no attribution.
+- `ClipboardDataCopier` snapshots the source name while the clipboard is open and carries it in `ClipboardImageData`. An unavailable owner or expected lookup failure is normalized to `Unknown`; the image copy continues. `ClipboardCaptureProcessor` stores that value in `CaptureItem.SourceAppName`, which is already shown in the gallery's Source application detail.
+- Source identification uses the actual clipboard owner HWND. No `GetForegroundWindow` lookup or foreground-app heuristic is present. Manual image imports leave SourceAppName NULL because they have no clipboard owner.
+- Added fake-API tests for a known owner, missing owner, and owner-lookup failure. Extended the 20-capture clipboard pipeline integration proof to assert source metadata is present on committed and reloaded SQLite records.
+- Added the P6-04 manual Windows test procedure to `docs/TESTING.md` and documented the native API chain and fallback behavior in `docs/WINDOWS_INTEGRATION.md`.
+- Bumped the packaged Windows test build to **0.1.18.0**. CI and packaged Windows manual acceptance are pending; P6-04 is not marked complete yet.
