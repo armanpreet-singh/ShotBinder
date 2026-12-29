@@ -44,7 +44,7 @@ public sealed class CaptureGalleryViewTests
 
         Assert.Equal(new[] { First.Id, Second.Id, Third.Id }, result.Select(capture => capture.Id));
         Assert.Equal(new[] { Third.Id, First.Id, Second.Id }, input.Select(capture => capture.Id));
-        Assert.Equal(new[] { 1, 2, 3 }, input.Select(capture => capture.Sequence));
+        Assert.Equal(new[] { 3, 1, 2 }, input.Select(capture => capture.Sequence));
     }
 
     [Fact]
