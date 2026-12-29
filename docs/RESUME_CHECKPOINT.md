@@ -8,16 +8,17 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/v1-development`
+**Current task branch:** `feat/p6-04-source-application-metadata`
 
 ## Recovery snapshot
 
 - **Current milestone:** Phase 6 — screenshot intelligence is in progress.
-- **Current next implementation task:** P6-04 — add best-effort source application metadata. P6-01 and P6-02 are complete; P6-03 implementation is merged, with packaged Windows acceptance still queued for the batched manual test cycle.
-- **Current integration branch:** `feature/v1-development`, head `4c375532e9c1bf2100709335133ed14a22059ee5`.
+- **Current implementation task:** P6-04 — add best-effort source application metadata. P6-01 and P6-02 are complete; P6-03 implementation is merged, with packaged Windows acceptance still queued for the batched manual test cycle.
+- **Current integration branch:** `feature/v1-development`, head `4a10e7e0adcd409c7a1dbdae955b508f1228fe35`.
+- **Current feature branch:** `feat/p6-04-source-application-metadata`, current head `5d63adcc7e7c0b936620b9bafb174dcf5f10dd6f`. The clipboard owner process is resolved using the owner HWND and PID, not foreground focus; unknown or generic Windows broker owners map to `Unknown`. API fake tests and clipboard pipeline assertions are added. CI and package verification are pending.
 - **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 both passed.
 - **P6-03 package:** version **0.1.17.0**. The unsigned `ShotBinder-Windows-x64-MSIX` artifact is available from [package run #52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563). The build passed package inspection and hygiene. The P6-03 manual Skip/Keep acceptance has not yet been reported by the user.
-- **Current task branch:** `feature/v1-development`. P6-03 source, test coverage, package version, roadmap, changelog, implementation log, resume checkpoint, and manual test procedure are integrated.
+- **P6-03 integration:** Source, automated test coverage, package version, roadmap, changelog, implementation log, resume checkpoint, and manual test procedure are integrated in `feature/v1-development`.
 - **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
 - **P5-08 fix:** Initial drag/drop failure was caused by hit-testing on the inner card content Grid. Setting `IsHitTestVisible="False"` on that Grid routes pointer input to the outer ToggleButton that owns the drag/drop handlers. The user confirmed the corrected 0.1.16.0 package works.
 - **Windows verification:** Integration CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed on the integration head.
@@ -609,3 +610,13 @@
 - Windows CI run [#52493489615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489615) and actual ShotBinder MSIX package run [#52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563) passed. Package version is 0.1.17.0; its unsigned MSIX artifact is available in the package run and expires 2027-01-05.
 - P6-03 automated tests prove project-wide duplicate lookup, Skip creates no row and leaves the pre-existing original unchanged, and Keep commits a separate capture with the same hash. The packaged Windows UI test remains pending; do not claim manual acceptance until user confirmation.
 - Next implementation task from the handoff: P6-04 — if the clipboard owner process can be determined reliably, store its app name; otherwise store `Unknown`. The foreground app must never be labelled as the source without evidence.
+
+
+## 2026-12-29 resume update — P6-04 source application metadata in progress
+
+- Working branch: `feat/p6-04-source-application-metadata`, based on integration head `4a10e7e0adcd409c7a1dbdae955b508f1228fe35`.
+- Implemented owner-process attribution using the HWND returned by Win32 `GetClipboardOwner`, mapping through `GetWindowThreadProcessId`, and querying the owning process image path with `QueryFullProcessImageNameW`. Prefer executable FileDescription; use executable name when the description is unavailable.
+- Generic Windows broker hosts and inaccessible/vanished owner processes produce the literal `Unknown`. The capture operation continues. There is no foreground-window API call in the implementation.
+- The copied clipboard payload carries its source app name through `ClipboardCaptureProcessor` into persisted `CaptureItem.SourceAppName`. Gallery details already display this field. Manual file import remains without a clipboard source name.
+- Added fake clipboard API test coverage for known owner, missing owner, and lookup exception; extended the 20-capture pipeline integration test to verify persisted source values. Added P6-04 manual test instructions.
+- Packaged Windows test version: **0.1.18.0**. P6-04 remains unchecked until latest-head Windows CI and packaged UI attribution acceptance are verified.
