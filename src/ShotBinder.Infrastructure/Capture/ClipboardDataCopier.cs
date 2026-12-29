@@ -125,7 +125,7 @@ public sealed class ClipboardDataCopier
             return null;
         }
 
-        // Process image metadata is intentionally queried only after clipboard access has ended.
+        // Carry only the captured owner PID; the capture worker resolves process metadata later.
         return new ClipboardImageData(
             copiedFormat.Value,
             copiedFormatId,
