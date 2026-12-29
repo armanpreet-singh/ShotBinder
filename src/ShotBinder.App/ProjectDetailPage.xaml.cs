@@ -1030,6 +1030,10 @@ public sealed partial class ProjectDetailPage : Page
         args.Data.RequestedOperation = DataPackageOperation.Move;
         args.AllowedOperations = DataPackageOperation.Move;
         args.DragUI.SetContentFromDataPackage();
+        _logger.LogInformation(
+            "Capture gallery drag started. SessionId={SessionId}, CaptureId={CaptureId}",
+            sessionItem.Session.Id,
+            draggedItem.Capture.Id);
     }
 
     private void GalleryCaptureCard_DragOver(object sender, DragEventArgs args)
@@ -1071,6 +1075,11 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         args.AcceptedOperation = DataPackageOperation.Move;
+        _logger.LogInformation(
+            "Capture gallery drop received. SessionId={SessionId}, CaptureId={CaptureId}, TargetCaptureId={TargetCaptureId}",
+            sessionItem.Session.Id,
+            draggedCaptureId,
+            targetItem.Capture.Id);
         var deferral = args.GetDeferral();
         try
         {
