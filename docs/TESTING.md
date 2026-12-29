@@ -1100,3 +1100,22 @@ This is recorded as a user-confirmed manual acceptance result. The user did not 
 - The user retested the corrected packaged build and confirmed drag/drop now works. P5-08 is accepted; the user confirms the complete P5-07 through P5-13 gallery batch works.
 - Corrected source was included in the gallery integration PR #92, merged into `feature/v1-development`. Post-merge Windows CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and Windows MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed.
 - No claim is made about automated UI drag simulation; the drag/drop result is the user's manual Windows confirmation.
+
+
+## Exact duplicate screenshot handling manual Windows test (P6-03)
+
+Run this procedure on a packaged Windows x64 build containing P6-03 or later. Use a disposable project, at least two sessions, and a supported image whose exact bytes can be copied or imported repeatedly. Keep an independent copy of the source image for repeat attempts.
+
+1. Open the disposable project and start a session. Capture/import the chosen image once. Confirm it is saved as a normal capture and appears in the gallery.
+2. Copy or import the exact same image bytes again. Confirm a **Duplicate screenshot detected** dialog appears and identifies the existing capture(s). The dialog must offer **Skip duplicate** and **Keep another copy**.
+3. Choose **Skip duplicate**. Confirm the capture count and gallery remain unchanged, no new capture record or thumbnail is created, and the existing original file remains present and byte-for-byte unchanged.
+4. Repeat the same exact image and choose **Keep another copy**. Confirm the new capture is saved with a distinct capture ID and canonical original path, while both records have the same persisted `sha256:` hash. Confirm the first capture's original and metadata remain unchanged.
+5. Repeat the duplicate test from another session in the same project. Confirm matching hashes from other sessions in the same project are detected, and Skip/Keep has the same behavior. Use a separate project and confirm duplicates in the first project do not trigger a prompt in the second project.
+6. Repeat once through clipboard capture and once through the **Import image** picker. Confirm both entry points use the same duplicate decision behavior.
+7. Capture/import a different image and confirm it is saved without a duplicate prompt. Close the duplicate dialog without choosing Keep and confirm the safe default is Skip.
+8. Refresh and reopen the project. Confirm only kept captures have database rows and gallery cards. Confirm their originals are present, hashes remain stable, and skipped candidates did not replace or delete any existing capture.
+9. Compare the original files and capture rows for all existing matches before and after the test. Confirm no existing capture, original file, thumbnail, or trash entry was automatically deleted or changed by duplicate handling.
+
+**Expected behavior:** exact SHA-256 equality within the current project triggers a decision before a new capture record is committed. Skip leaves existing captures untouched and discards only the newly staged candidate. Keep stores another independent capture. Different content is accepted normally. A duplicate in another project is not considered a match.
+
+Record packaged version, Windows build, source commit, project/session IDs, before/after capture counts, duplicate hashes, selected decision for each attempt, original-file integrity, and any dialog/status or log failures in the implementation log and resume checkpoint. P6-03 remains unchecked until the packaged manual acceptance result is recorded.
