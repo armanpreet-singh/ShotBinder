@@ -17,7 +17,8 @@ namespace ShotBinder.Infrastructure.Projects;
 /// service verifies the promoted bytes against the normalized image, computes its SHA-256
 /// fingerprint, and inserts the metadata in one transaction while the session is Capturing.
 /// It does not create thumbnails, update session state, or clean up orphan files after a failed
-/// metadata transaction; interrupted-operation recovery remains P11-01.
+/// metadata transaction; interrupted-operation recovery remains P11-01. When the user explicitly
+/// skips an identified duplicate, only that new uncommitted candidate original is discarded.
 /// </remarks>
 public sealed class CaptureCommitService
 {
