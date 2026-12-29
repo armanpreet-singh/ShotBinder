@@ -1,6 +1,6 @@
 # ShotBinder Resume Checkpoint
 
-**Last verified:** 2026-12-27  
+**Last verified:** 2026-12-29  
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder (`shotbinder`)  
 **Solution:** `ShotBinder.sln`  
@@ -8,15 +8,19 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/p5-06-single-selection`
+**Current task branch:** `feature/v1-development`
 
 ## Recovery snapshot
 
-- **Last task satisfying its documented manual acceptance gate:** P2-14 — storage repository tests. P3-01 through P3-07 and P3-09 implementation work is merged, but their interactive/manual Windows acceptance remains outstanding. P3-08 is domain-only; P3-10 manual UI acceptance is pending.
-- **Current milestone:** Phase 5 — Build the gallery and image management (in progress).
-- **Current task:** P5-06 — Add single selection to the screenshot gallery. Implementation is on `feature/p5-06-single-selection`; Windows CI and manual interaction acceptance are pending. P5-05 PR #58 Windows CI passed, but its 500-capture virtualization acceptance remains outstanding. P5-04 manual gallery acceptance and the P4-10 through P4-15 interactive acceptance items remain outstanding.
-- **Last merged feature implementation:** P5-05 — virtualized screenshot gallery, merged in PR [#58](https://github.com/armanpreet-singh/ShotBinder/pull/58) at `a1329865e0763a423b04695447b69e3babbc01df`. Windows Actions run [#52056760152](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52056760152) passed toolchain verification, the packaged WinUI probe, restore, formatting, Release build, and automated tests. Manual P5-05 500-capture virtualization acceptance remains outstanding. P5-04 manual gallery acceptance and P4-15 real 20-screenshot Snipping Tool acceptance remain outstanding.
-- **Current implementation task:** P5-06 — Add single selection on `feature/p5-06-single-selection`. Gallery capture cards are accessible ToggleButtons; the page enforces one selected capture, preserves selection through element recycling and refresh when the capture remains, and resets it on collapse/navigation or Undo of the selected capture. Selection is transient UI state and does not modify the project database. P5-06 Windows CI and manual acceptance are pending. P5-05 PR #58 CI passed, while its 500-capture acceptance remains outstanding. P5-04 manual gallery acceptance and P4-10 through P4-15 interactive acceptance remain outstanding.
+- **Current milestone:** Phase 5 — gallery and image management is complete.
+- **Current next task:** P6-01 — record image metadata at ingest. Phase 6 through Phase 11 work remains ahead; the roadmap also retains earlier P1/P3 manual UI acceptance items that have not been closed.
+- **Current integration branch:** `feature/v1-development`, head `e9194b7389f8df455a41dd4be4a808e2a08185b9`.
+- **Gallery integration:** PR #92 merged the stacked gallery branch into `feature/v1-development`. The package manifest is 0.1.16.0.
+- **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
+- **P5-08 fix:** Initial drag/drop failure was caused by hit-testing on the inner card content Grid. Setting `IsHitTestVisible="False"` on that Grid routes pointer input to the outer ToggleButton that owns the drag/drop handlers. The user confirmed the corrected 0.1.16.0 package works.
+- **Windows verification:** Integration CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed on the integration head.
+- **Release state:** The feature stack is integrated and accepted for the gallery milestone. Promote `feature/v1-development` to `main` through a reviewed release PR. The 0.1.16.0 MSIX is an unsigned test package, not a signed public release installer.
+
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
 - **PR #32:** Merged at `9d8693eeb38d50ade3a1ce34206472f18d898ac7` with P3-05 project rename. PR-head run #128 and post-merge run #131 passed.
