@@ -4,7 +4,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 6 — Add screenshot intelligence (in progress)  
 **Branch:** feature/v1-development  
-**Current implementation focus:** P6-03 — Add duplicate handling UI  
+**Current implementation focus:** P6-04 — Add best-effort source application metadata (P6-03 packaged manual acceptance remains queued)  
 **Manual acceptance:** The user confirmed P4-15 and P5-04 through P5-13 pass on packaged Windows build 0.1.16.0 (2026-12-29)  
 **Completed:** 53 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
@@ -100,7 +100,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 - [x] **P6-01** — Record image metadata at ingest — Each committed capture stores UTC capture time, width, height, saved byte size, normalized image MIME/format, capture method, canonical original path, and sequence. Automated import coverage verifies the persisted metadata and confirms the source file remains unchanged; invalid/unsupported image files are surfaced with a clear import status. PR #94 merged at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a`; Windows CI run [#52472319647](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52472319647) passed.
 - [x] **P6-02** — Add exact duplicate fingerprinting — `CaptureCommitService` verifies the canonical saved PNG against the validated payload while calculating SHA-256 incrementally with a 64 KiB buffer; the `sha256:`-prefixed lowercase hexadecimal digest is persisted in `Captures.Hash`. A regression test confirms two distinct files with identical bytes persist identical fingerprints. PR #95 merged at `866d02a37e31dc501241e29eedf641fb792c7b40`; Windows CI run [#52473261979](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52473261979) passed.
-- [ ] **P6-03** — Add duplicate handling UI
+- [ ] **P6-03** — Add duplicate handling UI — Implementation merged in PR #96 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`. Windows CI [#52493489615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489615) and MSIX packaging [#52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563) passed. Automated tests cover Skip/Keep and preservation of existing originals; packaged manual acceptance remains pending (see the P6-03 procedure in docs/TESTING.md).
 - [ ] **P6-04** — Add best-effort source application metadata
 - [ ] **P6-05** — Add editable filename suggestions
 - [ ] **P6-06** — Run the Windows OCR feasibility spike
