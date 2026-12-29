@@ -131,7 +131,7 @@ public sealed class ClipboardDataCopier
             copiedFormatId,
             clipboardSequenceNumber,
             copiedBytes,
-            GetClipboardOwnerProcessName(clipboardOwnerProcessId));
+            clipboardOwnerProcessId);
     }
 
     private uint? GetClipboardOwnerProcessId()
@@ -150,34 +150,6 @@ public sealed class ClipboardDataCopier
             System.Diagnostics.Debug.WriteLine(
                 $"Clipboard owner process could not be identified ({exception.GetType().FullName}).");
             return null;
-        }
-    }
-
-    private string GetClipboardOwnerProcessName(uint? processId)
-    {
-        if (processId is not { } ownerProcessId || ownerProcessId == 0)
-        {
-            return "Unknown";
-        }
-
-        try
-        {
-            var sourceAppName = _clipboardApi.GetProcessDisplayName(ownerProcessId);
-            return string.IsNullOrWhiteSpace(sourceAppName)
-                ? "Unknown"
-                : sourceAppName.Trim();
-        }
-        catch (Exception exception) when (
-            exception is Win32Exception
-                or UnauthorizedAccessException
-                or IOException
-                or InvalidOperationException
-                or ArgumentException)
-        {
-            // Image capture must remain available when best-effort attribution fails.
-            System.Diagnostics.Debug.WriteLine(
-                $"Clipboard owner application could not be identified ({exception.GetType().FullName}).");
-            return "Unknown";
         }
     }
 
