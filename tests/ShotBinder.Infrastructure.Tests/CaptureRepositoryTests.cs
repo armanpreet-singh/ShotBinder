@@ -323,6 +323,7 @@ public sealed class CaptureRepositoryTests
 
         var renamed = await repository.GetByIdAsync(capture.Id, cancellationToken);
         Assert.Equal("Payment confirmation", renamed?.DisplayName);
+        Assert.Equal(capture.Id, renamed?.Id);
         Assert.Equal(capture.RelativePath, renamed?.RelativePath);
         Assert.Equal(capture.ThumbnailPath, renamed?.ThumbnailPath);
         Assert.Equal(capture.Hash, renamed?.Hash);

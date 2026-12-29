@@ -8,21 +8,21 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feat/p6-04-source-application-metadata`
+**Current task branch:** `feat/p6-05-editable-filename-suggestions`
 
 ## Recovery snapshot
 
 - **Current milestone:** Phase 6 — screenshot intelligence is in progress.
-- **Current implementation task:** P6-04 — add best-effort source application metadata. P6-01 and P6-02 are complete; P6-03 implementation is merged, with packaged Windows acceptance still queued for the batched manual test cycle.
-- **Current integration branch:** `feature/v1-development`, head `4a10e7e0adcd409c7a1dbdae955b508f1228fe35`.
-- **Current feature branch:** `feat/p6-04-source-application-metadata`. The UI-thread callback snapshots only the clipboard owner PID and copied bytes; the bounded capture worker resolves process display metadata and persists it, with `Unknown` for missing or brokered owners. Fake-API and 20-image integration tests cover lookup timing, known labels, and safe fallback. CI and package verification are pending.
-- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 both passed.
-- **P6-03 package:** version **0.1.17.0**. The unsigned `ShotBinder-Windows-x64-MSIX` artifact is available from [package run #52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563). The build passed package inspection and hygiene. The P6-03 manual Skip/Keep acceptance has not yet been reported by the user.
-- **P6-03 integration:** Source, automated test coverage, package version, roadmap, changelog, implementation log, resume checkpoint, and manual test procedure are integrated in `feature/v1-development`.
+- **Current implementation task:** P6-05 — add editable filename suggestions. P6-01 and P6-02 are merged with passing Windows CI; P6-03 implementation is merged with CI/MSIX passed but packaged Skip/Keep acceptance remains pending; P6-04 implementation is merged with final-head Windows CI and MSIX packaging passed, while packaged source-attribution acceptance remains pending.
+- **Current integration branch:** `feature/v1-development`, head `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`.
+- **Current feature branch:** `feat/p6-05-editable-filename-suggestions`, created from the current integration head. P6-05 derives an editable gallery display-name suggestion from sequence, local capture time, and the source application when known. Saving updates only the existing display-name metadata; original and thumbnail paths, capture ID, hash, and bytes remain unchanged.
+- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 passed. PR #97 merged P6-04 at `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`; final-head Windows CI #52496593703 and MSIX packaging #52496593710 passed.
+- **P6-03 package:** version **0.1.17.0**. The unsigned `ShotBinder-Windows-x64-MSIX` artifact is available from [package run #52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563). Packaged Skip/Keep acceptance has not yet been reported.
+- **P6-04 package:** version **0.1.18.0**. The unsigned test MSIX artifact is available from [package run #52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710). Packaged source-attribution acceptance has not yet been reported.
+- **P6-05 package target:** version **0.1.19.0**. Final-head Windows CI, actual MSIX packaging, and the packaged manual suggestion/immutability test are pending.
 - **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
-- **P5-08 fix:** Initial drag/drop failure was caused by hit-testing on the inner card content Grid. Setting `IsHitTestVisible="False"` on that Grid routes pointer input to the outer ToggleButton that owns the drag/drop handlers. The user confirmed the corrected 0.1.16.0 package works.
-- **Windows verification:** Integration CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed on the integration head.
-- **Release state:** The feature stack is integrated and accepted for the gallery milestone. Promote `feature/v1-development` to `main` through a reviewed release PR. The 0.1.16.0 MSIX is an unsigned test package, not a signed public release installer.
+- **Windows verification:** Integration CI run [#52496593703](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593703) and MSIX packaging run [#52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710) passed on P6-04 final head before it was merged.
+- **Release state:** Continue integration work on `feature/v1-development`. Do not promote to `main` as part of an individual feature task. Existing packages are unsigned development test packages, not public release installers.
 
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
 - **PR #31:** Merged at `2cdeb03529375253b634f99bf1ed9b8be284672d` with P3-03 counts and P3-04 project opening. Post-merge Windows run #127 passed.
@@ -620,3 +620,11 @@
 - The copied clipboard payload carries its source app name through `ClipboardCaptureProcessor` into persisted `CaptureItem.SourceAppName`. Gallery details already display this field. Manual file import remains without a clipboard source name.
 - Added fake clipboard API test coverage for known owner, missing owner, and lookup exception; extended the 20-capture pipeline integration test to verify persisted source values. Added P6-04 manual test instructions.
 - Packaged Windows test version: **0.1.18.0**. P6-04 remains unchecked until latest-head Windows CI and packaged UI attribution acceptance are verified.
+
+## 2026-12-29 resume update — P6-05 editable filename suggestions
+
+- P6-04 PR #97 is merged into `feature/v1-development` at `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`. Final-head Windows CI [#52496593703](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593703) and actual ShotBinder MSIX packaging [#52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710) passed on package version 0.1.18.0. Its packaged manual source-attribution acceptance remains pending.
+- Started P6-05 on `feat/p6-05-editable-filename-suggestions`, based on integration head `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`.
+- P6-05 adds a Core suggestion helper and pre-fills the existing F2/context-menu rename dialog with sequence, local capture time, and source app when known. The field remains editable; Save updates only `Captures.DisplayName`, Cancel leaves it unchanged, and blank Save restores automatic sequence labels. No OCR or database migration is involved.
+- Automated tests cover source/time/sequence composition, missing/Unknown source, Windows filename sanitization, source label length, and stable capture/original metadata. The packaged manual checklist is in `docs/TESTING.md`.
+- Package version is 0.1.19.0. Next: review the feature branch, run final-head Windows CI and actual MSIX packaging, open a PR into `feature/v1-development`, and retain P6-05 as unchecked until packaged manual acceptance is reported. `main` is not part of this task.

@@ -138,6 +138,8 @@ P5-09 adds nullable Captures.DisplayName as a user-facing label. The value is in
 
 Rename updates only this column in a transaction scoped by both capture ID and owning session ID. It does not change capture sequence, capture time, content hash, file metadata, original bytes, or thumbnail bytes. Schema-v1 databases receive the additive migration when opened after project identity validation.
 
+P6-05 derives an editable initial suggestion from the capture sequence, local capture timestamp, and source application when that source is known. An unavailable or `Unknown` source is omitted rather than inferred. The suggestion is prefilled in the existing rename dialog; only an explicit Save writes the edited value to `Captures.DisplayName`. No schema migration or new metadata column is required. Capture ID, original and thumbnail relative paths, content hash, and file bytes remain unchanged. The generated text is a gallery display name, not a filesystem rename, and does not use OCR or network services.
+
 ## Capture trash metadata (P5-10, SQLite schema v3)
 
 Schema v3 adds `CaptureTrash`, a recovery metadata table for captures moved out of the active gallery. It retains the original capture ID, owning session ID, pre-delete display sequence, capture timestamp/method, canonical original and thumbnail relative paths, dimensions, byte size, MIME type, content hash, source application, optional display name, deletion timestamp, operation ID, and project-relative trash directory. A session foreign key prevents trash metadata from becoming detached from its owning project/session. Indexes on deletion time and session ID support future trash browsing and restoration.

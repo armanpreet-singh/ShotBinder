@@ -1289,17 +1289,34 @@ public sealed partial class ProjectDetailPage : Page
 
         var displayNameTextBox = new TextBox
         {
-            Header = "Display name",
-            PlaceholderText = "Leave blank to use automatic capture numbering",
-            Text = galleryItem.Capture.DisplayName ?? string.Empty,
+            Header = "Suggested display name",
+            PlaceholderText = "Clear to restore automatic capture numbering",
+            Text = galleryItem.Capture.DisplayName
+                ?? CaptureFileNameSuggestion.Create(galleryItem.Capture),
             MaxLength = CaptureItem.MaximumDisplayNameLength,
             MinWidth = 320,
+        };
+
+        var dialogContent = new StackPanel
+        {
+            Spacing = 8,
+            Children =
+            {
+                displayNameTextBox,
+                new TextBlock
+                {
+                    Text = "Suggested from the capture sequence, local capture time, and source application when known. Saving changes only the gallery display name. The original screenshot filename, path, ID, and contents remain unchanged.",
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 12,
+                    Opacity = 0.8,
+                },
+            },
         };
 
         var dialog = new ContentDialog
         {
             Title = "Rename screenshot",
-            Content = displayNameTextBox,
+            Content = dialogContent,
             PrimaryButtonText = "Save",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
