@@ -576,3 +576,12 @@
 - Selection is cleared whenever search/sort changes; Ctrl+A/range use visible results. Drag/drop is disabled unless view is unfiltered Manual order.
 - Added Core tests and P5-13 Windows acceptance checklist. Package bumped to 0.1.16.0. No P5-13 CI result is yet available.
 - **Next:** static review, run P5-13 Windows CI, fix any regressions, open stacked PR, then all Phase 5 gallery chunks P5-07 through P5-13 are ready for the single batched manual test.
+
+
+## 2026-12-29 resume update — gallery acceptance and P5-08 drag/drop defect
+
+- User completed the batched packaged Windows acceptance cycle on build 0.1.16.0.
+- User-confirmed passing: P5-07 multi-selection and P5-09 through P5-13 (rename, trash, details panel, full-resolution viewer, and sorting/filtering).
+- P5-08 drag/drop reorder is the sole reported failure: drag-and-drop does not work. The user did not specify whether dragging fails to start, whether the drop target rejects it, or whether persistence fails.
+- Inspected the WinUI card: drag handlers and `CanDrag`/`AllowDrop` live on an outer `ToggleButton`, while pointer-hit-testable visuals are nested inside it. Microsoft documents that `AllowDrop` must be enabled on the event source and drop target for routed drag/drop events. Updated the card's content root to be non-hit-testable so pointer input resolves to the card, and added drag-start/drop-received log entries.
+- Next: validate Windows CI and package the corrected 0.1.16.0 source. User must retest P5-08 in the new package; do not mark P5-08 accepted or merge PR #92 until that passes.
