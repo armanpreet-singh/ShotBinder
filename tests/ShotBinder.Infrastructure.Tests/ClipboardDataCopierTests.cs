@@ -19,8 +19,10 @@ public sealed class ClipboardDataCopierTests
         using var api = new FakeClipboardDataApi
         {
             AvailableFormats = [RegisteredPngFormatId, CfDibV5],
+            ClipboardOwnerProcessId = 123,
         };
         api.GlobalDataByFormat[RegisteredPngFormatId] = [1, 2, 3, 4];
+        api.ClipboardOwnerProcessName = "Snipping Tool";
         var copier = new ClipboardDataCopier(api);
 
         var copied = copier.TryCopyAvailableImage(OwnerWindow);
@@ -30,6 +32,10 @@ public sealed class ClipboardDataCopierTests
         Assert.Equal(RegisteredPngFormatId, copied.FormatId);
         Assert.Equal(73u, copied.SequenceNumber);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, copied.Data.ToArray());
+        Assert.Equal((uint?)123, copied.SourceProcessId);
+        Assert.Equal(1, api.OwnerProcessIdLookupCallCount);
+        Assert.True(api.OwnerProcessIdLookupWasClipboardOpen);
+        Assert.Equal(0, api.ProcessNameLookupCallCount);
         Assert.Equal(OwnerWindow, api.LastOwnerWindow);
         Assert.Equal(1, api.OpenCallCount);
         Assert.Equal(1, api.CloseCallCount);
@@ -37,6 +43,45 @@ public sealed class ClipboardDataCopierTests
         Assert.Equal(1, api.GlobalLockCallCount);
         Assert.Equal(1, api.GlobalUnlockCallCount);
         Assert.All(api.AvailabilityChecks, check => Assert.True(check.WasClipboardOpen));
+    }
+
+    [Fact]
+    public void UsesUnknownWhenClipboardOwnerCannotBeIdentified()
+    {
+        using var api = new FakeClipboardDataApi
+        {
+            AvailableFormats = [RegisteredPngFormatId],
+        };
+        api.GlobalDataByFormat[RegisteredPngFormatId] = [21, 22, 23];
+        var copier = new ClipboardDataCopier(api);
+
+        var copied = copier.TryCopyAvailableImage(OwnerWindow);
+
+        Assert.NotNull(copied);
+        Assert.Null(copied.SourceProcessId);
+        Assert.Equal(new byte[] { 21, 22, 23 }, copied.Data.ToArray());
+        Assert.True(api.OwnerProcessIdLookupWasClipboardOpen);
+        Assert.Equal(0, api.ProcessNameLookupCallCount);
+    }
+
+    [Fact]
+    public void ContinuesCopyWhenClipboardOwnerProcessIdLookupFails()
+    {
+        using var api = new FakeClipboardDataApi
+        {
+            AvailableFormats = [RegisteredPngFormatId],
+            ThrowOnClipboardOwnerProcessIdLookup = true,
+        };
+        api.GlobalDataByFormat[RegisteredPngFormatId] = [31, 32, 33];
+        var copier = new ClipboardDataCopier(api);
+
+        var copied = copier.TryCopyAvailableImage(OwnerWindow);
+
+        Assert.NotNull(copied);
+        Assert.Null(copied.SourceProcessId);
+        Assert.Equal(new byte[] { 31, 32, 33 }, copied.Data.ToArray());
+        Assert.Equal(1, api.CloseCallCount);
+        Assert.Equal(0, api.ProcessNameLookupCallCount);
     }
 
     [Fact]
@@ -271,6 +316,22 @@ public sealed class ClipboardDataCopierTests
 
         public bool ThrowOnGetClipboardData { get; init; }
 
+        public bool ThrowOnClipboardOwnerProcessIdLookup { get; init; }
+
+        public bool ThrowOnProcessDisplayNameLookup { get; init; }
+
+        public uint? ClipboardOwnerProcessId { get; set; }
+
+        public string? ClipboardOwnerProcessName { get; set; }
+
+        public bool OwnerProcessIdLookupWasClipboardOpen { get; private set; }
+
+        public int OwnerProcessIdLookupCallCount { get; private set; }
+
+        public bool ProcessNameLookupWasClipboardOpen { get; private set; }
+
+        public int ProcessNameLookupCallCount { get; private set; }
+
         public bool ThrowOnCloseClipboard { get; init; }
 
         public bool[] OpenResults { get; init; } = [true];
@@ -308,6 +369,31 @@ public sealed class ClipboardDataCopierTests
         {
             Assert.True(IsClipboardOpen);
             return ClipboardSequenceNumber;
+        }
+
+        public uint? GetClipboardOwnerProcessId()
+        {
+            OwnerProcessIdLookupCallCount++;
+            OwnerProcessIdLookupWasClipboardOpen = IsClipboardOpen;
+            if (ThrowOnClipboardOwnerProcessIdLookup)
+            {
+                throw new InvalidOperationException("Simulated clipboard owner process lookup failure.");
+            }
+
+            return ClipboardOwnerProcessId;
+        }
+
+        public string? GetProcessDisplayName(uint processId)
+        {
+            ProcessNameLookupCallCount++;
+            ProcessNameLookupWasClipboardOpen = IsClipboardOpen;
+            Assert.Equal(ClipboardOwnerProcessId, processId);
+            if (ThrowOnProcessDisplayNameLookup)
+            {
+                throw new InvalidOperationException("Simulated process display name lookup failure.");
+            }
+
+            return ClipboardOwnerProcessName;
         }
 
         public bool IsClipboardFormatAvailable(uint formatId)

@@ -1119,3 +1119,20 @@ Run this procedure on packaged Windows x64 build **0.1.17.0 or later** containin
 **Expected behavior:** exact SHA-256 equality within the current project triggers a decision before a new capture record is committed. Skip leaves existing captures untouched and discards only the newly staged candidate. Keep stores another independent capture. Different content is accepted normally. A duplicate in another project is not considered a match.
 
 Record packaged version, Windows build, source commit, project/session IDs, before/after capture counts, duplicate hashes, selected decision for each attempt, original-file integrity, and any dialog/status or log failures in the implementation log and resume checkpoint. P6-03 remains unchecked until the packaged manual acceptance result is recorded.
+
+
+## Clipboard owner source application attribution manual Windows test (P6-04)
+
+Run on packaged Windows x64 build **0.1.18.0 or later** with a disposable project and a session in Capturing state. Use two applications that can copy an image to the clipboard, such as Snipping Tool and Paint.
+
+1. Start the ShotBinder session and confirm clipboard capture is armed.
+2. Copy an image from Snipping Tool. Immediately switch focus to a different foreground application (for example, Notepad) while ShotBinder processes the clipboard update. Confirm the gallery's **Source application** field shows the clipboard owner's display name (Snipping Tool or its executable name when Snipping Tool owns the data directly), or **Unknown** if Windows reports a generic broker/unavailable owner. It must never show the newly foregrounded application.
+3. Repeat from Paint or another known clipboard source. Confirm the source label identifies that clipboard owner, and the value remains the same after Refresh, page navigation, and project reopen.
+4. Confirm that the gallery detail panel displays the persisted source value, not a value recomputed from whichever application is currently in the foreground.
+5. Copy from a source whose owner process cannot be queried reliably, if one is available in the test environment. Confirm the stored/displayed label is **Unknown**, not the foreground application's name. The automated fake-API test covers a missing owner and an owner-lookup exception when this manual case cannot be reproduced.
+6. Use **Import image** to import a file. Confirm no clipboard source is fabricated for a manual import; its source application remains **Not recorded**.
+7. Compare the capture rows before and after Refresh/reopen. Confirm the `SourceAppName` value is persisted and no original image, thumbnail, hash, or capture sequence is changed by attribution.
+
+**Expected behavior:** clipboard source attribution is based only on the HWND returned by Windows `GetClipboardOwner` and its process ID. The executable file description is preferred; the executable name is a fallback. If attribution is unavailable or identifies a generic Windows broker, the saved value is `Unknown`. Foreground focus is never used as evidence. A source metadata failure must not block image capture.
+
+Record package version, Windows build, source commit, source and foreground application names for each test, displayed/persisted source values, and any unknown/failure cases in the implementation log and resume checkpoint.

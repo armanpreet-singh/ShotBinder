@@ -45,7 +45,11 @@ public sealed class ClipboardCapturePipelineTests
                 0,
                 cancellationToken).GetAwaiter().GetResult();
 
-            clipboardApi = new FakeClipboardDataApi(initialPngBytes);
+            clipboardApi = new FakeClipboardDataApi(initialPngBytes)
+            {
+                ClipboardOwnerProcessId = 123,
+                ClipboardOwnerProcessName = "Clipboard integration test",
+            };
             var listenerHost = new ClipboardListenerHost();
             pipeline = new ClipboardCapturePipeline(
                 workspace.Project,
@@ -74,6 +78,8 @@ public sealed class ClipboardCapturePipelineTests
                     cancellationToken).GetAwaiter().GetResult();
                 expectedPngBySequence.Add(index + 1, pngBytes);
                 clipboardApi.SetClipboardImage(pngBytes);
+                clipboardApi.ClipboardOwnerProcessId = index == 18 ? null : 123;
+                clipboardApi.ThrowOnProcessDisplayNameLookup = index == 19;
                 clipboardApi.AdvanceSequenceNumber();
                 SendClipboardUpdate(listenerHost);
                 Assert.True(
@@ -84,6 +90,9 @@ public sealed class ClipboardCapturePipelineTests
                     "The capture commit signal was raised without capture metadata.");
                 Assert.Equal(index + 1, committed.Sequence);
                 Assert.Equal("Clipboard", committed.CaptureMethod);
+                Assert.Equal(
+                    index >= 18 ? "Unknown" : "Clipboard integration test",
+                    committed.SourceAppName);
 
                 // A second notification for the same clipboard sequence must not create a
                 // second capture record, even when the pipeline is otherwise idle.
@@ -112,6 +121,9 @@ public sealed class ClipboardCapturePipelineTests
                 Assert.True(File.Exists(originalPath));
                 Assert.Equal(expectedPngBySequence[capture.Sequence], File.ReadAllBytes(originalPath));
                 Assert.StartsWith("sha256:", capture.Hash, StringComparison.Ordinal);
+                Assert.Equal(
+                    capture.Sequence >= 19 ? "Unknown" : "Clipboard integration test",
+                    capture.SourceAppName);
             }
         }
         finally
@@ -214,10 +226,34 @@ public sealed class ClipboardCapturePipelineTests
             _sequenceNumber++;
         }
 
+        public uint? ClipboardOwnerProcessId { get; set; }
+
+        public string? ClipboardOwnerProcessName { get; set; }
+
+        public bool ThrowOnProcessDisplayNameLookup { get; set; }
+
         public uint GetClipboardSequenceNumber()
         {
             Assert.True(Registering);
             return _sequenceNumber;
+        }
+
+        public uint? GetClipboardOwnerProcessId()
+        {
+            Assert.True(Registering);
+            return ClipboardOwnerProcessId;
+        }
+
+        public string? GetProcessDisplayName(uint processId)
+        {
+            Assert.False(Registering);
+            Assert.Equal(ClipboardOwnerProcessId, processId);
+            if (ThrowOnProcessDisplayNameLookup)
+            {
+                throw new InvalidOperationException("Simulated process display name lookup failure.");
+            }
+
+            return ClipboardOwnerProcessName;
         }
 
         public uint RegisterClipboardFormat(string formatName)

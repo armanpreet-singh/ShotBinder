@@ -81,9 +81,11 @@ The detector uses `IsClipboardFormatAvailable` and does not open the clipboard o
 - Clipboard open contention is retried up to three times with a short delay. If all attempts fail, the copier returns no image and does not call `CloseClipboard`.
 - Once open, the copier rechecks available formats and attempts registered PNG, CF_DIBV5, CF_DIB, then CF_BITMAP. A null handle or unusable representation falls through to the next candidate.
 - PNG, CF_DIBV5, and CF_DIB use clipboard-owned HGLOBAL handles. The copier checks `GlobalSize`, enforces a 256 MiB maximum, locks only while copying into a new managed byte array, and always unlocks before closing the clipboard.
+- While the clipboard is open, the UI-thread copier snapshots only the owner PID from `GetClipboardOwner` and `GetWindowThreadProcessId`. It closes the clipboard and queues the copied image. The bounded capture worker then calls `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` and `QueryFullProcessImageNameW` to resolve the executable display name. The executable's `FileDescription` is preferred; the executable name is used when version metadata is missing. If the owner cannot be queried or is a generic Windows broker (for example, Application Frame Host or Runtime Broker), store `Unknown`.
+- Do not call `GetForegroundWindow` for source attribution. Foreground focus can change after the copy and is not evidence of which process owns the clipboard data.
 - CF_BITMAP is an HBITMAP, not an HGLOBAL. The adapter copies it to a top-down 32-bit BI_RGB DIB with `GetObjectW` and `GetDIBits` while the clipboard is open. The clipboard-owned HBITMAP is not deleted or retained.
 - Every successful open is paired with `CloseClipboard` in a `finally` block. Returned `ClipboardImageData` owns its byte buffer and carries the source clipboard format and native format ID.
-- The copier returns only copied bytes. It does not decode the image, encode PNG, hash, stage, persist, or update capture metadata. P4-07 owns image decoding and lossless file output.
+- The copier returns process-owned image bytes, clipboard format metadata, and the clipboard owner PID. The single-reader capture worker resolves the application name and persists it with the capture. The UI-thread copier does not read executable metadata. It does not decode the image, encode PNG, hash, stage, persist, or update capture metadata. P4-07 owns image decoding and lossless file output.
 
 
 ## Clipboard image normalization (P4-07)

@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -68,11 +70,18 @@ public sealed class ClipboardDataCopier
             return null;
         }
 
+        ClipboardImageFormat? copiedFormat = null;
+        uint copiedFormatId = 0;
+        uint clipboardSequenceNumber = 0;
+        uint? clipboardOwnerProcessId = null;
+        byte[]? copiedBytes = null;
+
         try
         {
-            // Read the clipboard sequence while the clipboard is open so the payload can be
-            // correlated with any repeated WM_CLIPBOARDUPDATE notifications for this state.
-            var clipboardSequenceNumber = _clipboardApi.GetClipboardSequenceNumber();
+            // Read the clipboard sequence and owner PID while the clipboard is open. PID
+            // resolution is a quick HWND lookup; executable metadata is read after CloseClipboard.
+            clipboardSequenceNumber = _clipboardApi.GetClipboardSequenceNumber();
+            clipboardOwnerProcessId = GetClipboardOwnerProcessId();
 
             // Detect formats only after opening the clipboard. This avoids using an availability
             // snapshot that may have become stale between WM_CLIPBOARDUPDATE and OpenClipboard.
@@ -87,27 +96,60 @@ public sealed class ClipboardDataCopier
                     continue;
                 }
 
-                var copiedBytes = candidate.Format == ClipboardImageFormat.Bitmap
+                var candidateBytes = candidate.Format == ClipboardImageFormat.Bitmap
                     ? _clipboardApi.CopyBitmapToDib(clipboardHandle, MaximumImageBytes)
                     : CopyGlobalMemory(clipboardHandle);
 
-                if (copiedBytes is null
-                    || copiedBytes.Length == 0
-                    || copiedBytes.LongLength > MaximumImageBytes)
+                if (candidateBytes is null
+                    || candidateBytes.Length == 0
+                    || candidateBytes.LongLength > MaximumImageBytes)
                 {
                     continue;
                 }
 
-                return new ClipboardImageData(candidate.Format, candidate.FormatId, clipboardSequenceNumber, copiedBytes);
+                copiedFormat = candidate.Format;
+                copiedFormatId = candidate.FormatId;
+                copiedBytes = candidateBytes;
+                break;
             }
-
-            return null;
         }
         finally
         {
             // A successful OpenClipboard must always be paired with CloseClipboard, including
             // early returns and exceptions while copying the selected representation.
             _clipboardApi.CloseClipboard();
+        }
+
+        if (copiedFormat is null || copiedBytes is null)
+        {
+            return null;
+        }
+
+        // Carry only the captured owner PID; the capture worker resolves process metadata later.
+        return new ClipboardImageData(
+            copiedFormat.Value,
+            copiedFormatId,
+            clipboardSequenceNumber,
+            copiedBytes,
+            clipboardOwnerProcessId);
+    }
+
+    private uint? GetClipboardOwnerProcessId()
+    {
+        try
+        {
+            return _clipboardApi.GetClipboardOwnerProcessId();
+        }
+        catch (Exception exception) when (
+            exception is Win32Exception
+                or UnauthorizedAccessException
+                or IOException
+                or InvalidOperationException
+                or ArgumentException)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Clipboard owner process could not be identified ({exception.GetType().FullName}).");
+            return null;
         }
     }
 

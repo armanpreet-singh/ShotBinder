@@ -74,13 +74,13 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
 
         _owningThreadId = Environment.CurrentManagedThreadId;
         _logger = logger;
-        _dataCopier = clipboardApi is null
-            ? new ClipboardDataCopier()
-            : new ClipboardDataCopier(clipboardApi);
+        var activeClipboardApi = clipboardApi ?? new Win32ClipboardDataApi();
+        _dataCopier = new ClipboardDataCopier(activeClipboardApi);
         _processor = new ClipboardCaptureProcessor(
             project,
             session,
             commitService,
+            clipboardApi: activeClipboardApi,
             duplicateApprovalCallback: duplicateApprovalCallback);
         _queue = Channel.CreateBounded<QueuedClipboardImage>(
             new BoundedChannelOptions(queueCapacity)
