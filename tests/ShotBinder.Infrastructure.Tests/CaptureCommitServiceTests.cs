@@ -189,8 +189,10 @@ public sealed class CaptureCommitServiceTests
                 await File.ReadAllBytesAsync(firstOriginalPath, cancellationToken));
             Assert.False(File.Exists(duplicateOriginalPath));
 
-            var projectCaptures = await new CaptureRepository(
-                await OpenWritableConnectionAsync(workspace.DatabasePath, cancellationToken))
+            await using var verificationConnection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken);
+            var projectCaptures = await new CaptureRepository(verificationConnection)
                 .ListByHashAsync(first.Hash, cancellationToken);
             Assert.Single(projectCaptures);
             Assert.Equal(first.Id, projectCaptures[0].Id);
