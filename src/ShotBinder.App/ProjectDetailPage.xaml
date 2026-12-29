@@ -308,6 +308,33 @@
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Text="Click to select. Ctrl+click adds or removes captures. Shift+click selects a range. Ctrl+Space toggles the focused capture. Ctrl+A selects all. Esc clears selection."
                                                     TextWrapping="Wrap" />
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <TextBox
+                                                        Grid.Column="0"
+                                                        Tag="{Binding}"
+                                                        PlaceholderText="Filter by name, file, app, format..."
+                                                        Text="{Binding FilterText, Mode=OneWay}"
+                                                        TextChanged="GalleryFilterTextBox_TextChanged"
+                                                        AutomationProperties.Name="Filter screenshots" />
+                                                    <ComboBox
+                                                        Grid.Column="1"
+                                                        Tag="{Binding}"
+                                                        MinWidth="152"
+                                                        SelectedIndex="{Binding SortModeIndex, Mode=OneWay}"
+                                                        SelectionChanged="GallerySortComboBox_SelectionChanged"
+                                                        AutomationProperties.Name="Sort screenshots">
+                                                        <ComboBoxItem Content="Manual order" />
+                                                        <ComboBoxItem Content="Newest first" />
+                                                        <ComboBoxItem Content="Oldest first" />
+                                                        <ComboBoxItem Content="Largest first" />
+                                                        <ComboBoxItem Content="Name A to Z" />
+                                                    </ComboBox>
+                                                </Grid>
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding GalleryViewSummaryLabel}"
+                                                    TextWrapping="Wrap" />
                                                 <Border
                                                     Padding="12"
                                                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -424,7 +451,7 @@
                                                     VerticalScrollBarVisibility="Auto"
                                                     ZoomMode="Disabled">
                                                     <ItemsRepeater
-                                                        ItemsSource="{Binding Captures}"
+                                                        ItemsSource="{Binding VisibleCaptures}"
                                                         TabFocusNavigation="Local"
                                                         XYFocusKeyboardNavigation="Enabled"
                                                         ElementPrepared="GalleryRepeater_ElementPrepared"

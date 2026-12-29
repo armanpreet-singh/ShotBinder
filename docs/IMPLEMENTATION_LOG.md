@@ -1692,3 +1692,17 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - The input stream is disposed after decode; after the viewer dialog closes, the Image source is detached and the SoftwareBitmap is disposed. Failure paths also release any decoded bitmap and leave original/thumbnail/database data unchanged.
 - Bumped the Windows test package from `0.1.14.0` to `0.1.15.0`.
 - **Verification pending:** Windows CI for the stacked P5-12 branch; batched manual acceptance for P5-07 through P5-12. P5-12 remains unchecked until the combined Windows test cycle passes.
+
+
+## 2026-12-28 — P5-13 gallery sorting and filtering implementation
+
+- Started P5-13 on branch `feat/gallery-sorting-filtering`, stacked on P5-12 branch head `79ed7e59898ba0f42e9f890cc5bd9cc9b58e0620`. PR #90 remains open and unmerged.
+- Added Core `CaptureGalleryView` and `CaptureGallerySortMode` as a pure presentation projection. Supported modes are persisted Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Unnamed captures sort by the same automatic Capture N label shown by the UI.
+- Search is case-insensitive and matches custom display name, automatic sequence label, filename, project-relative path, source application, MIME type, capture method, content hash, and dimensions. Filtering can be combined with every sort mode.
+- Added a session-scoped `VisibleCaptures` collection separate from canonical `Captures`. The ItemsRepeater binds to the projection; canonical captures and persisted `Sequence` values remain untouched. Projection reconciliation reuses existing `CaptureGalleryItem` objects and preview state by stable capture ID.
+- Search/sort controls live inside each session gallery. Changing the view clears selection so hidden filtered items cannot be affected by Delete/trash or bulk commands. Range selection and Ctrl+A use the visible order/results.
+- Drag/drop reorder is rejected while a filter is active or any non-manual sort mode is selected; users must return to unfiltered Manual order first. This prevents a visual sort from accidentally rewriting the persisted manual sequence.
+- Added Core tests for manual/newest/oldest/largest/name order, filtering across metadata, combined filter/sort, blank/no-match filters, duplicate IDs, unsupported modes, and input immutability.
+- No database migration, image reads, thumbnail decode, file writes, or persisted order updates were introduced by sort/filter.
+- Bumped Windows test package from `0.1.15.0` to `0.1.16.0`.
+- **Verification pending:** feature-branch Windows CI. Batched manual acceptance for P5-07 through P5-13 remains pending; all those roadmap tasks stay unchecked.
