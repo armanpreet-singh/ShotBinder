@@ -1090,3 +1090,13 @@ This is recorded as a user-confirmed manual acceptance result. The user did not 
 - Keep P5-08 unchecked. The fix now routes pointer hit-testing to the outer gallery card, which owns `CanDrag`, `AllowDrop`, and the drag/drop handlers. Drag-start and drop-received events are also logged for diagnosis if the issue persists.
 - After the corrected package is built, repeat P5-08 in both directions, refresh/reopen persistence, same-session restrictions, single-selection restrictions, and original/thumbnail integrity checks. Do not mark P5-08 complete until this retest passes.
 - Exact Windows build number and per-step diagnostic evidence were not supplied.
+
+
+## 2026-12-29 — P5-08 drag/drop retest passed
+
+- The user reported that drag/drop was not working in the first 0.1.16.0 acceptance package; all other P5-07 and P5-09 through P5-13 checks passed.
+- The gallery card's inner content Grid was intercepting pointer hit-testing before events reached the outer ToggleButton, which owns `CanDrag`, `AllowDrop`, and the drag/drop handlers.
+- Updated the inner Grid to `IsHitTestVisible="False"` so the outer capture card receives pointer input. Added diagnostic log entries for drag-start and drop-received events.
+- The user retested the corrected packaged build and confirmed drag/drop now works. P5-08 is accepted; the user confirms the complete P5-07 through P5-13 gallery batch works.
+- Corrected source was included in the gallery integration PR #92, merged into `feature/v1-development`. Post-merge Windows CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and Windows MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed.
+- No claim is made about automated UI drag simulation; the drag/drop result is the user's manual Windows confirmation.
