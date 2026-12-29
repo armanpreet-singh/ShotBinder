@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace ShotBinder.Infrastructure.Capture;
 
@@ -9,6 +11,16 @@ namespace ShotBinder.Infrastructure.Capture;
 internal sealed class Win32ClipboardDataApi : IClipboardDataApi
 {
     private const uint DibRgbColors = 0;
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+    private static readonly HashSet<string> UnattributableHostProcessNames =
+    [
+        "ApplicationFrameHost",
+        "RuntimeBroker",
+        "ShellExperienceHost",
+        "StartMenuExperienceHost",
+        "svchost",
+        "dwm",
+    ];
 
     public uint RegisterClipboardFormat(string formatName)
     {
@@ -24,6 +36,76 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
     public uint GetClipboardSequenceNumber()
     {
         return NativeMethods.GetClipboardSequenceNumber();
+    }
+
+    public string? GetClipboardOwnerProcessName()
+    {
+        // The clipboard owner is the process that supplied the current clipboard data.
+        // Do not use GetForegroundWindow: the user may have switched applications after copying.
+        var ownerWindow = NativeMethods.GetClipboardOwner();
+        if (ownerWindow == nint.Zero
+            || NativeMethods.GetWindowThreadProcessId(ownerWindow, out var processId) == 0
+            || processId == 0)
+        {
+            return null;
+        }
+
+        var processHandle = NativeMethods.OpenProcess(
+            ProcessQueryLimitedInformation,
+            inheritHandle: false,
+            processId);
+        if (processHandle == nint.Zero)
+        {
+            return null;
+        }
+
+        try
+        {
+            var imagePathBuffer = new StringBuilder(32768);
+            uint imagePathLength = (uint)imagePathBuffer.Capacity;
+            if (!NativeMethods.QueryFullProcessImageNameW(
+                processHandle,
+                flags: 0,
+                imagePathBuffer,
+                ref imagePathLength)
+                || imagePathLength == 0)
+            {
+                return null;
+            }
+
+            var imagePath = imagePathBuffer.ToString(0, checked((int)imagePathLength));
+            var executableName = Path.GetFileNameWithoutExtension(imagePath);
+            if (string.IsNullOrWhiteSpace(executableName)
+                || UnattributableHostProcessNames.Contains(executableName))
+            {
+                // Generic Windows brokers do not identify the originating packaged app.
+                return null;
+            }
+
+            try
+            {
+                var fileDescription = FileVersionInfo.GetVersionInfo(imagePath).FileDescription;
+                if (!string.IsNullOrWhiteSpace(fileDescription))
+                {
+                    return fileDescription.Trim();
+                }
+            }
+            catch (Exception exception) when (
+                exception is IOException
+                    or UnauthorizedAccessException
+                    or ArgumentException
+                    or Win32Exception)
+            {
+                // The executable name remains a reliable process-level fallback when
+                // version metadata is missing or inaccessible.
+            }
+
+            return executableName;
+        }
+        finally
+        {
+            _ = NativeMethods.CloseHandle(processHandle);
+        }
     }
 
     public bool OpenClipboard(nint ownerWindow)
@@ -213,6 +295,30 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
 
         [DllImport("user32.dll", EntryPoint = "GetClipboardSequenceNumber", ExactSpelling = true)]
         internal static extern uint GetClipboardSequenceNumber();
+
+        [DllImport("user32.dll", EntryPoint = "GetClipboardOwner", ExactSpelling = true, SetLastError = true)]
+        internal static extern nint GetClipboardOwner();
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowThreadProcessId", ExactSpelling = true, SetLastError = true)]
+        internal static extern uint GetWindowThreadProcessId(nint windowHandle, out uint processId);
+
+        [DllImport("kernel32.dll", EntryPoint = "OpenProcess", ExactSpelling = true, SetLastError = true)]
+        internal static extern nint OpenProcess(
+            uint desiredAccess,
+            [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
+            uint processId);
+
+        [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool QueryFullProcessImageNameW(
+            nint processHandle,
+            uint flags,
+            StringBuilder imagePath,
+            ref uint imagePathLength);
+
+        [DllImport("kernel32.dll", EntryPoint = "CloseHandle", ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CloseHandle(nint handle);
 
         [DllImport("user32.dll", EntryPoint = "OpenClipboard", ExactSpelling = true, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
