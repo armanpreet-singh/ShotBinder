@@ -5,6 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
+- Added a Settings-only Windows OCR feasibility diagnostic. It runs locally on a synthetic sample after an explicit click, reports package identity and installed OCR languages, and does not index captures or persist recognized text (P6-06 spike).
 - Added editable metadata-based screenshot name suggestions using the capture sequence, local capture time, and source application when known. The suggestion is editable and saves only the gallery display name; original filenames, paths, IDs, and bytes are unchanged (P6-05).
 - Added best-effort clipboard source application metadata from the clipboard owner process, with an `Unknown` fallback for unavailable/generic owners. Foreground application detection is not used (P6-04).
 - Added project-scoped exact SHA-256 duplicate detection with a **Skip duplicate** or **Keep another copy** decision for clipboard captures and manual imports. Skipping discards only the newly staged candidate; existing captures and original files remain untouched.
