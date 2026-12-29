@@ -1629,3 +1629,17 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - Added a P5-07 Windows manual acceptance procedure covering mouse/keyboard modifiers, Ctrl+A, Escape, Refresh, Undo, virtualization/recycling, and read-only integrity.
 - Bumped Windows test package from `0.1.9.0` to `0.1.10.0`.
 - **Verification pending:** Windows CI, MSIX packaging, and manual Windows P5-07 acceptance. Keep roadmap P5-07 unchecked until the packaged test passes.
+
+
+## 2026-12-28 — P5-08 drag/drop capture reorder implementation
+
+- Started P5-08 on branch `feat/gallery-drag-drop-reorder`, based on the integrated P5-07 merge commit.
+- Added pure Core `CaptureSequenceOrder.MoveBefore` to move stable capture IDs without mutating the input order. Added eight tests covering upward/downward moves, same-item drops, input immutability, unknown IDs, empty/duplicate IDs, and null input.
+- Added Infrastructure `CaptureReorderService`. It validates the project descriptor and database metadata, reloads the expected session snapshot, computes the new order from stable IDs, then updates sequence values in one SQLite transaction. Existing sequence values are moved above the current maximum before assigning final values, avoiding collisions with the unique `(SessionId, Sequence)` constraint.
+- Added `CaptureRepository.UpdateSequenceAsync`, scoped by both capture and session IDs and requiring a caller-owned transaction.
+- The App exposes the reorder service through the same capture-operation semaphore used by capture commits, thumbnail persistence, and Undo. This serializes order changes against concurrent capture/thumbnail/Undo operations without adding a background worker or schema migration.
+- Gallery cards use WinUI drag/drop. A drop is accepted only within the same session; dragging is rejected while more than one capture is selected. The view-model collection is moved by stable ID, and mutable capture metadata raises binding notifications for updated sequence labels. Retained gallery item instances and thumbnail preview resources are reused where WinUI virtualization permits.
+- Updated Undo to remove the chronologically newest capture by `CapturedUtc` rather than its visual sequence. After deletion it compacts remaining display sequence values in the same SQLite transaction, preserving one-based contiguous numbering.
+- Added Infrastructure tests for sequence-update transaction rollback/session isolation and for reordering without moving originals followed by Undo of the most recently captured item.
+- Bumped the Windows test package from `0.1.10.0` to `0.1.11.0`.
+- **Verification pending:** branch CI, MSIX packaging, and batched manual Windows acceptance for P5-07/P5-08. Neither P5-07 nor P5-08 is marked complete pending that combined manual test cycle.

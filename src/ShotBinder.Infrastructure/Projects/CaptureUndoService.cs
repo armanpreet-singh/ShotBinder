@@ -161,7 +161,12 @@ public sealed class CaptureUndoService
                     transaction,
                     cancellationToken)
                 .ConfigureAwait(false);
-            captureToUndo = captures.LastOrDefault();
+            // Manual gallery order is independent from capture chronology. Undo always removes
+            // the most recently captured item, even if the user has moved it elsewhere.
+            captureToUndo = captures
+                .OrderBy(capture => capture.CapturedUtc)
+                .ThenBy(capture => capture.Id)
+                .LastOrDefault();
 
             if (captureToUndo is null)
             {
@@ -218,6 +223,28 @@ public sealed class CaptureUndoService
             if (!wasDeleted)
             {
                 throw new InvalidDataException("The newest capture could not be removed from the project database.");
+            }
+
+            // A manually reordered latest capture can be anywhere in the gallery. Compact
+            // the remaining display sequences after deletion so the gallery stays one-based.
+            var remainingCaptures = await captureRepository.ListBySessionIdAsync(
+                    currentSession.Id,
+                    transaction,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            for (var index = 0; index < remainingCaptures.Count; index++)
+            {
+                var updated = await captureRepository.UpdateSequenceAsync(
+                        remainingCaptures[index].Id,
+                        currentSession.Id,
+                        index + 1,
+                        transaction,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                if (!updated)
+                {
+                    throw new InvalidDataException("A remaining capture disappeared while compacting the session order.");
+                }
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

@@ -49,6 +49,15 @@ public sealed class CaptureCommitService
     }
 
     /// <summary>
+    /// Creates a capture reorder service that shares this instance's capture-operation gate.
+    /// </summary>
+    /// <returns>A reorder service serialized with capture commits, thumbnails, and undo operations.</returns>
+    public CaptureReorderService CreateReorderService()
+    {
+        return new CaptureReorderService(_descriptorStore, _commitGate);
+    }
+
+    /// <summary>
     /// Creates a thumbnail persistence service that shares this instance's capture-operation gate.
     /// </summary>
     /// <returns>A thumbnail service serialized with capture commits and undo operations.</returns>

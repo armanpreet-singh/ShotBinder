@@ -340,9 +340,15 @@
                                                                     Background="Transparent"
                                                                     BorderThickness="0"
                                                                     IsTabStop="True"
+                                                                    CanDrag="True"
+                                                                    AllowDrop="True"
                                                                     Tag="{Binding}"
                                                                     Click="GalleryCaptureCard_Click"
                                                                     KeyDown="GalleryCaptureCard_KeyDown"
+                                                                    DragStarting="GalleryCaptureCard_DragStarting"
+                                                                    DropCompleted="GalleryCaptureCard_DropCompleted"
+                                                                    DragOver="GalleryCaptureCard_DragOver"
+                                                                    Drop="GalleryCaptureCard_Drop"
                                                                     AutomationProperties.Name="{Binding AccessibilityLabel}">
                                                                     <Grid>
                                                                         <StackPanel Spacing="6">

@@ -195,6 +195,50 @@ public sealed class CaptureRepository
     }
 
     /// <summary>
+    /// Changes only the persisted gallery sequence for a capture in the expected session.
+    /// </summary>
+    /// <param name="captureId">Stable capture identifier.</param>
+    /// <param name="sessionId">Expected owning session identifier.</param>
+    /// <param name="sequence">New positive one-based display sequence.</param>
+    /// <param name="transaction">Caller-owned transaction for the reorder operation.</param>
+    /// <param name="cancellationToken">Token used to cancel the operation.</param>
+    /// <returns>Whether the capture row was updated.</returns>
+    public async Task<bool> UpdateSequenceAsync(
+        Guid captureId,
+        Guid sessionId,
+        int sequence,
+        SqliteTransaction transaction,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureIdentifierIsValid(captureId, nameof(captureId));
+        EnsureIdentifierIsValid(sessionId, nameof(sessionId));
+        ArgumentNullException.ThrowIfNull(transaction);
+        if (sequence <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(sequence),
+                sequence,
+                "A capture sequence number must be positive.");
+        }
+
+        EnsureConnectionIsOpen();
+
+        await using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            UPDATE Captures
+            SET Sequence = $sequence
+            WHERE Id = $id AND SessionId = $sessionId;
+            """;
+        command.Parameters.AddWithValue("$sequence", sequence);
+        command.Parameters.AddWithValue("$id", captureId.ToString("N"));
+        command.Parameters.AddWithValue("$sessionId", sessionId.ToString("N"));
+
+        var affectedRows = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        return affectedRows == 1;
+    }
+
+    /// <summary>
     /// Updates all persisted metadata for an existing capture.
     /// </summary>
     /// <param name="capture">Updated capture metadata.</param>

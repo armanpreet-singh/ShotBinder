@@ -351,3 +351,8 @@ P5-06 adds one transient selection to the virtualized session gallery. Each card
 Selection belongs to capture identity rather than the realized visual element. When an `ItemsRepeater` prepares a card, it reapplies that item's selected state to the newly realized ToggleButton and outline. Clearing/recycling an element removes its control reference, so selection cannot be carried by a recycled card into a different capture. Refresh preserves the selected capture ID only when the capture is still present. Collapse, session switching, page navigation, and Undo of the selected capture clear selection.
 
 This is presentation state only. Selecting or clearing a capture does not update SQLite, change capture sequence/order, read the original screenshot, or modify thumbnail files. Future gallery actions can consume the one selected CaptureGalleryItem without inventing a separate persisted selection model.
+
+
+## Capture gallery ordering (P5-08)
+
+The persisted `Captures.Sequence` value is the display order within a session. Manual reorder operations are expressed in stable capture IDs through Core `CaptureSequenceOrder`; Infrastructure `CaptureReorderService` validates project/session identity and updates sequence values in one SQLite transaction. To satisfy the unique `(SessionId, Sequence)` constraint during a reorder, rows are temporarily moved above the current maximum before final one-based values are assigned. Reorder shares the App's capture-operation semaphore with capture commit, thumbnail persistence, and Undo. It changes metadata only; original and thumbnail files remain at their canonical ID-based paths. Undo uses `CapturedUtc` to identify the newest capture independently of visual order, then compacts display sequences after deletion.

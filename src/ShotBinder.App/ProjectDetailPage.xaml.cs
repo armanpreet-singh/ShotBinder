@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Input;
+using Windows.ApplicationModel.DataTransfer;
 using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
@@ -35,6 +36,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly SessionCreationService _sessionCreationService;
     private readonly SessionLifecycleService _sessionLifecycleService;
     private readonly CaptureUndoService _captureUndoService;
+    private readonly CaptureReorderService _captureReorderService;
     private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ThumbnailBitmapCache _thumbnailCache;
@@ -43,6 +45,8 @@ public sealed partial class ProjectDetailPage : Page
     private DateTimeOffset _nextGalleryRefreshAllowedAtUtc;
     private bool _projectLoaded;
     private bool _sessionTransitionRunning;
+    private Guid? _draggedCaptureId;
+    private Guid? _draggedSessionId;
     private readonly ObservableCollection<SessionListItem> _sessions = [];
     private readonly Dictionary<Guid, ToggleButton> _realizedGalleryCards = [];
     private Project? _selectedProject;
@@ -59,6 +63,7 @@ public sealed partial class ProjectDetailPage : Page
         _sessionCreationService = app.SessionCreation;
         _sessionLifecycleService = app.SessionLifecycle;
         _captureUndoService = app.CaptureUndo;
+        _captureReorderService = app.CaptureReorder;
         _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
         _thumbnailCache = app.ThumbnailCache;
@@ -958,6 +963,135 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void GalleryCaptureCard_DragStarting(UIElement sender, DragStartingEventArgs args)
+    {
+        if (sender is not ToggleButton { Tag: CaptureGalleryItem draggedItem }
+            || !_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress)
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        var sessionItem = FindGallerySessionItem(draggedItem);
+        if (sessionItem is null || sessionItem.SelectionState.Count > 1)
+        {
+            args.Cancel = true;
+            if (sessionItem is not null)
+            {
+                sessionItem.GalleryStatusLabel =
+                    "Clear the multi-selection before reordering a single capture.";
+            }
+
+            return;
+        }
+
+        _draggedCaptureId = draggedItem.Capture.Id;
+        _draggedSessionId = sessionItem.Session.Id;
+        args.Data.SetText(
+            $"ShotBinder.Capture:{sessionItem.Session.Id:N}:{draggedItem.Capture.Id:N}");
+        args.Data.RequestedOperation = DataPackageOperation.Move;
+        args.AllowedOperations = DataPackageOperation.Move;
+        args.DragUI.SetContentFromDataPackage();
+    }
+
+    private void GalleryCaptureCard_DragOver(object sender, DragEventArgs args)
+    {
+        if (sender is ToggleButton { Tag: CaptureGalleryItem targetItem }
+            && _draggedCaptureId is { } draggedCaptureId
+            && _draggedSessionId is { } draggedSessionId
+            && targetItem.Capture.Id != draggedCaptureId
+            && FindGallerySessionItem(targetItem) is { } targetSession
+            && targetSession.Session.Id == draggedSessionId
+            && !_galleryRefreshInProgress
+            && !_sessionTransitionRunning)
+        {
+            args.AcceptedOperation = DataPackageOperation.Move;
+            args.DragUIOverride.Caption = $"Move before {targetItem.SequenceLabel}";
+            args.DragUIOverride.IsCaptionVisible = true;
+            return;
+        }
+
+        args.AcceptedOperation = DataPackageOperation.None;
+    }
+
+    private async void GalleryCaptureCard_Drop(object sender, DragEventArgs args)
+    {
+        if (sender is not ToggleButton { Tag: CaptureGalleryItem targetItem }
+            || _draggedCaptureId is not { } draggedCaptureId
+            || _draggedSessionId is not { } draggedSessionId
+            || FindGallerySessionItem(targetItem) is not { } sessionItem
+            || sessionItem.Session.Id != draggedSessionId
+            || draggedCaptureId == targetItem.Capture.Id
+            || _selectedProject is not { } project
+            || _galleryRefreshInProgress
+            || _sessionTransitionRunning)
+        {
+            args.AcceptedOperation = DataPackageOperation.None;
+            return;
+        }
+
+        args.AcceptedOperation = DataPackageOperation.Move;
+        var deferral = args.GetDeferral();
+        try
+        {
+            var dragPayload = await args.DataView.GetTextAsync();
+            var expectedPayload =
+                $"ShotBinder.Capture:{sessionItem.Session.Id:N}:{draggedCaptureId:N}";
+            if (!string.Equals(dragPayload, expectedPayload, StringComparison.Ordinal))
+            {
+                args.AcceptedOperation = DataPackageOperation.None;
+                return;
+            }
+
+            _galleryRefreshInProgress = true;
+            sessionItem.IsGalleryRefreshing = true;
+            sessionItem.GalleryStatusLabel = "Saving screenshot order...";
+            var reorderedCaptures = await _captureReorderService.MoveBeforeAsync(
+                project,
+                sessionItem.Session,
+                draggedCaptureId,
+                targetItem.Capture.Id);
+            ReconcileGalleryItems(sessionItem, reorderedCaptures);
+            sessionItem.CaptureCount = reorderedCaptures.Count;
+            var movedCapture = reorderedCaptures.First(capture => capture.Id == draggedCaptureId);
+            sessionItem.GalleryStatusLabel =
+                $"Capture {movedCapture.Sequence:N0} moved. Screenshot order saved.";
+            _logger.LogInformation(
+                "Capture gallery order updated. ProjectId={ProjectId}, SessionId={SessionId}, CaptureId={CaptureId}, TargetCaptureId={TargetCaptureId}, Sequence={Sequence}, CaptureCount={CaptureCount}",
+                project.Id,
+                sessionItem.Session.Id,
+                draggedCaptureId,
+                targetItem.Capture.Id,
+                movedCapture.Sequence,
+                reorderedCaptures.Count);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Capture gallery reorder failed. SessionId={SessionId}, CaptureId={CaptureId}, TargetCaptureId={TargetCaptureId}",
+                sessionItem.Session.Id,
+                draggedCaptureId,
+                targetItem.Capture.Id);
+            sessionItem.GalleryStatusLabel =
+                "ShotBinder could not save this screenshot order. Refresh the gallery and try again.";
+        }
+        finally
+        {
+            _galleryRefreshInProgress = false;
+            sessionItem.IsGalleryRefreshing = false;
+            deferral.Complete();
+        }
+    }
+
+    private void GalleryCaptureCard_DropCompleted(UIElement sender, DropCompletedEventArgs args)
+    {
+        _draggedCaptureId = null;
+        _draggedSessionId = null;
+    }
+
     private void GalleryCaptureCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem selectedItem }
@@ -1313,6 +1447,21 @@ public sealed partial class ProjectDetailPage : Page
                 session.Session.Id,
                 capture.Id,
                 capture.Sequence);
+        }
+
+        // Sequence is the persisted display order. Refresh and successful drag/drop reorder
+        // both synchronize mutable capture metadata and collection order by stable capture ID.
+        for (var targetIndex = 0; targetIndex < persistedCaptures.Count; targetIndex++)
+        {
+            var persistedCapture = persistedCaptures[targetIndex];
+            var galleryItem = session.Captures.First(
+                item => item.Capture.Id == persistedCapture.Id);
+            galleryItem.Capture = persistedCapture;
+            var currentIndex = session.Captures.IndexOf(galleryItem);
+            if (currentIndex != targetIndex)
+            {
+                session.Captures.Move(currentIndex, targetIndex);
+            }
         }
 
         SynchronizeGallerySelection(session);
@@ -1901,14 +2050,40 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
-    private sealed class CaptureGalleryItem
+    private sealed class CaptureGalleryItem : INotifyPropertyChanged
     {
+        private CaptureItem _capture;
+
         public CaptureGalleryItem(CaptureItem capture)
         {
-            Capture = capture ?? throw new ArgumentNullException(nameof(capture));
+            _capture = capture ?? throw new ArgumentNullException(nameof(capture));
         }
 
-        public CaptureItem Capture { get; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public CaptureItem Capture
+        {
+            get => _capture;
+            set
+            {
+                ArgumentNullException.ThrowIfNull(value);
+                if (_capture.Id != value.Id)
+                {
+                    throw new InvalidOperationException("A gallery item cannot change its stable capture ID.");
+                }
+
+                if (ReferenceEquals(_capture, value))
+                {
+                    return;
+                }
+
+                _capture = value;
+                OnPropertyChanged(nameof(Capture));
+                OnPropertyChanged(nameof(AccessibilityLabel));
+                OnPropertyChanged(nameof(SequenceLabel));
+                OnPropertyChanged(nameof(FileNameLabel));
+            }
+        }
 
         public bool IsSelected { get; set; }
 
@@ -1918,6 +2093,11 @@ public sealed partial class ProjectDetailPage : Page
 
         public string FileNameLabel => Path.GetFileName(
             Capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+        private void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
     }
 
     private sealed class GalleryPreviewRequest

@@ -297,6 +297,58 @@ public sealed class CaptureRepositoryTests
     }
 
     [Fact]
+    public async Task UpdateSequenceChangesOnlyTheTargetSessionCaptureSequence()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = await CreateInitializedConnectionAsync(cancellationToken);
+        var sessionId = await CreateSessionAsync(connection, cancellationToken);
+        var otherSessionId = await CreateSessionAsync(connection, cancellationToken);
+        var first = CreateCapture(sessionId, sequence: 1);
+        var second = CreateCapture(sessionId, sequence: 2);
+        var other = CreateCapture(otherSessionId, sequence: 1);
+        var repository = new CaptureRepository(connection);
+
+        await repository.CreateAsync(first, cancellationToken);
+        await repository.CreateAsync(second, cancellationToken);
+        await repository.CreateAsync(other, cancellationToken);
+
+        await using (var transaction = connection.BeginTransaction())
+        {
+            Assert.True(await repository.UpdateSequenceAsync(
+                second.Id,
+                sessionId,
+                3,
+                transaction,
+                cancellationToken));
+            await transaction.RollbackAsync(cancellationToken);
+        }
+
+        var rolledBack = await repository.ListBySessionIdAsync(sessionId, cancellationToken);
+        Assert.Equal(new[] { first.Id, second.Id }, rolledBack.Select(capture => capture.Id));
+        Assert.Equal(new[] { 1, 2 }, rolledBack.Select(capture => capture.Sequence));
+
+        await using (var transaction = connection.BeginTransaction())
+        {
+            Assert.True(await repository.UpdateSequenceAsync(
+                second.Id,
+                sessionId,
+                3,
+                transaction,
+                cancellationToken));
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        var updated = await repository.ListBySessionIdAsync(sessionId, cancellationToken);
+        Assert.Equal(new[] { first.Id, second.Id }, updated.Select(capture => capture.Id));
+        Assert.Equal(new[] { 1, 3 }, updated.Select(capture => capture.Sequence));
+
+        var unaffected = await repository.ListBySessionIdAsync(otherSessionId, cancellationToken);
+        var otherCapture = Assert.Single(unaffected);
+        Assert.Equal(other.Id, otherCapture.Id);
+        Assert.Equal(1, otherCapture.Sequence);
+    }
+
+    [Fact]
     public async Task RejectsInvalidStoredCaptureMetadata()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

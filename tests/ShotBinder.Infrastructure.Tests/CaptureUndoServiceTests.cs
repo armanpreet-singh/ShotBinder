@@ -47,6 +47,53 @@ public sealed class CaptureUndoServiceTests
     }
 
     [Fact]
+    public async Task ReorderPreservesFilesAndUndoStillRemovesTheMostRecentlyCapturedItem()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(workspace, cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
+            var first = await CommitCaptureAsync(workspace, session, image, cancellationToken);
+            await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
+            var latest = await CommitCaptureAsync(workspace, session, image, cancellationToken);
+
+            var reordered = await new CaptureReorderService().MoveBeforeAsync(
+                workspace.Project,
+                session,
+                latest.Id,
+                first.Id,
+                cancellationToken);
+
+            Assert.Equal(new[] { latest.Id, first.Id }, reordered.Select(capture => capture.Id));
+            Assert.Equal(new[] { 1, 2 }, reordered.Select(capture => capture.Sequence));
+            Assert.True(File.Exists(GetOriginalPath(workspace, first)));
+            Assert.True(File.Exists(GetOriginalPath(workspace, latest)));
+
+            var undone = await new CaptureUndoService().UndoLatestAsync(
+                workspace.Project,
+                session,
+                cancellationToken);
+
+            Assert.NotNull(undone);
+            Assert.Equal(latest.Id, undone.Id);
+            Assert.False(File.Exists(GetOriginalPath(workspace, latest)));
+            Assert.True(File.Exists(GetOriginalPath(workspace, first)));
+
+            var remaining = await ListCapturesAsync(workspace, session.Id, cancellationToken);
+            var stored = Assert.Single(remaining);
+            Assert.Equal(first.Id, stored.Id);
+            Assert.Equal(1, stored.Sequence);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task AllowsUndoWhilePausedAndKeepsSessionPaused()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
