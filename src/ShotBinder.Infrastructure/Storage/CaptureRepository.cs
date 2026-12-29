@@ -136,6 +136,54 @@ public sealed class CaptureRepository
     }
 
     /// <summary>
+    /// Finds project captures with an exact persisted content fingerprint.
+    /// This query reads capture metadata only and never opens original image files.
+    /// </summary>
+    /// <param name="hash">The exact stored fingerprint to find.</param>
+    /// <param name="cancellationToken">Token used to cancel the query.</param>
+    /// <returns>All captures in this project database with the exact fingerprint.</returns>
+    public async Task<IReadOnlyList<CaptureItem>> ListByHashAsync(
+        string hash,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(hash);
+        EnsureConnectionIsOpen();
+
+        await using var command = _connection.CreateCommand();
+        command.CommandText = """
+            SELECT
+                Id,
+                SessionId,
+                Sequence,
+                CapturedUtc,
+                CaptureMethod,
+                RelativePath,
+                ThumbnailPath,
+                Width,
+                Height,
+                ByteSize,
+                MimeType,
+                Hash,
+                SourceAppName,
+                DisplayName
+            FROM Captures
+            WHERE Hash = $hash
+            ORDER BY CapturedUtc DESC, Id ASC;
+            """;
+        command.Parameters.AddWithValue("$hash", hash);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var captures = new List<CaptureItem>();
+
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            captures.Add(ReadCapture(reader));
+        }
+
+        return captures;
+    }
+
+    /// <summary>
     /// Lists captures belonging to one session in sequence order.
     /// </summary>
     /// <param name="sessionId">Owning session identifier.</param>
