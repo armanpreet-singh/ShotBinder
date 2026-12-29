@@ -518,3 +518,15 @@
 - Adjusted Undo to use capture chronology rather than visual order and compact remaining one-based sequences after deletion. Added tests for transaction rollback/session scope and for preserving originals through reorder followed by chronological Undo.
 - Bumped the test package to 0.1.11.0. CI and MSIX checks are pending; no manual test has been claimed.
 - **Next:** finish static review, run feature-branch Windows CI and MSIX checks, then proceed to P5-09 rename. Batch P5-07/P5-08 manual testing with later completed gallery features.
+
+
+## 2026-12-28 resume update — P5-09 capture rename implementation
+
+- User requested batching manual Windows tests after implementing multiple features. Do not stop for manual test after P5-09; combine P5-07, P5-08, P5-09 and later gallery checks into one packaged Windows test cycle.
+- P5-07 multi-selection remains implemented/merged in PR #85 but manually unverified. P5-08 reorder is in PR #86, unmerged, with Windows CI and MSIX packaging passed; P5-08 manual acceptance remains pending.
+- Started P5-09 on feat/gallery-capture-rename, stacked on P5-08 branch head c2bd88e3b784158e3812d9368e1319c373d52760.
+- Implemented optional display-name metadata on CaptureItem (120 characters), repository persistence, F2 and context-menu rename, blank-input reset to automatic label, and a shared-gate CaptureRenameService.
+- Added SQLite schema v1-to-v2 migration for nullable Captures.DisplayName, invoked on project open only after project identity validation. Project metadata schema version stays unchanged.
+- Added Core, repository, migration, project-opening and original/thumbnail byte-integrity tests. Package bumped to 0.1.12.0.
+- Combined P5-09 manual procedure added to docs/TESTING.md. No manual acceptance has been claimed.
+- Next: static review of migration/repository/UI code, verify Windows CI and MSIX in the P5-09 PR, then proceed to P5-10 delete-to-project-trash. Keep all three manual test items pending for the combined test batch.

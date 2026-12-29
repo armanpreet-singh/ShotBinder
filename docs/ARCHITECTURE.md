@@ -356,3 +356,8 @@ This is presentation state only. Selecting or clearing a capture does not update
 ## Capture gallery ordering (P5-08)
 
 The persisted `Captures.Sequence` value is the display order within a session. Manual reorder operations are expressed in stable capture IDs through Core `CaptureSequenceOrder`; Infrastructure `CaptureReorderService` validates project/session identity and updates sequence values in one SQLite transaction. To satisfy the unique `(SessionId, Sequence)` constraint during a reorder, rows are temporarily moved above the current maximum before final one-based values are assigned. Reorder shares the App's capture-operation semaphore with capture commit, thumbnail persistence, and Undo. It changes metadata only; original and thumbnail files remain at their canonical ID-based paths. Undo uses `CapturedUtc` to identify the newest capture independently of visual order, then compacts display sequences after deletion.
+
+
+## Capture display names (P5-09)
+
+A capture's optional DisplayName is user-facing metadata, not a storage identifier. The null value falls back to the automatic sequence label. Rename is persisted by CaptureRenameService in SQLite, scoped to the stable capture and owning session IDs, and serialized with capture commit, thumbnail persistence, reorder, and Undo through the shared capture-operation semaphore. Original and thumbnail files stay at their canonical ID-based paths and their bytes are not opened or rewritten. Schema-v1 projects are upgraded by the sequential v1-to-v2 migration during project opening after descriptor/database project identity validation; schema-v2 opens do not issue schema writes.

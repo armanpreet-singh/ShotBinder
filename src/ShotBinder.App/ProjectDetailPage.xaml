@@ -350,6 +350,13 @@
                                                                     DragOver="GalleryCaptureCard_DragOver"
                                                                     Drop="GalleryCaptureCard_Drop"
                                                                     AutomationProperties.Name="{Binding AccessibilityLabel}">
+                                                                    <ToggleButton.ContextFlyout>
+                                                                        <MenuFlyout>
+                                                                            <MenuFlyoutItem
+                                                                                Text="Rename screenshot"
+                                                                                Click="GalleryCaptureRenameMenuFlyoutItem_Click" />
+                                                                        </MenuFlyout>
+                                                                    </ToggleButton.ContextFlyout>
                                                                     <Grid>
                                                                         <StackPanel Spacing="6">
                                                                             <Border
@@ -378,7 +385,13 @@
                                                                             <TextBlock
                                                                                 FontWeight="SemiBold"
                                                                                 Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                                Text="{Binding DisplayNameLabel}"
+                                                                                TextWrapping="Wrap" />
+                                                                            <TextBlock
+                                                                                FontSize="11"
+                                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                                                 Text="{Binding SequenceLabel}"
+                                                                                Visibility="{Binding SequenceDetailsVisibility}"
                                                                                 TextWrapping="Wrap" />
                                                                             <TextBlock
                                                                                 FontSize="12"

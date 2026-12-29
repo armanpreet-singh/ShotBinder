@@ -228,7 +228,7 @@ public sealed class SessionCreationServiceTests
                 cancellationToken))
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = "PRAGMA user_version = 2;";
+                command.CommandText = $"PRAGMA user_version = {ProjectDatabaseSchemaVersionManager.CurrentVersion + 1};";
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -242,7 +242,7 @@ public sealed class SessionCreationServiceTests
                 workspace.DatabasePath,
                 cancellationToken);
             Assert.Equal(
-                2,
+                ProjectDatabaseSchemaVersionManager.CurrentVersion + 1,
                 await ProjectDatabaseSchemaVersionManager.GetVersionAsync(
                     verificationConnection,
                     cancellationToken));

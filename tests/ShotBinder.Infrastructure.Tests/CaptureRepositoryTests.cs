@@ -297,6 +297,52 @@ public sealed class CaptureRepositoryTests
     }
 
     [Fact]
+    public async Task PersistsUpdatesAndClearsCaptureDisplayName()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = await CreateInitializedConnectionAsync(cancellationToken);
+        var sessionId = await CreateSessionAsync(connection, cancellationToken);
+        var capture = CreateCapture(
+            sessionId,
+            displayName: "Checkout proof");
+        var repository = new CaptureRepository(connection);
+
+        await repository.CreateAsync(capture, cancellationToken);
+        Assert.Equal("Checkout proof", (await repository.GetByIdAsync(capture.Id, cancellationToken))?.DisplayName);
+
+        await using (var transaction = connection.BeginTransaction())
+        {
+            Assert.True(await repository.UpdateDisplayNameAsync(
+                capture.Id,
+                sessionId,
+                "Payment confirmation",
+                transaction,
+                cancellationToken));
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        var renamed = await repository.GetByIdAsync(capture.Id, cancellationToken);
+        Assert.Equal("Payment confirmation", renamed?.DisplayName);
+        Assert.Equal(capture.RelativePath, renamed?.RelativePath);
+        Assert.Equal(capture.ThumbnailPath, renamed?.ThumbnailPath);
+        Assert.Equal(capture.Hash, renamed?.Hash);
+        Assert.Equal(capture.Sequence, renamed?.Sequence);
+
+        await using (var transaction = connection.BeginTransaction())
+        {
+            Assert.True(await repository.UpdateDisplayNameAsync(
+                capture.Id,
+                sessionId,
+                null,
+                transaction,
+                cancellationToken));
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        Assert.Null((await repository.GetByIdAsync(capture.Id, cancellationToken))?.DisplayName);
+    }
+
+    [Fact]
     public async Task UpdateSequenceChangesOnlyTheTargetSessionCaptureSequence()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -396,7 +442,8 @@ public sealed class CaptureRepositoryTests
         long byteSize = 4096,
         string mimeType = "image/png",
         string hash = "sha256:abc123",
-        string? sourceAppName = "Snipping Tool")
+        string? sourceAppName = "Snipping Tool",
+        string? displayName = null)
     {
         return new CaptureItem(
             id ?? Guid.NewGuid(),
@@ -411,7 +458,8 @@ public sealed class CaptureRepositoryTests
             byteSize,
             mimeType,
             hash,
-            sourceAppName);
+            sourceAppName,
+            displayName);
     }
 
     private static async Task<Guid> CreateSessionAsync(
@@ -502,5 +550,6 @@ public sealed class CaptureRepositoryTests
         Assert.Equal(expected.MimeType, actual.MimeType);
         Assert.Equal(expected.Hash, actual.Hash);
         Assert.Equal(expected.SourceAppName, actual.SourceAppName);
+        Assert.Equal(expected.DisplayName, actual.DisplayName);
     }
 }

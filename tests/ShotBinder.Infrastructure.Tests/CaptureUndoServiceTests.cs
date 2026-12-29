@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
@@ -86,6 +87,83 @@ public sealed class CaptureUndoServiceTests
             var stored = Assert.Single(remaining);
             Assert.Equal(first.Id, stored.Id);
             Assert.Equal(1, stored.Sequence);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task CaptureRenamePersistsDisplayNameWithoutChangingOriginalOrThumbnailFiles()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(workspace, cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
+            var capture = await CommitCaptureAsync(workspace, session, image, cancellationToken);
+            var originalPath = GetOriginalPath(workspace, capture);
+            var originalHash = SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken));
+
+            var thumbnailPath = Path.Combine(
+                workspace.Project.RootPath,
+                capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
+            var thumbnailBytes = new byte[] { 9, 8, 7, 6, 5, 4 };
+            await File.WriteAllBytesAsync(thumbnailPath, thumbnailBytes, cancellationToken);
+            var thumbnailHash = SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken));
+
+            var service = new CaptureRenameService();
+            var renamed = await service.RenameAsync(
+                workspace.Project,
+                session,
+                capture.Id,
+                "  Payment proof  ",
+                cancellationToken);
+
+            Assert.Equal("Payment proof", renamed.DisplayName);
+            Assert.Equal(capture.Id, renamed.Id);
+            Assert.Equal(capture.Sequence, renamed.Sequence);
+            Assert.Equal(capture.CapturedUtc, renamed.CapturedUtc);
+            Assert.Equal(capture.RelativePath, renamed.RelativePath);
+            Assert.Equal(capture.ThumbnailPath, renamed.ThumbnailPath);
+            Assert.Equal(capture.Hash, renamed.Hash);
+            Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken)));
+            Assert.Equal(thumbnailHash, SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken)));
+
+            var reopenedCaptures = await new ProjectOpeningService().GetCapturesBySessionAsync(
+                workspace.Project,
+                session.Id,
+                cancellationToken);
+            Assert.Equal("Payment proof", Assert.Single(reopenedCaptures).DisplayName);
+
+            var reset = await service.RenameAsync(
+                workspace.Project,
+                session,
+                capture.Id,
+                "   ",
+                cancellationToken);
+            Assert.Null(reset.DisplayName);
+
+            var persistedAfterReset = await new ProjectOpeningService().GetCapturesBySessionAsync(
+                workspace.Project,
+                session.Id,
+                cancellationToken);
+            Assert.Null(Assert.Single(persistedAfterReset).DisplayName);
+
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+                () => service.RenameAsync(
+                    workspace.Project,
+                    session,
+                    capture.Id,
+                    new string('x', CaptureItem.MaximumDisplayNameLength + 1),
+                    cancellationToken));
+
+            Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken)));
+            Assert.Equal(thumbnailHash, SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken)));
         }
         finally
         {

@@ -11,9 +11,10 @@ namespace ShotBinder.Infrastructure.Projects;
 /// Opens an existing ShotBinder project and reads its current metadata.
 /// </summary>
 /// <remarks>
-/// All project database access is read-only. The service validates the root descriptor,
-/// SQLite schema version, and stored Project row before returning sessions or counts.
-/// It never initializes, migrates, or writes to an existing project database.
+/// Project metadata queries are read-only. When an existing project uses a previously
+/// supported SQLite schema, the service validates its Project row and applies the required
+/// additive migration in a transaction before exposing metadata reads. Image files are never
+/// opened or modified by project opening.
 /// </remarks>
 public sealed class ProjectOpeningService
 {
@@ -37,7 +38,8 @@ public sealed class ProjectOpeningService
     /// <remarks>
     /// This overload is used when a project must be re-discovered after the device-local
     /// recent-project catalog is empty or has been reset. It validates the project with
-    /// the same read-only descriptor/database checks as opening a catalog entry.
+    /// the same descriptor, database-identity, and supported-schema migration checks as
+    /// opening a catalog entry.
     /// </remarks>
     public async Task<OpenedProject> OpenAsync(
         string projectRootPath,
@@ -235,7 +237,7 @@ public sealed class ProjectOpeningService
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,
-            Mode = SqliteOpenMode.ReadOnly,
+            Mode = SqliteOpenMode.ReadWrite,
             ForeignKeys = true,
             Pooling = false,
         }.ToString();
@@ -249,13 +251,16 @@ public sealed class ProjectOpeningService
                     connection,
                     cancellationToken)
                 .ConfigureAwait(false);
-            if (databaseVersion != ProjectDatabaseSchemaVersionManager.CurrentVersion)
+            if (databaseVersion <= 0
+                || databaseVersion > ProjectDatabaseSchemaVersionManager.CurrentVersion)
             {
                 throw new InvalidDataException(
                     $"The project database schema version ({databaseVersion}) is not supported by this version of ShotBinder.");
             }
 
-            var storedProject = await new ProjectRepository(connection, projectRootPath)
+            // Validate project identity against the stored Project row before making any schema change.
+            var projectRepository = new ProjectRepository(connection, projectRootPath);
+            var storedProject = await projectRepository
                 .GetByIdAsync(descriptorProject.Id, cancellationToken)
                 .ConfigureAwait(false);
             if (storedProject is null)
@@ -267,6 +272,14 @@ public sealed class ProjectOpeningService
                 descriptorProject,
                 storedProject,
                 "The project database metadata does not match the project descriptor.");
+
+            if (databaseVersion < ProjectDatabaseSchemaVersionManager.CurrentVersion)
+            {
+                await ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync(
+                        connection,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
 
             return new ValidatedProjectConnection(descriptorProject, connection);
         }

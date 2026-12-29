@@ -1643,3 +1643,17 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - Added Infrastructure tests for sequence-update transaction rollback/session isolation and for reordering without moving originals followed by Undo of the most recently captured item.
 - Bumped the Windows test package from `0.1.10.0` to `0.1.11.0`.
 - **Verification pending:** branch CI, MSIX packaging, and batched manual Windows acceptance for P5-07/P5-08. Neither P5-07 nor P5-08 is marked complete pending that combined manual test cycle.
+
+
+## 2026-12-28 — P5-09 capture rename implementation
+
+- Started P5-09 on stacked branch feat/gallery-capture-rename, based on P5-08 branch head c2bd88e3b784158e3812d9368e1319c373d52760. PR #86 remains separate and unmerged.
+- Added optional CaptureItem.DisplayName with a 120-character maximum. Null means the UI should use the automatic Capture N label. The value is independent from immutable capture IDs, sequence, timestamps, original paths, thumbnail paths, dimensions, hashes, and file bytes.
+- Extended CaptureRepository insert/read/update mapping and added a session-scoped UpdateDisplayNameAsync transaction method.
+- Added CaptureRenameService to validate project and expected-session identity, normalize blank input to null and trim names, then update the selected capture in a SQLite transaction. The service shares the operation gate with capture commit, thumbnail persistence, reorder, and Undo.
+- Added a gallery context-menu command and F2 shortcut. The rename dialog limits entry length, shows the current value, and treats blank input as restore automatic name. Multi-selection must be cleared before renaming one item.
+- Bumped SQLite DDL schema version from 1 to 2. The sequential migration adds nullable checked Captures.DisplayName in its own transaction. Project opening validates the descriptor and stored Project identity before automatically applying supported old-schema migrations. New projects are created directly at schema v2; project metadata SchemaVersion remains unchanged.
+- Updated the P5-08 reorder copy operation to preserve DisplayName when it clones capture metadata.
+- Added Core validation tests, repository set/reset tests, v1-to-v2 migration/data-preservation tests, project-open auto-migration tests, and an integration test that hashes the original and thumbnail bytes before and after rename/reset.
+- Bumped the Windows test package from 0.1.11.0 to 0.1.12.0.
+- Verification pending: feature-branch Windows CI, MSIX packaging, and batched manual acceptance for P5-07/P5-08/P5-09. All three roadmap items remain unchecked until that combined Windows test cycle passes.

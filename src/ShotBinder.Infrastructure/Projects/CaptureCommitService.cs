@@ -58,6 +58,15 @@ public sealed class CaptureCommitService
     }
 
     /// <summary>
+    /// Creates a rename service that shares this instance's capture-operation gate.
+    /// </summary>
+    /// <returns>A rename service serialized with capture commits, thumbnail, reorder, and Undo operations.</returns>
+    public CaptureRenameService CreateRenameService()
+    {
+        return new CaptureRenameService(_descriptorStore, _commitGate);
+    }
+
+    /// <summary>
     /// Creates a thumbnail persistence service that shares this instance's capture-operation gate.
     /// </summary>
     /// <returns>A thumbnail service serialized with capture commits and undo operations.</returns>

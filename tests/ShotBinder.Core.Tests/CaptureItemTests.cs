@@ -41,6 +41,7 @@ public sealed class CaptureItemTests
         Assert.Equal("image/png", capture.MimeType);
         Assert.Equal("opaque-digest", capture.Hash);
         Assert.Equal("Snipping Tool", capture.SourceAppName);
+        Assert.Null(capture.DisplayName);
     }
 
     [Fact]
@@ -75,6 +76,35 @@ public sealed class CaptureItemTests
         Assert.Equal(mimeType, capture.MimeType);
         Assert.Equal(hash, capture.Hash);
         Assert.Equal(sourceAppName, capture.SourceAppName);
+    }
+
+    [Fact]
+    public void AcceptsAUserFacingDisplayNameWithinTheSupportedLength()
+    {
+        var capture = CreateCaptureItem(displayName: "Payment evidence");
+
+        Assert.Equal("Payment evidence", capture.DisplayName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RejectsMissingOrWhitespaceDisplayNames(string displayName)
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            CreateCaptureItem(displayName: displayName));
+
+        Assert.Equal("displayName", exception.ParamName);
+    }
+
+    [Fact]
+    public void RejectsDisplayNamesLongerThanTheSupportedLength()
+    {
+        var displayName = new string('x', CaptureItem.MaximumDisplayNameLength + 1);
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CreateCaptureItem(displayName: displayName));
+
+        Assert.Equal("displayName", exception.ParamName);
     }
 
     [Fact]
@@ -241,7 +271,8 @@ public sealed class CaptureItemTests
         long byteSize = 248_100,
         string? mimeType = "image/png",
         string? hash = "opaque-digest",
-        string? sourceAppName = "Snipping Tool")
+        string? sourceAppName = "Snipping Tool",
+        string? displayName = null)
     {
         return new CaptureItem(
             id ?? Guid.NewGuid(),
@@ -256,6 +287,7 @@ public sealed class CaptureItemTests
             byteSize,
             mimeType!,
             hash!,
-            sourceAppName);
+            sourceAppName,
+            displayName);
     }
 }
