@@ -114,6 +114,165 @@ public sealed class CaptureCommitServiceTests
     }
 
     [Fact]
+    public async Task SkipsProjectDuplicateWhenUserDeclinesAndOnlyDeletesNewCandidateFile()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var firstSession = await CreateCapturingSessionAsync(
+                workspace,
+                "Original capture session",
+                cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var service = new CaptureCommitService();
+            var first = await CommitOneAsync(
+                workspace,
+                service,
+                firstSession,
+                image,
+                cancellationToken);
+            var firstOriginalPath = Path.Combine(
+                workspace.Project.RootPath,
+                first.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var firstOriginalBytes = await File.ReadAllBytesAsync(firstOriginalPath, cancellationToken);
+
+            await new SessionLifecycleService().TransitionAsync(
+                workspace.Project,
+                firstSession,
+                SessionState.Paused,
+                cancellationToken);
+            var secondReadySession = await CreateSessionAsync(
+                workspace,
+                "Duplicate candidate session",
+                cancellationToken);
+            var secondSession = await new SessionLifecycleService().TransitionAsync(
+                workspace.Project,
+                secondReadySession,
+                SessionState.Capturing,
+                cancellationToken);
+            var duplicateId = Guid.NewGuid();
+            var duplicateStaged = await StageCaptureAsync(
+                workspace,
+                secondSession.Id,
+                duplicateId,
+                image,
+                cancellationToken);
+            var duplicateOriginalPath = Path.Combine(
+                workspace.Project.RootPath,
+                duplicateStaged.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+            IReadOnlyList<CaptureItem>? promptedDuplicates = null;
+            var skipped = await Assert.ThrowsAsync<DuplicateCaptureSkippedException>(
+                () => service.CommitAsync(
+                    workspace.Project,
+                    secondSession,
+                    duplicateStaged,
+                    image,
+                    DateTimeOffset.UtcNow,
+                    cancellationToken: cancellationToken,
+                    duplicateApprovalCallback: (duplicates, _) =>
+                    {
+                        promptedDuplicates = duplicates;
+                        return Task.FromResult(false);
+                    }));
+
+            Assert.Single(skipped.DuplicateCaptures);
+            Assert.Single(promptedDuplicates!);
+            Assert.Equal(first.Id, promptedDuplicates![0].Id);
+            Assert.Equal(first.SessionId, promptedDuplicates[0].SessionId);
+            Assert.True(File.Exists(firstOriginalPath));
+            Assert.Equal(
+                firstOriginalBytes,
+                await File.ReadAllBytesAsync(firstOriginalPath, cancellationToken));
+            Assert.False(File.Exists(duplicateOriginalPath));
+
+            var projectCaptures = await new CaptureRepository(
+                await OpenWritableConnectionAsync(workspace.DatabasePath, cancellationToken))
+                .ListByHashAsync(first.Hash, cancellationToken);
+            Assert.Single(projectCaptures);
+            Assert.Equal(first.Id, projectCaptures[0].Id);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task KeepsProjectDuplicateWhenUserChoosesKeepAnotherCopy()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(
+                workspace,
+                "Keep duplicate capture",
+                cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(
+                cancellationToken);
+            var service = new CaptureCommitService();
+            var first = await CommitOneAsync(
+                workspace,
+                service,
+                session,
+                image,
+                cancellationToken);
+            var firstOriginalPath = Path.Combine(
+                workspace.Project.RootPath,
+                first.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var firstOriginalBytes = await File.ReadAllBytesAsync(firstOriginalPath, cancellationToken);
+            var duplicateStaged = await StageCaptureAsync(
+                workspace,
+                session.Id,
+                Guid.NewGuid(),
+                image,
+                cancellationToken);
+
+            var second = await service.CommitAsync(
+                workspace.Project,
+                session,
+                duplicateStaged,
+                image,
+                DateTimeOffset.UtcNow,
+                cancellationToken: cancellationToken,
+                duplicateApprovalCallback: (duplicates, _) =>
+                {
+                    Assert.Single(duplicates);
+                    Assert.Equal(first.Id, duplicates[0].Id);
+                    return Task.FromResult(true);
+                });
+
+            Assert.NotEqual(first.Id, second.Id);
+            Assert.Equal(first.Hash, second.Hash);
+            Assert.True(File.Exists(firstOriginalPath));
+            Assert.Equal(
+                firstOriginalBytes,
+                await File.ReadAllBytesAsync(firstOriginalPath, cancellationToken));
+            Assert.True(File.Exists(Path.Combine(
+                workspace.Project.RootPath,
+                second.RelativePath.Replace('/', Path.DirectorySeparatorChar))));
+
+            var storedCaptures = await ListCapturesAsync(
+                workspace,
+                session.Id,
+                cancellationToken);
+            Assert.Collection(
+                storedCaptures,
+                capture => Assert.Equal(first.Id, capture.Id),
+                capture => Assert.Equal(second.Id, capture.Id));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
     public async Task AssignsSequenceWithinEachSessionAndPreservesCaptureOrdering()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
