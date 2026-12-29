@@ -8,20 +8,21 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feat/p6-05-editable-filename-suggestions`
+**Current task branch:** `feat/p6-06-windows-ocr-feasibility`
 
 ## Recovery snapshot
 
 - **Current milestone:** Phase 6 — screenshot intelligence is in progress.
-- **Current implementation task:** P6-05 — add editable filename suggestions. P6-01 and P6-02 are merged with passing Windows CI; P6-03 implementation is merged with CI/MSIX passed but packaged Skip/Keep acceptance remains pending; P6-04 implementation is merged with final-head Windows CI and MSIX packaging passed, while packaged source-attribution acceptance remains pending.
-- **Current integration branch:** `feature/v1-development`, head `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`.
-- **Current feature branch:** `feat/p6-05-editable-filename-suggestions`, created from the current integration head. P6-05 derives an editable gallery display-name suggestion from sequence, local capture time, and the source application when known. Saving updates only the existing display-name metadata; original and thumbnail paths, capture ID, hash, and bytes remain unchanged.
-- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 passed. PR #97 merged P6-04 at `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`; final-head Windows CI #52496593703 and MSIX packaging #52496593710 passed.
+- **Current implementation task:** P6-06 — run the Windows OCR feasibility spike. P6-01 and P6-02 are merged with passing Windows CI. P6-03 implementation is merged with CI/MSIX passed but its packaged Skip/Keep acceptance remains pending. P6-04 implementation is merged with final-head Windows CI/MSIX passed but its packaged attribution acceptance remains pending. P6-05 implementation is merged with final-head Windows CI/MSIX passed but its packaged suggestion/immutability acceptance remains pending.
+- **Current integration branch:** `feature/v1-development`, head `407d0e326dec769f40f99c77ab5ae5094031e71f`.
+- **Current feature branch:** `feat/p6-06-windows-ocr-feasibility`, created from the current integration head. The Settings-only diagnostic verifies package identity, installed `en-US` OCR language, local BGRA8 sample rendering, Windows OCR image-dimension limit, and recognized markers `SB-2048` / `42.75`. It does not inspect captures, save OCR text, or run automatically.
+- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 passed. PR #97 merged P6-04 at `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`; final-head Windows CI #52496593703 and MSIX packaging #52496593710 passed. PR #98 merged P6-05 at `407d0e326dec769f40f99c77ab5ae5094031e71f`; final-head Windows CI #52499075762 and MSIX packaging #52499075631 passed.
 - **P6-03 package:** version **0.1.17.0**. The unsigned `ShotBinder-Windows-x64-MSIX` artifact is available from [package run #52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563). Packaged Skip/Keep acceptance has not yet been reported.
 - **P6-04 package:** version **0.1.18.0**. The unsigned test MSIX artifact is available from [package run #52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710). Packaged source-attribution acceptance has not yet been reported.
-- **P6-05 package target:** version **0.1.19.0**. Final-head Windows CI, actual MSIX packaging, and the packaged manual suggestion/immutability test are pending.
+- **P6-05 package:** version **0.1.19.0**. Windows CI and MSIX packaging passed; the unsigned package artifact is available from [package run #52499075631](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075631). Packaged suggestion/immutability acceptance has not yet been reported.
+- **P6-06 package target:** version **0.1.20.0**. Final-head Windows CI, actual MSIX packaging, and packaged offline OCR execution are pending.
 - **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
-- **Windows verification:** Integration CI run [#52496593703](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593703) and MSIX packaging run [#52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710) passed on P6-04 final head before it was merged.
+- **Windows verification:** P6-05 final-head CI [#52499075762](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075762) and MSIX packaging [#52499075631](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075631) passed. The integration merge commit is `407d0e326dec769f40f99c77ab5ae5094031e71f`.
 - **Release state:** Continue integration work on `feature/v1-development`. Do not promote to `main` as part of an individual feature task. Existing packages are unsigned development test packages, not public release installers.
 
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
@@ -628,3 +629,12 @@
 - P6-05 adds a Core suggestion helper and pre-fills the existing F2/context-menu rename dialog with sequence, local capture time, and source app when known. The field remains editable; Save updates only `Captures.DisplayName`, Cancel leaves it unchanged, and blank Save restores automatic sequence labels. No OCR or database migration is involved.
 - Automated tests cover source/time/sequence composition, missing/Unknown source, Windows filename sanitization, source label length, and stable capture/original metadata. The packaged manual checklist is in `docs/TESTING.md`.
 - Package version is 0.1.19.0. Next: review the feature branch, run final-head Windows CI and actual MSIX packaging, open a PR into `feature/v1-development`, and retain P6-05 as unchecked until packaged manual acceptance is reported. `main` is not part of this task.
+
+
+## 2026-12-29 resume update — P6-06 Windows OCR feasibility spike
+
+- P6-05 PR #98 is merged into `feature/v1-development` at `407d0e326dec769f40f99c77ab5ae5094031e71f`. Final-head Windows CI [#52499075762](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075762) and actual ShotBinder MSIX packaging [#52499075631](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075631) passed on version 0.1.19.0. Packaged manual acceptance for P6-05 remains pending.
+- Started P6-06 on `feat/p6-06-windows-ocr-feasibility`, based on integration head `407d0e326dec769f40f99c77ab5ae5094031e71f`.
+- Added a Settings-only button-driven diagnostic using the packaged app identity and `Windows.Media.Ocr`. It checks installed `en-US` OCR language, creates a local sample bitmap, validates the API image-size limit, runs recognition, and checks for `SB-2048` / `42.75`.
+- No capture processing, auto-OCR, OCR indexing, persistence, or network call was added. Recognized text is shown in Settings only. The ADR records package identity, language-pack prerequisites, offline setup, image limits, and runtime/recognition failure modes.
+- Package version is 0.1.20.0. Next: static review, final-head Windows CI and actual MSIX packaging, then run the packaged offline test from the P6-06 checklist. Keep P6-06 unchecked until that test passes or OCR is explicitly deferred. Do not start P6-07 before P6-06 passes and opt-in indexing is approved. `main` is untouched.

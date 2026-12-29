@@ -28,3 +28,31 @@ GitHub Actions run [51606792928](https://github.com/armanpreet-singh/ShotBinder/
 - OCR is not a dependency, automatic background process, or release blocker for V1.
 - The development machine needs MSIX packaging tools.
 - MSIX signing and distribution decisions remain open until release hardening.
+
+## P6-06 feasibility spike — packaged Windows OCR
+
+The selected deployment model already supplies the required package identity: the production app project is a single-project MSIX WinUI 3 desktop app. Microsoft documents the `Windows.Media.Ocr` namespace as supported for desktop apps with package identity. See [Windows.Media.Ocr](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr) and [Features that require package identity](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/modernize-packaged-apps).
+
+The diagnostic added for P6-06 is deliberately isolated in the App layer and reachable from **Settings → Windows OCR feasibility test**. It:
+
+1. verifies that `Package.Current` exposes an MSIX package family identity;
+2. enumerates `OcrEngine.AvailableRecognizerLanguages` and requires the installed `en-US` language;
+3. creates an engine with `OcrEngine.TryCreateFromLanguage`;
+4. renders a synthetic text sample through WinUI `RenderTargetBitmap`, whose `GetPixelsAsync` output is BGRA8, then wraps it as a premultiplied BGRA8 `SoftwareBitmap`;
+5. checks `OcrEngine.MaxImageDimension` and invokes `RecognizeAsync`;
+6. reports whether the output contains the expected case ID `SB-2048` and amount `42.75`, together with package identity, available languages, dimensions, and elapsed recognition time.
+
+References: [OcrEngine](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine), [AvailableRecognizerLanguages](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine.availablerecognizerlanguages), [TryCreateFromLanguage](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine.trycreatefromlanguage), [RecognizeAsync](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine.recognizeasync), and [RenderTargetBitmap.GetPixelsAsync](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.media.imaging.rendertargetbitmap.getpixelsasync?view=windows-app-sdk-2.0).
+
+### Prerequisites and known failure modes
+
+- **Package identity:** running an unpackaged executable is not a valid desktop OCR test. Install and launch the MSIX package.
+- **OCR language feature:** available OCR languages depend on Windows OCR language packs installed on the PC. `TryCreateFromLanguage` can return null when the requested language cannot be created. The diagnostic reports available tags and never downloads a pack.
+- **Offline behavior:** the app invokes the Windows OCR API locally and performs no network requests. The required Windows OCR language feature must be installed before disconnecting; installing language features may require a prior download through Windows Settings.
+- **Input limits:** `OcrEngine.MaxImageDimension` limits the sample dimensions. The diagnostic checks the limit before recognition.
+- **Runtime/API failures:** package activation, bitmap rendering/format conversion, language setup, or recognition may fail at runtime. The diagnostic contains the exception and reports its type without logging screenshot text.
+- **Recognition quality:** non-empty recognition does not guarantee correct text. The sample passes only when both known markers are recovered. Real-world screenshots may contain small, low-contrast, rotated, or non-English text and are not covered by this synthetic test.
+
+### Current scope decision
+
+Windows OCR remains **deferred from automatic capture and indexing**. The P6-06 UI is a manual feasibility diagnostic only: it does not read captured originals, create a database record, persist OCR text, or run in the background. The packaged offline test must pass on the Windows product-test machine before P6-06 can be accepted. P6-07 must not start unless that test passes and a separate product decision approves opt-in indexing.

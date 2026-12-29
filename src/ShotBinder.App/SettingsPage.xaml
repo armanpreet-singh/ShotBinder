@@ -83,6 +83,74 @@
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
+
+                    <Border
+                        Padding="24"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12">
+                        <StackPanel Spacing="16">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    FontSize="20"
+                                    FontWeight="SemiBold"
+                                    Text="Windows OCR feasibility test" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="This diagnostic runs only when you press the button. It does not inspect captures, add an OCR index, or save recognized text."
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <Border
+                                x:Name="OcrSampleScreenshotBorder"
+                                Width="820"
+                                Padding="28"
+                                HorizontalAlignment="Left"
+                                Background="#FFFFFFFF"
+                                BorderBrush="#FF777777"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                AutomationProperties.Name="Local OCR sample preview">
+                                <StackPanel Spacing="14">
+                                    <TextBlock
+                                        FontSize="24"
+                                        FontWeight="Bold"
+                                        Foreground="#FF111111"
+                                        Text="SHOTBINDER OCR FEASIBILITY SAMPLE" />
+                                    <TextBlock
+                                        FontSize="36"
+                                        FontWeight="Bold"
+                                        Foreground="#FF111111"
+                                        Text="CASE ID: SB-2048" />
+                                    <TextBlock
+                                        FontSize="36"
+                                        FontWeight="Bold"
+                                        Foreground="#FF111111"
+                                        Text="TOTAL: $42.75" />
+                                    <TextBlock
+                                        FontSize="20"
+                                        Foreground="#FF333333"
+                                        Text="LOCAL SAMPLE · NO NETWORK REQUIRED" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button
+                                x:Name="RunOcrSampleButton"
+                                HorizontalAlignment="Left"
+                                Click="RunOcrSampleButton_Click"
+                                Content="Run local OCR sample" />
+                            <TextBlock
+                                x:Name="OcrStatusTextBlock"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="OCR has not run. Install the English (United States) OCR language pack in Windows before testing."
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="OcrRecognizedTextBlock"
+                                TextWrapping="Wrap"
+                                IsTextSelectionEnabled="True" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
         </ScrollViewer>

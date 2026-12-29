@@ -47,6 +47,45 @@ public sealed partial class SettingsPage : Page
         StatusTextBlock.Text = _hotkeys.StatusMessage;
     }
 
+    private async void RunOcrSampleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button runButton)
+        {
+            return;
+        }
+
+        runButton.IsEnabled = false;
+        OcrStatusTextBlock.Text = "Running the local Windows OCR test...";
+        OcrRecognizedTextBlock.Text = string.Empty;
+
+        try
+        {
+            var result = await WindowsOcrFeasibilityProbe.RunAsync(OcrSampleScreenshotBorder);
+            var languages = result.AvailableLanguages.Count == 0
+                ? "None detected"
+                : string.Join(", ", result.AvailableLanguages);
+            OcrStatusTextBlock.Text = string.Join(
+                Environment.NewLine,
+                result.Summary,
+                $"Package identity: {result.PackageFamilyName}",
+                $"Requested OCR language: {result.RequestedLanguage}",
+                $"Available OCR languages: {languages}",
+                result.PixelWidth > 0
+                    ? $"Sample bitmap: {result.PixelWidth:N0} × {result.PixelHeight:N0}px"
+                    : "Sample bitmap: not created",
+                result.ElapsedMilliseconds > 0
+                    ? $"Recognition time: {result.ElapsedMilliseconds:N0}ms"
+                    : "Recognition time: not measured");
+            OcrRecognizedTextBlock.Text = string.IsNullOrWhiteSpace(result.RecognizedText)
+                ? "No recognized text was returned."
+                : result.RecognizedText;
+        }
+        finally
+        {
+            runButton.IsEnabled = true;
+        }
+    }
+
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
         if (_hotkeys is null

@@ -1152,3 +1152,20 @@ Run on packaged Windows x64 build **0.1.19.0 or later** with a disposable projec
 **Expected behavior:** suggestions are based only on known capture metadata (sequence, local capture time, and source application when available), can be edited before saving, and never mutate the original file or its path. Saving changes only the existing display-name field; cancelling has no effect, and saving a blank value restores automatic numbering. No OCR is run.
 
 Record package version, Windows build, source commit, project/session/capture IDs, the generated and edited values, the persisted display name, and file/path/hash integrity results in the implementation log and resume checkpoint. P6-05 remains unchecked until final-head CI/package verification and packaged manual acceptance are recorded.
+
+
+## Windows OCR feasibility manual test (P6-06)
+
+Run on packaged Windows x64 build **0.1.20.0 or later**. The test uses a synthetic sample rendered inside Settings; it does not need a project or captured screenshots.
+
+1. Before disconnecting from the internet, install the **English (United States) OCR** language feature in Windows Settings if it is not already installed. The diagnostic reports installed OCR language tags and does not download language packs itself.
+2. Install and launch the packaged MSIX build. Open **Settings**, scroll to **Windows OCR feasibility test**, and confirm the sample visibly contains `CASE ID: SB-2048` and `TOTAL: $42.75`.
+3. Disconnect the PC from the internet after the language pack is installed. Click **Run local OCR sample**.
+4. Confirm the result reports the ShotBinder package family identity, `en-US` as the requested OCR language, `en-US` among the available languages, and a non-empty rendered bitmap size. The status must report **PASS** and the recognized text must include `SB-2048` and `42.75`.
+5. Record the reported recognition time. Re-run the test and confirm it works without network access. Reconnect only after recording the offline result.
+6. If `en-US` is missing, confirm the diagnostic names the missing language pack and lists the available tags. Install the language feature and retry. If package identity is unavailable, confirm the diagnostic instructs the tester to install/run the MSIX build. Record any other failure stage and exception type.
+7. Confirm the OCR test runs only after the button is pressed. Capture an image in a separate session and leave ShotBinder idle; confirm no automatic OCR activity, capture mutation, database write, or indexing occurs. The recognized sample text must not appear in application logs or project metadata.
+
+**Expected behavior:** the packaged WinUI 3 desktop app can use `Windows.Media.Ocr` when it has package identity and the requested OCR language pack is installed. The app makes no network request for recognition; the OS language feature must already be installed for the offline test. The diagnostic only displays the sample result and never stores it.
+
+Record package version, Windows build, source commit, package family name, available OCR language tags, sample dimensions, recognition time, recognized markers, network state, and any failure mode in the implementation log and resume checkpoint. P6-06 remains unchecked until the packaged offline test passes or the decision record explicitly defers OCR from V1. Do not start P6-07 unless P6-06 passes and opt-in indexing is approved.
