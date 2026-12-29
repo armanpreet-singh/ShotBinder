@@ -32,11 +32,10 @@ public sealed class ClipboardDataCopierTests
         Assert.Equal(RegisteredPngFormatId, copied.FormatId);
         Assert.Equal(73u, copied.SequenceNumber);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, copied.Data.ToArray());
-        Assert.Equal("Snipping Tool", copied.SourceAppName);
+        Assert.Equal((uint?)123, copied.SourceProcessId);
         Assert.Equal(1, api.OwnerProcessIdLookupCallCount);
         Assert.True(api.OwnerProcessIdLookupWasClipboardOpen);
-        Assert.Equal(1, api.ProcessNameLookupCallCount);
-        Assert.False(api.ProcessNameLookupWasClipboardOpen);
+        Assert.Equal(0, api.ProcessNameLookupCallCount);
         Assert.Equal(OwnerWindow, api.LastOwnerWindow);
         Assert.Equal(1, api.OpenCallCount);
         Assert.Equal(1, api.CloseCallCount);
@@ -59,7 +58,7 @@ public sealed class ClipboardDataCopierTests
         var copied = copier.TryCopyAvailableImage(OwnerWindow);
 
         Assert.NotNull(copied);
-        Assert.Equal("Unknown", copied.SourceAppName);
+        Assert.Null(copied.SourceProcessId);
         Assert.Equal(new byte[] { 21, 22, 23 }, copied.Data.ToArray());
         Assert.True(api.OwnerProcessIdLookupWasClipboardOpen);
         Assert.Equal(0, api.ProcessNameLookupCallCount);
@@ -79,31 +78,10 @@ public sealed class ClipboardDataCopierTests
         var copied = copier.TryCopyAvailableImage(OwnerWindow);
 
         Assert.NotNull(copied);
-        Assert.Equal("Unknown", copied.SourceAppName);
+        Assert.Null(copied.SourceProcessId);
         Assert.Equal(new byte[] { 31, 32, 33 }, copied.Data.ToArray());
         Assert.Equal(1, api.CloseCallCount);
         Assert.Equal(0, api.ProcessNameLookupCallCount);
-    }
-
-    [Fact]
-    public void ContinuesCopyWhenProcessDisplayNameLookupFails()
-    {
-        using var api = new FakeClipboardDataApi
-        {
-            AvailableFormats = [RegisteredPngFormatId],
-            ClipboardOwnerProcessId = 123,
-            ThrowOnProcessDisplayNameLookup = true,
-        };
-        api.GlobalDataByFormat[RegisteredPngFormatId] = [41, 42, 43];
-        var copier = new ClipboardDataCopier(api);
-
-        var copied = copier.TryCopyAvailableImage(OwnerWindow);
-
-        Assert.NotNull(copied);
-        Assert.Equal("Unknown", copied.SourceAppName);
-        Assert.Equal(new byte[] { 41, 42, 43 }, copied.Data.ToArray());
-        Assert.False(api.ProcessNameLookupWasClipboardOpen);
-        Assert.Equal(1, api.CloseCallCount);
     }
 
     [Fact]
