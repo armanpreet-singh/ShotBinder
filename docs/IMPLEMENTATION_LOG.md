@@ -1716,3 +1716,18 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - User confirmed that drag/drop works in the corrected package. P5-08 manual acceptance is complete, and P5-07 through P5-13 are now accepted as a batch.
 - The correction was integrated by PR #92 into `feature/v1-development`. Integration commit: `e9194b7389f8df455a41dd4be4a808e2a08185b9`. Windows CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and Windows MSIX package run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed.
 - The package is an unsigned development acceptance build, not a signed public release installer.
+
+
+## 2026-12-29 — P6-01 ingest metadata verification
+
+- Verified the ingest path persists UTC capture time, pixel width/height, saved byte size, normalized MIME type, capture method, canonical project-relative original path, and one-based session sequence.
+- Strengthened `CaptureCommitServiceTests.CommitsImportedFileAsManualImportWithoutChangingSourceFile` to assert the UTC offset and persisted metadata fields alongside source-file integrity and content hash.
+- Invalid and unsupported image imports continue to return a clear user-facing status instead of creating a capture record.
+- PR #94 merged into `feature/v1-development` at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a`. Windows CI run [#52472319647](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52472319647) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests.
+
+## 2026-12-29 — P6-02 exact saved-file fingerprints
+
+- Verified that `CaptureCommitService` reads the canonical saved original with a sequential FileStream and 64 KiB buffer. It compares each disk chunk with the validated normalized PNG while incrementally calculating SHA-256; it does not load all project originals or entire original files into memory; only the bounded 64 KiB buffer is used for disk verification and hashing.
+- The persisted fingerprint format is `sha256:` plus lowercase hexadecimal and is stored in `Captures.Hash`.
+- Added `AssignsTheSameSha256FingerprintToDistinctCapturesWithIdenticalSavedBytes`, which commits distinct capture IDs/paths with identical bytes and verifies the saved originals and SQLite fingerprints match the expected SHA-256 value.
+- PR #95 merged into `feature/v1-development` at `866d02a37e31dc501241e29eedf641fb792c7b40`. Windows CI run [#52473261979](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52473261979) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests.

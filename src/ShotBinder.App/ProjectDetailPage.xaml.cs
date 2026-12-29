@@ -421,7 +421,8 @@ public sealed partial class ProjectDetailPage : Page
                 stagedCapture,
                 image,
                 DateTimeOffset.UtcNow,
-                captureMethod: "ManualImport");
+                captureMethod: "ManualImport",
+                duplicateApprovalCallback: app.ConfirmDuplicateCaptureAsync);
 
             StatusTextBlock.Text =
                 $"Imported {selectedFile.Name} as capture {committedCapture.Sequence}.";
@@ -431,6 +432,11 @@ public sealed partial class ProjectDetailPage : Page
                 item.Session.Id,
                 committedCapture.Sequence,
                 image.SourceFormat);
+        }
+        catch (DuplicateCaptureSkippedException)
+        {
+            StatusTextBlock.Text = "Duplicate screenshot skipped. The existing capture was left unchanged.";
+            StatusTextBlock.Visibility = Visibility.Visible;
         }
         catch (Exception exception)
         {

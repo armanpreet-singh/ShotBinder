@@ -20,6 +20,7 @@ public sealed class ClipboardCaptureProcessor
     private readonly ClipboardImagePngConverter _converter;
     private readonly CaptureFileStager _stager;
     private readonly CaptureCommitService _commitService;
+    private readonly Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? _duplicateApprovalCallback;
 
     /// <summary>
     /// Creates a clipboard capture processor for one Capturing session.
@@ -28,7 +29,8 @@ public sealed class ClipboardCaptureProcessor
         Project project,
         Session session,
         CaptureCommitService? commitService = null,
-        ClipboardImagePngConverter? converter = null)
+        ClipboardImagePngConverter? converter = null,
+        Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? duplicateApprovalCallback = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(session);
@@ -47,6 +49,7 @@ public sealed class ClipboardCaptureProcessor
         _converter = converter ?? new ClipboardImagePngConverter();
         _stager = new CaptureFileStager(project.RootPath);
         _commitService = commitService ?? new CaptureCommitService();
+        _duplicateApprovalCallback = duplicateApprovalCallback;
     }
 
     /// <summary>
@@ -89,7 +92,8 @@ public sealed class ClipboardCaptureProcessor
                 image,
                 capturedUtc,
                 captureMethod: "Clipboard",
-                cancellationToken: cancellationToken)
+                cancellationToken: cancellationToken,
+                duplicateApprovalCallback: _duplicateApprovalCallback)
             .ConfigureAwait(false);
     }
 }

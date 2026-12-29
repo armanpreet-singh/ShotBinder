@@ -44,6 +44,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     /// <param name="clipboardApi">Optional clipboard API boundary, primarily for native-boundary testing.</param>
     /// <param name="queueCapacity">Maximum number of copied images awaiting conversion.</param>
     /// <param name="logger">Optional logger for capture processing and native pipeline shutdown diagnostics.</param>
+    /// <param name="duplicateApprovalCallback">Optional decision callback for an exact project duplicate.</param>
     public ClipboardCapturePipeline(
         Project project,
         Session session,
@@ -51,7 +52,8 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
         ClipboardListenerHost? listenerHost = null,
         IClipboardDataApi? clipboardApi = null,
         int queueCapacity = DefaultQueueCapacity,
-        ILogger<ClipboardCapturePipeline>? logger = null)
+        ILogger<ClipboardCapturePipeline>? logger = null,
+        Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? duplicateApprovalCallback = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentNullException.ThrowIfNull(session);
@@ -75,7 +77,11 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
         _dataCopier = clipboardApi is null
             ? new ClipboardDataCopier()
             : new ClipboardDataCopier(clipboardApi);
-        _processor = new ClipboardCaptureProcessor(project, session, commitService);
+        _processor = new ClipboardCaptureProcessor(
+            project,
+            session,
+            commitService,
+            duplicateApprovalCallback: duplicateApprovalCallback);
         _queue = Channel.CreateBounded<QueuedClipboardImage>(
             new BoundedChannelOptions(queueCapacity)
             {
@@ -113,6 +119,11 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     /// Raised when the bounded queue is full and a copied image cannot be enqueued.
     /// </summary>
     public event EventHandler? QueueFull;
+
+    /// <summary>
+    /// Raised when the user skips an image whose exact content already exists in the project.
+    /// </summary>
+    public event EventHandler? CaptureSkipped;
 
     /// <summary>
     /// Gets the owning session identifier.
@@ -206,6 +217,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
             CaptureCommitted = null;
             CaptureFailed = null;
             QueueFull = null;
+            CaptureSkipped = null;
             _logger?.LogInformation(
                 "Clipboard capture pipeline disposal final cleanup completed. SessionId={SessionId}, LastStage={Stage}",
                 sessionId,
@@ -281,6 +293,14 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
                         capture.Sequence);
                     RaiseCaptureCommitted(capture);
                 }
+                catch (DuplicateCaptureSkippedException exception)
+                {
+                    _logger?.LogInformation(
+                        "Clipboard image skipped because its exact hash already exists in the project. SessionId={SessionId}, ExistingCaptureCount={ExistingCaptureCount}",
+                        SessionId,
+                        exception.DuplicateCaptures.Count);
+                    RaiseCaptureSkipped();
+                }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     _logger?.LogInformation(
@@ -322,6 +342,27 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
             {
                 Debug.WriteLine(
                     $"A clipboard capture commit observer failed ({exception.GetType().FullName}).");
+            }
+        }
+    }
+
+    private void RaiseCaptureSkipped()
+    {
+        if (CaptureSkipped is not { } handlers)
+        {
+            return;
+        }
+
+        foreach (EventHandler handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                handler(this, EventArgs.Empty);
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(
+                    $"A clipboard capture skip observer failed ({exception.GetType().FullName}).");
             }
         }
     }

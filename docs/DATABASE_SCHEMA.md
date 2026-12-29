@@ -95,7 +95,7 @@ The Core `CaptureItem` entity represents the planned CaptureItem fields above:
 - `Width` and `Height`: positive pixel dimensions.
 - `ByteSize`: positive image size in bytes.
 - `MimeType`: non-whitespace media type string.
-- `Hash`: non-whitespace fingerprint string. Its algorithm and encoding remain to be defined by P6-02.
+- `Hash`: exact-file fingerprint in the form `sha256:` followed by a lowercase hexadecimal SHA-256 digest. `CaptureCommitService` computes it incrementally from the canonical saved original using a 64 KiB buffer while verifying those bytes against the validated normalized PNG, then persists it in `Captures.Hash`.
 - `SourceAppName`: optional non-whitespace source application name, preserved as supplied when present.
 
 The entity is immutable after construction. It does not validate path roots or existence, create files, normalize paths, decode images, compute hashes, enforce per-session sequence uniqueness, or add persistence. Those concerns belong to the folder-layout, image-processing, and repository tasks.

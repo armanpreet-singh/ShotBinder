@@ -8,14 +8,15 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/v1-development`
+**Current task branch:** `feat/p6-03-duplicate-handling-ui`
 
 ## Recovery snapshot
 
-- **Current milestone:** Phase 5 — gallery and image management is complete.
-- **Current next task:** P6-01 — record image metadata at ingest. Phase 6 through Phase 11 work remains ahead; the roadmap also retains earlier P1/P3 manual UI acceptance items that have not been closed.
-- **Current integration branch:** `feature/v1-development`, head `e9194b7389f8df455a41dd4be4a808e2a08185b9`.
-- **Gallery integration:** PR #92 merged the stacked gallery branch into `feature/v1-development`. The package manifest is 0.1.16.0.
+- **Current milestone:** Phase 6 — screenshot intelligence is in progress.
+- **Current next task:** P6-03 — add duplicate handling UI. P6-01 ingest metadata and P6-02 exact SHA-256 fingerprinting are complete and recorded in the roadmap. The roadmap still retains earlier P1/P3 manual UI acceptance items that have not been closed.
+- **Current integration branch:** `feature/v1-development`, head `866d02a37e31dc501241e29eedf641fb792c7b40`.
+- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed).
+- **Current feature branch:** `feat/p6-03-duplicate-handling-ui`, created from the integration head above. Duplicate lookup, skip/keep decision handling, UI wiring for clipboard and manual imports, and infrastructure regression tests are implemented on this branch. The package manifest is bumped to **0.1.17.0** for the new UI acceptance build. CI/PR verification and packaged manual acceptance are not yet complete.
 - **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
 - **P5-08 fix:** Initial drag/drop failure was caused by hit-testing on the inner card content Grid. Setting `IsHitTestVisible="False"` on that Grid routes pointer input to the outer ToggleButton that owns the drag/drop handlers. The user confirmed the corrected 0.1.16.0 package works.
 - **Windows verification:** Integration CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed on the integration head.
@@ -589,3 +590,13 @@
 - P5-08 drag/drop reorder is the sole reported failure: drag-and-drop does not work. The user did not specify whether dragging fails to start, whether the drop target rejects it, or whether persistence fails.
 - Inspected the WinUI card: drag handlers and `CanDrag`/`AllowDrop` live on an outer `ToggleButton`, while pointer-hit-testable visuals are nested inside it. Microsoft documents that `AllowDrop` must be enabled on the event source and drop target for routed drag/drop events. Updated the card's content root to be non-hit-testable so pointer input resolves to the card, and added drag-start/drop-received log entries.
 - Next: validate Windows CI and package the corrected 0.1.16.0 source. User must retest P5-08 in the new package; do not mark P5-08 accepted or merge PR #92 until that passes.
+
+
+## 2026-12-29 resume update — P6-01/P6-02 complete; P6-03 implementation in progress
+
+- P6-01 and P6-02 are merged to `feature/v1-development`. Their Windows CI runs #52472319647 and #52473261979 both passed.
+- P6-01 verifies persisted capture/import metadata and user-visible rejection of unsupported images. P6-02 confirms identical saved files receive the same incremental SHA-256 fingerprint in `Captures.Hash`.
+- P6-03 branch `feat/p6-03-duplicate-handling-ui` adds exact-hash lookup in `CaptureRepository`, project-wide duplicate preflight in `CaptureCommitService`, and a user decision with **Skip duplicate** or **Keep another copy** for clipboard captures and manual imports.
+- Skip removes only the newly staged, uncommitted candidate original and creates no database record. Existing original files and records are left untouched. Keep persists a distinct capture with its own ID/path and the same content hash.
+- Added Infrastructure tests for both user decisions, including cross-session duplicate lookup and preservation of the original file. A SQLite verification connection is disposed explicitly.
+- **Next:** finish branch review, pass Windows CI, open/merge the P6-03 PR into `feature/v1-development`, then batch the packaged Windows duplicate-handling acceptance test in `docs/TESTING.md`. P6-03 remains unchecked until verification and the manual packaged acceptance cycle are recorded.
