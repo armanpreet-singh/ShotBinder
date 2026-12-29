@@ -499,16 +499,26 @@ public sealed class CaptureCommitServiceTests
                 Guid.NewGuid(),
                 image,
                 cancellationToken);
+            var capturedUtc = new DateTimeOffset(2026, 12, 29, 10, 30, 0, TimeSpan.Zero);
             var committed = await new CaptureCommitService().CommitAsync(
                 workspace.Project,
                 session,
                 staged,
                 image,
-                DateTimeOffset.UtcNow,
+                capturedUtc,
                 captureMethod: "ManualImport",
                 cancellationToken: cancellationToken);
 
             Assert.Equal("ManualImport", committed.CaptureMethod);
+            Assert.Equal(1, committed.Sequence);
+            Assert.Equal(capturedUtc, committed.CapturedUtc);
+            Assert.Equal(TimeSpan.Zero, committed.CapturedUtc.Offset);
+            Assert.Equal(staged.RelativePath, committed.RelativePath);
+            Assert.Equal(image.Width, committed.Width);
+            Assert.Equal(image.Height, committed.Height);
+            Assert.Equal(image.ByteSize, committed.ByteSize);
+            Assert.Equal(image.MimeType, committed.MimeType);
+            Assert.Equal("image/png", committed.MimeType);
             var expectedHash = $"sha256:{Convert.ToHexString(SHA256.HashData(image.PngData.Span)).ToLowerInvariant()}";
             Assert.Equal(expectedHash, committed.Hash);
             Assert.Equal(sourceBytes, await File.ReadAllBytesAsync(sourceFilePath, cancellationToken));
