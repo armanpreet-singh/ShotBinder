@@ -117,6 +117,229 @@ jobs:
         run: |
           $artifactRoot = Join-Path $env:RUNNER_TEMP 'shotbinder-package'
           $publishRoot = Join-Path $artifactRoot 'publish'
+          [xml]$sourceManifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          $packageVersion = [string]$sourceManifest.Package.Identity.Version
+          if ($packageVersion -notmatch '^\d+\.\d+\.\d+\.\d+
+          dotnet msbuild $env:APP_PROJECT `
+            -restore `
+            -target:Publish `
+            -property:Configuration=Release `
+            -property:Platform=x64 `
+            -property:RuntimeIdentifier=win-x64 `
+            -property:SelfContained=false `
+            -property:WindowsPackageType=MSIX `
+            -property:AppxPackageSigningEnabled=false `
+            -property:GenerateAppxPackageOnBuild=true `
+            -property:AppxBundle=Never `
+            -property:AppxPackageDir="$publishRoot\\" `
+            "-property:AppxPackageVersion=$packageVersion" `
+            -property:PublishReadyToRun=false `
+            -property:PublishTrimmed=false `
+            -binaryLogger:"$artifactRoot/ShotBinder.Package.binlog" `
+            -verbosity:minimal 2>&1 | Tee-Object -FilePath "$artifactRoot/ShotBinder.Package.log"
+          if ($LASTEXITCODE -ne 0) { throw 'Actual ShotBinder MSIX packaging failed.' }
+          $msix = Get-ChildItem $publishRoot -Filter '*.msix' -File -Recurse | Where-Object { $_.Name -notlike '*Test*' } | Select-Object -First 1
+          if (-not $msix) { Get-ChildItem $publishRoot -Recurse | Format-Table FullName, Length; throw 'Actual ShotBinder MSIX was not produced.' }
+          Copy-Item $msix.FullName (Join-Path $artifactRoot 'ShotBinder.msix') -Force
+          "ARTIFACT_ROOT=$artifactRoot" >> $env:GITHUB_ENV
+          "PACKAGE_PATH=$(Join-Path $artifactRoot 'ShotBinder.msix')" >> $env:GITHUB_ENV
+          Write-Host "MSIX bytes: $((Get-Item (Join-Path $artifactRoot 'ShotBinder.msix')).Length)"
+
+      - name: Inspect generated MSIX and runtime dependencies
+        shell: pwsh
+        run: |
+          $inspection = Join-Path $env:ARTIFACT_ROOT 'inspection'
+          New-Item -ItemType Directory -Force $inspection | Out-Null
+          $makeAppx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Filter MakeAppx.exe -File -Recurse | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeAppx) { throw 'MakeAppx.exe was not found.' }
+          & $makeAppx.FullName unpack /p $env:PACKAGE_PATH /d (Join-Path $inspection 'unpacked') /o
+          if ($LASTEXITCODE -ne 0) { throw 'MakeAppx could not unpack the actual ShotBinder MSIX.' }
+          $manifestPath = Join-Path $inspection 'unpacked\AppxManifest.xml'
+          if (-not (Test-Path $manifestPath)) { throw 'Generated AppxManifest.xml is missing.' }
+          [xml]$appx = Get-Content $manifestPath -Raw
+          $ns = [System.Xml.XmlNamespaceManager]::new($appx.NameTable)
+          $ns.AddNamespace('f', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
+          $identity = $appx.SelectSingleNode('/f:Package/f:Identity', $ns)
+          if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:UNSIGNED_PACKAGE_PUBLISHER) { throw 'Generated unsigned MSIX identity or publisher mismatch.' }
+          [xml]$sourceManifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          $expectedVersion = [string]$sourceManifest.Package.Identity.Version
+          if ($identity.Version -ne $expectedVersion) { throw "Generated MSIX version $($identity.Version) does not match source manifest version $expectedVersion." }
+          $application = $appx.SelectSingleNode('/f:Package/f:Applications/f:Application', $ns)
+          if (-not $application) { throw 'Generated AppxManifest.xml has no Application element.' }
+          if ($application.EntryPoint -ne 'Windows.FullTrustApplication') {
+            throw "Generated WinUI 3 MSIX has an unexpected entry point: '$($application.EntryPoint)'. Expected Windows.FullTrustApplication."
+          }
+          if ($application.Executable -ne 'ShotBinder.exe') {
+            throw "Generated WinUI 3 MSIX has an unexpected executable: '$($application.Executable)'. Expected ShotBinder.exe."
+          }
+          Write-Host "Verified WinUI 3 desktop activation: $($application.Executable), EntryPoint=$($application.EntryPoint)"
+          $signatureBlock = Join-Path (Join-Path $inspection 'unpacked') 'AppxSignature.p7x'
+          if (Test-Path $signatureBlock) { throw 'The test MSIX unexpectedly contains an AppxSignature.p7x file; this workflow must produce an unsigned package.' }
+          $dependencies = @(
+            $appx.SelectNodes('/f:Package/f:Dependencies/f:PackageDependency', $ns) |
+              ForEach-Object {
+                [PSCustomObject]@{
+                  Name = $_.Name
+                  Publisher = $_.Publisher
+                  MinVersion = $_.MinVersion
+                  ProcessorArchitecture = $_.ProcessorArchitecture
+                }
+              }
+          )
+          $report = [PSCustomObject]@{
+            Identity = $identity.Name
+            Publisher = $identity.Publisher
+            ApplicationExecutable = $application.Executable
+            ApplicationEntryPoint = $application.EntryPoint
+            FrameworkDependencies = $dependencies
+            WindowsAppSdkNuget = $env:WINDOWS_APP_SDK_VERSION
+            PackageMode = 'Unsigned Windows 11 test MSIX; install with Add-AppxPackage -AllowUnsigned.'
+            DeploymentModel = 'Framework-dependent; runtime prerequisites are taken from generated package manifest.'
+          }
+          $payloads = @()
+          if ($dependencies | Where-Object { $_.Name -like 'Microsoft.WindowsAppRuntime*' }) {
+            $runtimeInstaller = Join-Path $env:ARTIFACT_ROOT 'WindowsAppRuntimeInstall-x64.exe'
+            $runtimeUrl = 'https://aka.ms/windowsappsdk/2.7/2.7.2/windowsappruntimeinstall-x64.exe'
+            Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimeInstaller -UseBasicParsing
+            $runtimeSignature = Get-AuthenticodeSignature -FilePath $runtimeInstaller
+            if ($runtimeSignature.Status -ne 'Valid' -or $runtimeSignature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
+              throw 'The downloaded Windows App Runtime installer is not validly signed by Microsoft.'
+            }
+            $payloads += 'WindowsAppRuntimeInstall-x64.exe'
+            Write-Host "Included Microsoft Windows App Runtime 2.7.2 x64 installer: $((Get-Item $runtimeInstaller).Length) bytes"
+          }
+
+          if ($dependencies | Where-Object { $_.Name -like 'Microsoft.VCLibs*' }) {
+            $vclibsPath = Join-Path $env:ARTIFACT_ROOT 'Microsoft.VCLibs.x64.14.00.Desktop.appx'
+            $vclibsUrl = 'https://aka.ms/Microsoft.VCLibs.x64.14.00.Desktop.appx'
+            Invoke-WebRequest -Uri $vclibsUrl -OutFile $vclibsPath -UseBasicParsing
+            $vclibsSignature = Get-AuthenticodeSignature -FilePath $vclibsPath
+            if ($vclibsSignature.Status -ne 'Valid') { throw 'Microsoft VCLibs package signature validation failed.' }
+            $vclibsDependency = $dependencies | Where-Object { $_.Name -like 'Microsoft.VCLibs*' } | Select-Object -First 1
+            if ($vclibsSignature.SignerCertificate.Subject -ne $vclibsDependency.Publisher) {
+              throw 'Microsoft VCLibs signer does not match the generated MSIX dependency publisher.'
+            }
+            $payloads += 'Microsoft.VCLibs.x64.14.00.Desktop.appx'
+            Write-Host "Included Microsoft VCLibs x64 dependency package: $((Get-Item $vclibsPath).Length) bytes"
+          }
+
+          $report | Add-Member -NotePropertyName IncludedDependencyInstallers -NotePropertyValue $payloads
+          $report | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Encoding utf8
+          Write-Host ($report | ConvertTo-Json -Depth 8)
+
+      - name: Add installation scripts and validate PowerShell syntax
+        shell: pwsh
+        run: |
+          foreach ($file in @('Install-ShotBinder.ps1', 'Uninstall-ShotBinder.ps1', 'README-INSTALLATION.md')) {
+            Copy-Item (Join-Path $PWD "scripts/package/$file") $env:ARTIFACT_ROOT
+          }
+          $runtime = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
+          $readmePath = Join-Path $env:ARTIFACT_ROOT 'README-INSTALLATION.md'
+          $readme = Get-Content $readmePath -Raw
+          [xml]$sourceManifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          $packageVersion = [string]$sourceManifest.Package.Identity.Version
+          $readme = $readme.Replace('@@APP_VERSION@@', $packageVersion)
+          $readme = $readme.Replace('@@COMMIT@@', (git rev-parse HEAD))
+          $readme = $readme.Replace('@@WINDOWS_APP_SDK_VERSION@@', $env:WINDOWS_APP_SDK_VERSION)
+          $readme = $readme.Replace('@@RUNTIME_DEPENDENCIES@@', ($runtime | ConvertTo-Json -Depth 8))
+          Set-Content $readmePath $readme -Encoding utf8
+          foreach ($file in @('Install-ShotBinder.ps1', 'Uninstall-ShotBinder.ps1')) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:ARTIFACT_ROOT $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message }; throw "PowerShell parse failure: $file" }
+          }
+          Write-Host 'Installer and uninstaller syntax validated.'
+
+      - name: Remove build and inspection intermediates from distribution folder
+        shell: pwsh
+        run: |
+          foreach ($path in @(
+            (Join-Path $env:ARTIFACT_ROOT 'publish'),
+            (Join-Path $env:ARTIFACT_ROOT 'inspection'),
+            (Join-Path $env:ARTIFACT_ROOT 'ShotBinder.Package.binlog'),
+            (Join-Path $env:ARTIFACT_ROOT 'ShotBinder.Package.log')
+          )) {
+            if (Test-Path $path) { Remove-Item $path -Recurse -Force }
+          }
+
+      - name: Verify unsigned deliverables and package hygiene
+        shell: pwsh
+        run: |
+          $required = @('ShotBinder.msix','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json')
+          foreach ($file in $required) {
+            if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing deliverable: $file" }
+          }
+          $runtimeReport = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
+          foreach ($file in $runtimeReport.IncludedDependencyInstallers) {
+            if (-not (Test-Path (Join-Path $env:ARTIFACT_ROOT $file) -PathType Leaf)) { throw "Missing required runtime installer: $file" }
+          }
+          $unexpectedTrustFiles = Get-ChildItem $env:ARTIFACT_ROOT -File -Recurse | Where-Object Extension -in '.cer','.crt','.pfx','.p12','.key','.pvk'
+          if ($unexpectedTrustFiles) { throw "Unsigned package artifact must not contain certificates or private keys: $($unexpectedTrustFiles.Name -join ', ')" }
+          $allowed = @('ShotBinder.msix','Install-ShotBinder.ps1','Uninstall-ShotBinder.ps1','README-INSTALLATION.md','RUNTIME-DEPENDENCIES.json','WindowsAppRuntimeInstall-x64.exe','Microsoft.VCLibs.x64.14.00.Desktop.appx')
+          $unexpected = Get-ChildItem $env:ARTIFACT_ROOT -File | Where-Object Name -notin $allowed
+          if ($unexpected) { throw "Unexpected file in distribution: $($unexpected.Name -join ', ')" }
+          $size = (Get-ChildItem $env:ARTIFACT_ROOT -File | Measure-Object Length -Sum).Sum
+          "ARTIFACT_TOTAL_BYTES=$size" >> $env:GITHUB_ENV
+          $fileSummary = (Get-ChildItem $env:ARTIFACT_ROOT -File | ForEach-Object { "$($_.Name): $($_.Length) bytes" }) -join '; '
+          "ARTIFACT_FILES=$fileSummary" >> $env:GITHUB_ENV
+          Write-Host "Unsigned artifact payload size: $size bytes"
+          Write-Host $fileSummary
+
+      - name: Upload packaging diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShotBinder-Packaging-Diagnostics
+          path: |
+            ${{ runner.temp }}/shotbinder-package/publish/
+            ${{ runner.temp }}/shotbinder-package/ShotBinder.Package.log
+            ${{ runner.temp }}/shotbinder-package/ShotBinder.Package.binlog
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload unsigned MSIX test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShotBinder-Windows-x64-MSIX
+          path: ${{ runner.temp }}/shotbinder-package/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Write Actions summary
+        if: always()
+        shell: pwsh
+        run: |
+          $lines = @(
+            '# ShotBinder Windows test package'
+            ''
+            "- Source: $env:GITHUB_REF @ $(git rev-parse HEAD)"
+            "- .NET SDK: $(dotnet --version)"
+            "- Windows App SDK NuGet: $env:WINDOWS_APP_SDK_VERSION"
+            "- Package identity: $env:PACKAGE_IDENTITY"
+            "- Unsigned test publisher: $env:UNSIGNED_PACKAGE_PUBLISHER"
+            "- Artifact: ShotBinder-Windows-x64-MSIX (7 days)"
+            ''
+            'This is an unsigned Windows 11 test package. Install with Add-AppxPackage -AllowUnsigned; administrator PowerShell is required because the package contains executable content.'
+            ''
+            'Download the artifact ZIP from the Artifacts section above this summary.'
+            ''
+            'Install:'
+            '```powershell'
+            'Set-ExecutionPolicy -Scope Process Bypass'
+            '.\Install-ShotBinder.ps1'
+            '```'
+            ''
+            'Uninstall:'
+            '```powershell'
+            '.\Uninstall-ShotBinder.ps1'
+            '```'
+            ''
+          )
+          if ($env:ARTIFACT_TOTAL_BYTES) { $lines += ''; $lines += "Payload size: $env:ARTIFACT_TOTAL_BYTES bytes" }
+          if ($env:ARTIFACT_FILES) { $lines += ''; $lines += "Files: $env:ARTIFACT_FILES" }
+          $lines | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+) { throw "Invalid source package version: $packageVersion" }
           New-Item -ItemType Directory -Force $publishRoot | Out-Null
           dotnet msbuild $env:APP_PROJECT `
             -restore `
