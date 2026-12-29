@@ -8,15 +8,16 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feat/p6-03-duplicate-handling-ui`
+**Current task branch:** `feature/v1-development`
 
 ## Recovery snapshot
 
 - **Current milestone:** Phase 6 — screenshot intelligence is in progress.
-- **Current next task:** P6-03 — add duplicate handling UI. P6-01 ingest metadata and P6-02 exact SHA-256 fingerprinting are complete and recorded in the roadmap. The roadmap still retains earlier P1/P3 manual UI acceptance items that have not been closed.
-- **Current integration branch:** `feature/v1-development`, head `866d02a37e31dc501241e29eedf641fb792c7b40`.
-- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed).
-- **Current feature branch:** `feat/p6-03-duplicate-handling-ui`, created from the integration head above. Duplicate lookup, skip/keep decision handling, UI wiring for clipboard and manual imports, and infrastructure regression tests are implemented on this branch. The package manifest is bumped to **0.1.17.0** for the new UI acceptance build. CI/PR verification and packaged manual acceptance are not yet complete.
+- **Current next implementation task:** P6-04 — add best-effort source application metadata. P6-01 and P6-02 are complete; P6-03 implementation is merged, with packaged Windows acceptance still queued for the batched manual test cycle.
+- **Current integration branch:** `feature/v1-development`, head `4c375532e9c1bf2100709335133ed14a22059ee5`.
+- **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 both passed.
+- **P6-03 package:** version **0.1.17.0**. The unsigned `ShotBinder-Windows-x64-MSIX` artifact is available from [package run #52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563). The build passed package inspection and hygiene. The P6-03 manual Skip/Keep acceptance has not yet been reported by the user.
+- **Current task branch:** `feature/v1-development`. P6-03 source, test coverage, package version, roadmap, changelog, implementation log, resume checkpoint, and manual test procedure are integrated.
 - **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
 - **P5-08 fix:** Initial drag/drop failure was caused by hit-testing on the inner card content Grid. Setting `IsHitTestVisible="False"` on that Grid routes pointer input to the outer ToggleButton that owns the drag/drop handlers. The user confirmed the corrected 0.1.16.0 package works.
 - **Windows verification:** Integration CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and MSIX packaging run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed on the integration head.
@@ -600,3 +601,11 @@
 - Skip removes only the newly staged, uncommitted candidate original and creates no database record. Existing original files and records are left untouched. Keep persists a distinct capture with its own ID/path and the same content hash.
 - Added Infrastructure tests for both user decisions, including cross-session duplicate lookup and preservation of the original file. A SQLite verification connection is disposed explicitly.
 - **Next:** finish branch review, pass Windows CI, open/merge the P6-03 PR into `feature/v1-development`, then batch the packaged Windows duplicate-handling acceptance test in `docs/TESTING.md`. P6-03 remains unchecked until verification and the manual packaged acceptance cycle are recorded.
+
+
+## 2026-12-29 resume update — P6-03 merged; P6-04 next
+
+- P6-03 is merged to `feature/v1-development` at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`. The branch's follow-up documentation commits update the integration head to `4c375532e9c1bf2100709335133ed14a22059ee5`.
+- Windows CI run [#52493489615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489615) and actual ShotBinder MSIX package run [#52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563) passed. Package version is 0.1.17.0; its unsigned MSIX artifact is available in the package run and expires 2027-01-05.
+- P6-03 automated tests prove project-wide duplicate lookup, Skip creates no row and leaves the pre-existing original unchanged, and Keep commits a separate capture with the same hash. The packaged Windows UI test remains pending; do not claim manual acceptance until user confirmation.
+- Next implementation task from the handoff: P6-04 — if the clipboard owner process can be determined reliably, store its app name; otherwise store `Unknown`. The foreground app must never be labelled as the source without evidence.
