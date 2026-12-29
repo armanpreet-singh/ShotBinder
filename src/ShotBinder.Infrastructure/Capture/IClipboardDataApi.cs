@@ -16,6 +16,16 @@ public interface IClipboardDataApi : IClipboardFormatApi
     uint GetClipboardSequenceNumber();
 
     /// <summary>
+    /// Gets the application name for the process that owns the current clipboard.
+    /// </summary>
+    /// <remarks>
+    /// Implementations must identify the clipboard owner, not the foreground window.
+    /// Return <see langword="null"/> when the owner process or its application name
+    /// cannot be determined reliably.
+    /// </remarks>
+    string? GetClipboardOwnerProcessName();
+
+    /// <summary>
     /// Opens the clipboard for examination.
     /// </summary>
     /// <param name="ownerWindow">The window associated with this clipboard open operation.</param>
