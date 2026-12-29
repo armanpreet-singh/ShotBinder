@@ -855,6 +855,26 @@ Run this procedure together with the P5-07 multi-selection, P5-08 drag/drop reor
 
 Record package version, Windows build, app commit, selected IDs, operation ID, trash paths, remaining sequence order, original/thumbnail hashes, rollback results, and schema migration version in the implementation log and resume checkpoint. P5-07 through P5-10 remain unchecked until the combined batched manual test cycle passes.
 
+## Selected image details panel manual Windows test (P5-11)
+
+Run this procedure with the P5-07 through P5-10 gallery acceptance tests on packaged build **0.1.14.0 or later**, using a disposable project with at least 20 captures containing valid and representative metadata.
+
+1. Open the gallery with no capture selected. Confirm the selection status says no screenshot is selected and the Image details panel is hidden.
+2. Select one capture. Confirm the panel appears and its sequence, custom display name (when present), dimensions, original file size, MIME type, capture method, captured time, source application, original filename/path, and content hash match the capture's persisted metadata.
+3. Select a different capture normally. Confirm all panel fields update to the newly selected capture, including filename, dimensions, size, timestamp, source app and hash.
+4. Select a second capture using Ctrl+click. Confirm the panel collapses while the multi-selection summary remains visible. Ctrl-click back to a single selected capture and confirm the panel reappears for that capture.
+5. Use Shift+click to select a range and confirm the details panel remains hidden for multiple selected captures. Press Escape and confirm the panel is hidden again.
+6. Rename a capture, then select it. Confirm its custom display name appears in the panel. Clear the name and confirm the automatic Capture N label is shown. The sequence label must remain distinct from a custom name.
+7. Reorder a selected capture and confirm the panel keeps referring to the same stable capture ID while the sequence label updates.
+8. Scroll until the selected card is virtualized/recycled. Confirm the details panel still shows the selected capture's metadata rather than metadata from a recycled card.
+9. Move a selected capture to project trash. Confirm selection reconciliation hides the details panel if no single capture remains selected, or shows the remaining single selected capture when applicable.
+10. Compare the displayed fields to the persisted capture record. Confirm the panel does not modify capture metadata, read the full-resolution original, alter thumbnails, or add observable image-processing work while selection changes.
+11. Repeat at a narrower supported app width and verify labels/long paths wrap without horizontal scrolling or clipped values.
+
+**Expected behavior:** details appear for one selected capture, disappear for zero or multiple selected captures, and remain attached to the selected capture ID through rename, reorder, refresh and virtualization. Displayed information comes only from existing persisted metadata. The panel must not open originals, trigger thumbnail decoding, alter image content, or write to SQLite.
+
+Record package version, Windows build, app commit, tested capture IDs, metadata matches, selection states, virtualization result, and narrower-window layout result in the implementation log and resume checkpoint. P5-07 through P5-11 remain unchecked until the combined batched manual acceptance passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
