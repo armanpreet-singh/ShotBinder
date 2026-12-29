@@ -21,6 +21,7 @@ public sealed class ClipboardDataCopierTests
             AvailableFormats = [RegisteredPngFormatId, CfDibV5],
         };
         api.GlobalDataByFormat[RegisteredPngFormatId] = [1, 2, 3, 4];
+        api.ClipboardOwnerProcessName = "Snipping Tool";
         var copier = new ClipboardDataCopier(api);
 
         var copied = copier.TryCopyAvailableImage(OwnerWindow);
@@ -30,6 +31,9 @@ public sealed class ClipboardDataCopierTests
         Assert.Equal(RegisteredPngFormatId, copied.FormatId);
         Assert.Equal(73u, copied.SequenceNumber);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, copied.Data.ToArray());
+        Assert.Equal("Snipping Tool", copied.SourceAppName);
+        Assert.Equal(1, api.OwnerNameLookupCallCount);
+        Assert.True(api.OwnerNameLookupWasClipboardOpen);
         Assert.Equal(OwnerWindow, api.LastOwnerWindow);
         Assert.Equal(1, api.OpenCallCount);
         Assert.Equal(1, api.CloseCallCount);
@@ -37,6 +41,43 @@ public sealed class ClipboardDataCopierTests
         Assert.Equal(1, api.GlobalLockCallCount);
         Assert.Equal(1, api.GlobalUnlockCallCount);
         Assert.All(api.AvailabilityChecks, check => Assert.True(check.WasClipboardOpen));
+    }
+
+    [Fact]
+    public void UsesUnknownWhenClipboardOwnerCannotBeIdentified()
+    {
+        using var api = new FakeClipboardDataApi
+        {
+            AvailableFormats = [RegisteredPngFormatId],
+        };
+        api.GlobalDataByFormat[RegisteredPngFormatId] = [21, 22, 23];
+        var copier = new ClipboardDataCopier(api);
+
+        var copied = copier.TryCopyAvailableImage(OwnerWindow);
+
+        Assert.NotNull(copied);
+        Assert.Equal("Unknown", copied.SourceAppName);
+        Assert.Equal(new byte[] { 21, 22, 23 }, copied.Data.ToArray());
+        Assert.True(api.OwnerNameLookupWasClipboardOpen);
+    }
+
+    [Fact]
+    public void ContinuesCopyWhenClipboardOwnerLookupFails()
+    {
+        using var api = new FakeClipboardDataApi
+        {
+            AvailableFormats = [RegisteredPngFormatId],
+            ThrowOnClipboardOwnerNameLookup = true,
+        };
+        api.GlobalDataByFormat[RegisteredPngFormatId] = [31, 32, 33];
+        var copier = new ClipboardDataCopier(api);
+
+        var copied = copier.TryCopyAvailableImage(OwnerWindow);
+
+        Assert.NotNull(copied);
+        Assert.Equal("Unknown", copied.SourceAppName);
+        Assert.Equal(new byte[] { 31, 32, 33 }, copied.Data.ToArray());
+        Assert.Equal(1, api.CloseCallCount);
     }
 
     [Fact]
@@ -271,6 +312,14 @@ public sealed class ClipboardDataCopierTests
 
         public bool ThrowOnGetClipboardData { get; init; }
 
+        public bool ThrowOnClipboardOwnerNameLookup { get; init; }
+
+        public string? ClipboardOwnerProcessName { get; set; }
+
+        public bool OwnerNameLookupWasClipboardOpen { get; private set; }
+
+        public int OwnerNameLookupCallCount { get; private set; }
+
         public bool ThrowOnCloseClipboard { get; init; }
 
         public bool[] OpenResults { get; init; } = [true];
@@ -308,6 +357,18 @@ public sealed class ClipboardDataCopierTests
         {
             Assert.True(IsClipboardOpen);
             return ClipboardSequenceNumber;
+        }
+
+        public string? GetClipboardOwnerProcessName()
+        {
+            OwnerNameLookupCallCount++;
+            OwnerNameLookupWasClipboardOpen = IsClipboardOpen;
+            if (ThrowOnClipboardOwnerNameLookup)
+            {
+                throw new InvalidOperationException("Simulated clipboard owner lookup failure.");
+            }
+
+            return ClipboardOwnerProcessName;
         }
 
         public bool IsClipboardFormatAvailable(uint formatId)
