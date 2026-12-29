@@ -104,7 +104,8 @@ public sealed class CaptureCommitService
         DateTimeOffset capturedUtc,
         string captureMethod = "Clipboard",
         string? sourceAppName = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? duplicateApprovalCallback = null)
     {
         await _commitGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -117,7 +118,8 @@ public sealed class CaptureCommitService
                 capturedUtc,
                 captureMethod,
                 sourceAppName,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken,
+                duplicateApprovalCallback).ConfigureAwait(false);
         }
         finally
         {
@@ -133,7 +135,8 @@ public sealed class CaptureCommitService
         DateTimeOffset capturedUtc,
         string captureMethod,
         string? sourceAppName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? duplicateApprovalCallback)
     {
         ArgumentNullException.ThrowIfNull(selectedProject);
         ArgumentNullException.ThrowIfNull(expectedSession);
@@ -263,6 +266,48 @@ public sealed class CaptureCommitService
             storedProject,
             "The project database metadata does not match the project descriptor.");
 
+        // Validate the current session before asking the user to resolve a duplicate.
+        // The same identity/state checks are repeated in the write transaction below.
+        var preliminarySession = await new SessionRepository(connection).GetByIdAsync(
+                expectedSession.Id,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (preliminarySession is null)
+        {
+            throw new InvalidDataException("The selected session no longer exists in the project database.");
+        }
+
+        EnsureSameSession(
+            expectedSession,
+            preliminarySession,
+            "The session changed after the capture was staged. Reopen the project before committing it.");
+        if (preliminarySession.State != SessionState.Capturing)
+        {
+            throw new InvalidOperationException(
+                "The session is no longer Capturing; the staged image cannot be committed.");
+        }
+
+        var captureRepository = new CaptureRepository(connection);
+        var duplicateCaptures = await captureRepository.ListByHashAsync(
+                hash,
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (duplicateCaptures.Count > 0 && duplicateApprovalCallback is not null)
+        {
+            var keepAnotherCopy = await duplicateApprovalCallback(
+                    duplicateCaptures,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!keepAnotherCopy)
+            {
+                // This is the newly staged, uncommitted candidate, not an existing capture.
+                // Close the verification stream before removing only that candidate file.
+                await originalStream.DisposeAsync().ConfigureAwait(false);
+                File.Delete(originalPath);
+                throw new DuplicateCaptureSkippedException(duplicateCaptures);
+            }
+        }
+
         await using var transaction = connection.BeginTransaction();
         var sessionRepository = new SessionRepository(connection);
         var currentSession = await sessionRepository.GetByIdAsync(
@@ -308,7 +353,7 @@ public sealed class CaptureCommitService
             hash,
             sourceAppName);
 
-        await new CaptureRepository(connection).CreateAsync(
+        await captureRepository.CreateAsync(
                 capture,
                 transaction,
                 cancellationToken)
@@ -477,4 +522,27 @@ public sealed class CaptureCommitService
             throw new InvalidDataException(message);
         }
     }
+}
+
+
+/// <summary>
+/// Indicates that the user chose not to save a newly staged image because identical content
+/// already exists in the current project.
+/// </summary>
+public sealed class DuplicateCaptureSkippedException : Exception
+{
+    /// <summary>
+    /// Creates a duplicate-skip result containing the captures that matched the candidate hash.
+    /// </summary>
+    public DuplicateCaptureSkippedException(IReadOnlyList<CaptureItem> duplicateCaptures)
+        : base("The capture was skipped because identical image content already exists in this project.")
+    {
+        ArgumentNullException.ThrowIfNull(duplicateCaptures);
+        DuplicateCaptures = duplicateCaptures.ToArray();
+    }
+
+    /// <summary>
+    /// Gets the existing captures that caused the candidate to be skipped.
+    /// </summary>
+    public IReadOnlyList<CaptureItem> DuplicateCaptures { get; }
 }
