@@ -96,7 +96,7 @@ The Core `CaptureItem` entity represents the planned CaptureItem fields above:
 - `ByteSize`: positive image size in bytes.
 - `MimeType`: non-whitespace media type string.
 - `Hash`: exact-file fingerprint in the form `sha256:` followed by a lowercase hexadecimal SHA-256 digest. `CaptureCommitService` computes it incrementally from the canonical saved original using a 64 KiB buffer while verifying those bytes against the validated normalized PNG, then persists it in `Captures.Hash`.
-- `SourceAppName`: optional non-whitespace source application name, preserved as supplied when present.
+- `SourceAppName`: optional non-whitespace source application name, preserved as supplied when present. Clipboard captures store the application name resolved from the clipboard owner process, or the literal `Unknown` when attribution is unavailable or only a generic Windows broker can be identified. Non-clipboard imports may leave this field NULL.
 
 The entity is immutable after construction. It does not validate path roots or existence, create files, normalize paths, decode images, compute hashes, enforce per-session sequence uniqueness, or add persistence. Those concerns belong to the folder-layout, image-processing, and repository tasks.
 
