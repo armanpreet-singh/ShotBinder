@@ -78,6 +78,7 @@ public sealed class ClipboardCapturePipelineTests
                     cancellationToken).GetAwaiter().GetResult();
                 expectedPngBySequence.Add(index + 1, pngBytes);
                 clipboardApi.SetClipboardImage(pngBytes);
+                clipboardApi.ClipboardOwnerProcessId = index == 18 ? null : 123;
                 clipboardApi.ThrowOnProcessDisplayNameLookup = index == 19;
                 clipboardApi.AdvanceSequenceNumber();
                 SendClipboardUpdate(listenerHost);
@@ -90,7 +91,7 @@ public sealed class ClipboardCapturePipelineTests
                 Assert.Equal(index + 1, committed.Sequence);
                 Assert.Equal("Clipboard", committed.CaptureMethod);
                 Assert.Equal(
-                    index == 19 ? "Unknown" : "Clipboard integration test",
+                    index >= 18 ? "Unknown" : "Clipboard integration test",
                     committed.SourceAppName);
 
                 // A second notification for the same clipboard sequence must not create a
@@ -121,7 +122,7 @@ public sealed class ClipboardCapturePipelineTests
                 Assert.Equal(expectedPngBySequence[capture.Sequence], File.ReadAllBytes(originalPath));
                 Assert.StartsWith("sha256:", capture.Hash, StringComparison.Ordinal);
                 Assert.Equal(
-                    capture.Sequence == 20 ? "Unknown" : "Clipboard integration test",
+                    capture.Sequence >= 19 ? "Unknown" : "Clipboard integration test",
                     capture.SourceAppName);
             }
         }
