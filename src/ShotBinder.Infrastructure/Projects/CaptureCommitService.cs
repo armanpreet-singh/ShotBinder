@@ -96,6 +96,7 @@ public sealed class CaptureCommitService
     /// <param name="captureMethod">The capture method value. Defaults to Clipboard.</param>
     /// <param name="sourceAppName">Optional source application name.</param>
     /// <param name="cancellationToken">Token used to cancel validation and persistence.</param>
+    /// <param name="duplicateApprovalCallback">Optional user decision callback invoked when this project already contains the exact hash. Return true to keep another copy.</param>
     /// <returns>The newly persisted immutable capture item.</returns>
     public async Task<CaptureItem> CommitAsync(
         Project selectedProject,
