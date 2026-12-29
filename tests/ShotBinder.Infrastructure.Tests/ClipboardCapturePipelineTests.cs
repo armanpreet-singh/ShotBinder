@@ -47,6 +47,7 @@ public sealed class ClipboardCapturePipelineTests
 
             clipboardApi = new FakeClipboardDataApi(initialPngBytes)
             {
+                ClipboardOwnerProcessId = 123,
                 ClipboardOwnerProcessName = "Clipboard integration test",
             };
             var listenerHost = new ClipboardListenerHost();
@@ -219,6 +220,8 @@ public sealed class ClipboardCapturePipelineTests
             _sequenceNumber++;
         }
 
+        public uint? ClipboardOwnerProcessId { get; set; }
+
         public string? ClipboardOwnerProcessName { get; set; }
 
         public uint GetClipboardSequenceNumber()
@@ -227,9 +230,16 @@ public sealed class ClipboardCapturePipelineTests
             return _sequenceNumber;
         }
 
-        public string? GetClipboardOwnerProcessName()
+        public uint? GetClipboardOwnerProcessId()
         {
             Assert.True(Registering);
+            return ClipboardOwnerProcessId;
+        }
+
+        public string? GetProcessDisplayName(uint processId)
+        {
+            Assert.False(Registering);
+            Assert.Equal(ClipboardOwnerProcessId, processId);
             return ClipboardOwnerProcessName;
         }
 
