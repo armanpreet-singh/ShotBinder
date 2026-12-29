@@ -271,7 +271,12 @@ public sealed class ClipboardImagePngConverterTests
 
         public bool IsOpen { get; private set; }
 
-        public string? GetClipboardOwnerProcessName()
+        public uint? GetClipboardOwnerProcessId()
+        {
+            return null;
+        }
+
+        public string? GetProcessDisplayName(uint processId)
         {
             return null;
         }
