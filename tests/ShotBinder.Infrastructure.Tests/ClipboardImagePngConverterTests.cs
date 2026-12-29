@@ -271,6 +271,11 @@ public sealed class ClipboardImagePngConverterTests
 
         public bool IsOpen { get; private set; }
 
+        public string? GetClipboardOwnerProcessName()
+        {
+            return null;
+        }
+
         public uint GetClipboardSequenceNumber()
         {
             Assert.True(IsOpen);
