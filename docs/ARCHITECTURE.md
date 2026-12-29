@@ -356,3 +356,28 @@ This is presentation state only. Selecting or clearing a capture does not update
 ## Capture gallery ordering (P5-08)
 
 The persisted `Captures.Sequence` value is the display order within a session. Manual reorder operations are expressed in stable capture IDs through Core `CaptureSequenceOrder`; Infrastructure `CaptureReorderService` validates project/session identity and updates sequence values in one SQLite transaction. To satisfy the unique `(SessionId, Sequence)` constraint during a reorder, rows are temporarily moved above the current maximum before final one-based values are assigned. Reorder shares the App's capture-operation semaphore with capture commit, thumbnail persistence, and Undo. It changes metadata only; original and thumbnail files remain at their canonical ID-based paths. Undo uses `CapturedUtc` to identify the newest capture independently of visual order, then compacts display sequences after deletion.
+
+
+## Capture display names (P5-09)
+
+A capture's optional DisplayName is user-facing metadata, not a storage identifier. The null value falls back to the automatic sequence label. Rename is persisted by CaptureRenameService in SQLite, scoped to the stable capture and owning session IDs, and serialized with capture commit, thumbnail persistence, reorder, and Undo through the shared capture-operation semaphore. Original and thumbnail files stay at their canonical ID-based paths and their bytes are not opened or rewritten. Schema-v1 projects are upgraded by the sequential v1-to-v2 migration during project opening after descriptor/database project identity validation; schema-v2 opens do not issue schema writes.
+
+
+## Project-local capture trash (P5-10)
+
+Capture deletion is a reversible project-local file move, not permanent deletion. `CaptureTrashService` shares the capture-operation semaphore with capture commit, thumbnail persistence, reorder, rename, and Undo. It validates the selected project/session, moves the original and available thumbnail to `.shotbinder/trash/{operationId}/{captureId}`, and inserts the complete recovery metadata row in `CaptureTrash` while deleting the active `Captures` row and compacting visible sequence values in one SQLite transaction. File moves are reversed if the metadata transaction fails. Derived-asset or comparison foreign keys reject the operation and the source files are restored. The recovery row retains the canonical original/thumbnail relative paths and all capture metadata for a later restore implementation; P5-10 does not permanently delete trash.
+
+
+## Selected capture details panel (P5-11)
+
+The expanded gallery projects selected `CaptureItem` metadata into a lightweight inline details panel. It appears only for exactly one selected stable capture ID and collapses when the selection is empty or contains multiple captures. Dimensions, byte size, media type, capture method/time, source app, original path/name and content hash are already persisted fields; no additional database lookup, original image read, decode, cache, or schema migration is required. Rename/reorder updates flow through the retained `CaptureGalleryItem` notification model, so the panel remains attached to capture identity through virtualization and sequence changes.
+
+
+## On-demand full-resolution viewer (P5-12)
+
+The gallery full-resolution viewer opens one capture's immutable ID-based original PNG only after a double-click or explicit context-menu command. Before decode it validates the canonical `Originals/{sessionId}/{captureId}.png` path, project containment, recorded file size and image dimensions, the existing 256 MiB source limit, and the established 64-million-pixel bound. WIC decodes a single BGRA8 SoftwareBitmap. The modal viewer renders at native size in a scrollable viewport and changes layout size for 10–300% zoom; it adds no persistent cache and does not use thumbnail files as a fallback. The input stream is closed after decode, then the image source is detached and bitmap disposed when the dialog closes or fails. Viewing is read-only and does not update SQLite or image files.
+
+
+## Gallery sorting and filtering (P5-13)
+
+The session view model keeps `Captures` as the canonical collection in persisted manual sequence and exposes a separate `VisibleCaptures` projection for filtering and display sorting. Core `CaptureGalleryView` computes this projection from existing metadata only. Supported modes are Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Search includes custom/automatic labels, filenames/paths, source application, MIME type, capture method, content hash, and dimensions. Projection reconciliation reuses existing `CaptureGalleryItem` instances by stable capture ID to preserve selection identity and any realized preview state. Changing a view clears current selection to avoid acting on filtered-out items. Drag/drop reorder is gated to unfiltered Manual order, so display sorting never changes persistent `Captures.Sequence`. The feature introduces no database writes, migrations, original-image access, thumbnail decode, or file I/O.

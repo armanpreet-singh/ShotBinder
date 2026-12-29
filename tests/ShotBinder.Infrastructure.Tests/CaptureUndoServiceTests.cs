@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using ShotBinder.Core.Captures;
 using ShotBinder.Core.Projects;
@@ -86,6 +87,83 @@ public sealed class CaptureUndoServiceTests
             var stored = Assert.Single(remaining);
             Assert.Equal(first.Id, stored.Id);
             Assert.Equal(1, stored.Sequence);
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task CaptureRenamePersistsDisplayNameWithoutChangingOriginalOrThumbnailFiles()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(workspace, cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
+            var capture = await CommitCaptureAsync(workspace, session, image, cancellationToken);
+            var originalPath = GetOriginalPath(workspace, capture);
+            var originalHash = SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken));
+
+            var thumbnailPath = Path.Combine(
+                workspace.Project.RootPath,
+                capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
+            var thumbnailBytes = new byte[] { 9, 8, 7, 6, 5, 4 };
+            await File.WriteAllBytesAsync(thumbnailPath, thumbnailBytes, cancellationToken);
+            var thumbnailHash = SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken));
+
+            var service = new CaptureRenameService();
+            var renamed = await service.RenameAsync(
+                workspace.Project,
+                session,
+                capture.Id,
+                "  Payment proof  ",
+                cancellationToken);
+
+            Assert.Equal("Payment proof", renamed.DisplayName);
+            Assert.Equal(capture.Id, renamed.Id);
+            Assert.Equal(capture.Sequence, renamed.Sequence);
+            Assert.Equal(capture.CapturedUtc, renamed.CapturedUtc);
+            Assert.Equal(capture.RelativePath, renamed.RelativePath);
+            Assert.Equal(capture.ThumbnailPath, renamed.ThumbnailPath);
+            Assert.Equal(capture.Hash, renamed.Hash);
+            Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken)));
+            Assert.Equal(thumbnailHash, SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken)));
+
+            var reopenedCaptures = await new ProjectOpeningService().GetCapturesBySessionAsync(
+                workspace.Project,
+                session.Id,
+                cancellationToken);
+            Assert.Equal("Payment proof", Assert.Single(reopenedCaptures).DisplayName);
+
+            var reset = await service.RenameAsync(
+                workspace.Project,
+                session,
+                capture.Id,
+                "   ",
+                cancellationToken);
+            Assert.Null(reset.DisplayName);
+
+            var persistedAfterReset = await new ProjectOpeningService().GetCapturesBySessionAsync(
+                workspace.Project,
+                session.Id,
+                cancellationToken);
+            Assert.Null(Assert.Single(persistedAfterReset).DisplayName);
+
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+                () => service.RenameAsync(
+                    workspace.Project,
+                    session,
+                    capture.Id,
+                    new string('x', CaptureItem.MaximumDisplayNameLength + 1),
+                    cancellationToken));
+
+            Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken)));
+            Assert.Equal(thumbnailHash, SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken)));
         }
         finally
         {
@@ -273,6 +351,168 @@ public sealed class CaptureUndoServiceTests
             Assert.True(File.Exists(GetOriginalPath(workspace, capture)));
             Assert.Single(await ListCapturesAsync(workspace, session.Id, cancellationToken));
             Assert.False(HasUndoStagingEntries(workspace));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task MovesSelectedCapturesIntoProjectTrashAndCompactsActiveGalleryOrder()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(workspace, cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
+            var captures = new List<CaptureItem>();
+            var thumbnailHashes = new Dictionary<Guid, byte[]>();
+            var originalHashes = new Dictionary<Guid, byte[]>();
+
+            for (var index = 0; index < 4; index++)
+            {
+                var capture = await CommitCaptureAsync(workspace, session, image, cancellationToken);
+                captures.Add(capture);
+
+                var thumbnailPath = Path.Combine(
+                    workspace.Project.RootPath,
+                    capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
+                await File.WriteAllBytesAsync(
+                    thumbnailPath,
+                    new byte[] { (byte)(index + 1), 8, 7, 6 },
+                    cancellationToken);
+                thumbnailHashes[capture.Id] = SHA256.HashData(
+                    await File.ReadAllBytesAsync(thumbnailPath, cancellationToken));
+                originalHashes[capture.Id] = SHA256.HashData(
+                    await File.ReadAllBytesAsync(GetOriginalPath(workspace, capture), cancellationToken));
+            }
+
+            var trashed = await new CaptureTrashService().MoveToTrashAsync(
+                workspace.Project,
+                session,
+                new[] { captures[1].Id, captures[3].Id },
+                cancellationToken);
+
+            Assert.Equal(new[] { captures[1].Id, captures[3].Id }, trashed.Select(capture => capture.Id));
+            Assert.Equal(new[] { captures[0].Id, captures[2].Id },
+                (await ListCapturesAsync(workspace, session.Id, cancellationToken)).Select(capture => capture.Id));
+            Assert.Equal(new[] { 1, 2 },
+                (await ListCapturesAsync(workspace, session.Id, cancellationToken)).Select(capture => capture.Sequence));
+
+            await using var connection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken);
+            foreach (var capture in trashed)
+            {
+                Assert.False(File.Exists(GetOriginalPath(workspace, capture)));
+                var thumbnailPath = Path.Combine(
+                    workspace.Project.RootPath,
+                    capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
+                Assert.False(File.Exists(thumbnailPath));
+
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    SELECT TrashRelativeDirectory, RelativePath, ThumbnailPath, DisplayName
+                    FROM CaptureTrash
+                    WHERE CaptureId = $captureId;
+                    """;
+                command.Parameters.AddWithValue("$captureId", capture.Id.ToString("N"));
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                Assert.True(await reader.ReadAsync(cancellationToken));
+                var trashRelativeDirectory = reader.GetString(0);
+                Assert.Equal(capture.RelativePath, reader.GetString(1));
+                Assert.Equal(capture.ThumbnailPath, reader.GetString(2));
+                Assert.True(reader.IsDBNull(3));
+
+                var trashDirectory = Path.Combine(
+                    workspace.Project.RootPath,
+                    trashRelativeDirectory.Replace('/', Path.DirectorySeparatorChar));
+                var trashedOriginalPath = Path.Combine(trashDirectory, "original.png");
+                var trashedThumbnailPath = Path.Combine(trashDirectory, "thumbnail.png");
+                Assert.True(File.Exists(trashedOriginalPath));
+                Assert.True(File.Exists(trashedThumbnailPath));
+                Assert.Equal(
+                    originalHashes[capture.Id],
+                    SHA256.HashData(await File.ReadAllBytesAsync(trashedOriginalPath, cancellationToken)));
+                Assert.Equal(
+                    thumbnailHashes[capture.Id],
+                    SHA256.HashData(await File.ReadAllBytesAsync(trashedThumbnailPath, cancellationToken)));
+            }
+
+            await using var countCommand = connection.CreateCommand();
+            countCommand.CommandText = "SELECT COUNT(*) FROM CaptureTrash;";
+            Assert.Equal(2L, await countCommand.ExecuteScalarAsync(cancellationToken));
+        }
+        finally
+        {
+            DeleteTemporaryDirectory(workspace.WorkspacePath);
+        }
+    }
+
+    [Fact]
+    public async Task RestoresOriginalFilesWhenForeignKeyPreventsMovingCaptureToTrash()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var workspace = await CreateWorkspaceAsync(cancellationToken);
+
+        try
+        {
+            var session = await CreateCapturingSessionAsync(workspace, cancellationToken);
+            var image = await ClipboardImagePngConverterTests.CreateValidatedPngImageAsync(cancellationToken);
+            var capture = await CommitCaptureAsync(workspace, session, image, cancellationToken);
+            var originalPath = GetOriginalPath(workspace, capture);
+            var originalHash = SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken));
+            var thumbnailPath = Path.Combine(
+                workspace.Project.RootPath,
+                capture.ThumbnailPath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
+            var thumbnailBytes = new byte[] { 5, 4, 3, 2, 1 };
+            await File.WriteAllBytesAsync(thumbnailPath, thumbnailBytes, cancellationToken);
+            var thumbnailHash = SHA256.HashData(thumbnailBytes);
+
+            await using (var connection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken))
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandText = """
+                    INSERT INTO DerivedAssets (
+                        Id, CaptureId, Kind, Format, RelativePath, Width, Height, ByteSize, CreatedUtc, SettingsJson)
+                    VALUES (
+                        $id, $captureId, 'Resize', 'png', 'Derived/retained.png',
+                        1280, 720, 2048, '2026-12-28T00:00:00.0000000+00:00', '{}');
+                    """;
+                command.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("N"));
+                command.Parameters.AddWithValue("$captureId", capture.Id.ToString("N"));
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => new CaptureTrashService().MoveToTrashAsync(
+                    workspace.Project,
+                    session,
+                    new[] { capture.Id },
+                    cancellationToken));
+            Assert.Contains("derived asset or comparison", exception.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(originalPath));
+            Assert.True(File.Exists(thumbnailPath));
+            Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(originalPath, cancellationToken)));
+            Assert.Equal(thumbnailHash, SHA256.HashData(await File.ReadAllBytesAsync(thumbnailPath, cancellationToken)));
+
+            var remaining = await ListCapturesAsync(workspace, session.Id, cancellationToken);
+            var stored = Assert.Single(remaining);
+            Assert.Equal(capture.Id, stored.Id);
+
+            await using var verifyConnection = await OpenWritableConnectionAsync(
+                workspace.DatabasePath,
+                cancellationToken);
+            await using var trashCountCommand = verifyConnection.CreateCommand();
+            trashCountCommand.CommandText = "SELECT COUNT(*) FROM CaptureTrash;";
+            Assert.Equal(0L, await trashCountCommand.ExecuteScalarAsync(cancellationToken));
         }
         finally
         {

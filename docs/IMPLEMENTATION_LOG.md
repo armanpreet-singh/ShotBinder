@@ -1643,3 +1643,66 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - Added Infrastructure tests for sequence-update transaction rollback/session isolation and for reordering without moving originals followed by Undo of the most recently captured item.
 - Bumped the Windows test package from `0.1.10.0` to `0.1.11.0`.
 - **Verification pending:** branch CI, MSIX packaging, and batched manual Windows acceptance for P5-07/P5-08. Neither P5-07 nor P5-08 is marked complete pending that combined manual test cycle.
+
+
+## 2026-12-28 — P5-09 capture rename implementation
+
+- Started P5-09 on stacked branch feat/gallery-capture-rename, based on P5-08 branch head c2bd88e3b784158e3812d9368e1319c373d52760. PR #86 remains separate and unmerged.
+- Added optional CaptureItem.DisplayName with a 120-character maximum. Null means the UI should use the automatic Capture N label. The value is independent from immutable capture IDs, sequence, timestamps, original paths, thumbnail paths, dimensions, hashes, and file bytes.
+- Extended CaptureRepository insert/read/update mapping and added a session-scoped UpdateDisplayNameAsync transaction method.
+- Added CaptureRenameService to validate project and expected-session identity, normalize blank input to null and trim names, then update the selected capture in a SQLite transaction. The service shares the operation gate with capture commit, thumbnail persistence, reorder, and Undo.
+- Added a gallery context-menu command and F2 shortcut. The rename dialog limits entry length, shows the current value, and treats blank input as restore automatic name. Multi-selection must be cleared before renaming one item.
+- Bumped SQLite DDL schema version from 1 to 2. The sequential migration adds nullable checked Captures.DisplayName in its own transaction. Project opening validates the descriptor and stored Project identity before automatically applying supported old-schema migrations. New projects are created directly at schema v2; project metadata SchemaVersion remains unchanged.
+- Updated the P5-08 reorder copy operation to preserve DisplayName when it clones capture metadata.
+- Added Core validation tests, repository set/reset tests, v1-to-v2 migration/data-preservation tests, project-open auto-migration tests, and an integration test that hashes the original and thumbnail bytes before and after rename/reset.
+- Bumped the Windows test package from 0.1.11.0 to 0.1.12.0.
+- Verification pending: feature-branch Windows CI, MSIX packaging, and batched manual acceptance for P5-07/P5-08/P5-09. All three roadmap items remain unchecked until that combined Windows test cycle passes.
+
+
+## 2026-12-28 — P5-10 delete-to-project-trash implementation
+
+- Started P5-10 on stacked branch `feat/gallery-delete-to-trash`, based on the P5-09 PR #87 head. PR #87 remains open and unmerged; PR #86 remains open and unmerged.
+- Added SQLite DDL schema v3 migration. The new `CaptureTrash` table stores the original capture ID, session, display sequence, captured timestamp, capture method, canonical original/thumbnail paths, dimensions, size, MIME type, hash, source app, optional display name, deletion timestamp, operation ID, and trash directory. Session foreign keys preserve project/session consistency.
+- Added `CaptureTrashRepository` and `CaptureTrashService`. The service validates the selected project and session, resolves and checks canonical project-relative paths, moves originals and available thumbnails into `.shotbinder/trash/{operationId}/{captureId}`, writes a recovery metadata record, removes active capture rows, and compacts the remaining session sequence numbers in a single SQLite transaction.
+- Reorder, rename, trash, capture commit, thumbnail persistence, and Undo share the same capture-operation semaphore through `CaptureCommitService`.
+- File moves are tracked and rolled back in reverse order if metadata persistence fails. A foreign-key restriction from a derived asset or comparison is reported clearly and the original/thumbnail files are returned to their canonical locations. Trashed metadata is retained for future restoration; this chunk does not add a restore UI or permanent-delete operation.
+- Gallery cards expose Move to project trash in the context menu and respond to the Delete key. If the focused card belongs to the current multi-selection, all selected capture IDs are moved together; otherwise only that card is moved. A confirmation dialog precedes every move, thumbnails are evicted from the cache, retained gallery cards are reconciled by stable ID, and active sequence labels are refreshed.
+- Added integration tests for multi-capture trashing, original/thumbnail byte preservation in trash, metadata preservation, sequence compaction, and rollback when a derived asset prevents deletion. Extended schema migration and project-opening tests to confirm schema v3 exists after v1 project upgrade.
+- Bumped the Windows test package from `0.1.12.0` to `0.1.13.0`.
+- **Verification pending:** Windows CI and MSIX packaging for the P5-10 stacked branch, plus batched manual Windows acceptance for P5-07 through P5-10. None of these tasks is marked manually complete.
+
+
+## 2026-12-28 — P5-11 selected image details panel
+
+- Started P5-11 on branch `feat/gallery-image-details`, stacked on P5-10 branch head `a539a87e53a12ee566984756b77a5087f4819d56`. PR #88 remains open and unmerged.
+- Added a details panel within each expanded session gallery. The panel is visible only when exactly one capture is selected; no-selection and multi-selection states keep it collapsed.
+- The panel shows display name/sequence, original dimensions, formatted original file size, MIME type, capture method, local capture time, source application, original filename and project-relative path, and content hash.
+- Detail values are projected from the existing CaptureItem metadata through CaptureGalleryItem properties. Capture item notifications refresh the panel after rename/reorder without replacing item models. Selecting an item or changing selection updates the selected-details binding through the existing SynchronizeGallerySelection path.
+- No original image is opened or decoded, no new cache is added, no SQLite schema change is made, and no additional file I/O occurs for the details panel.
+- Bumped the Windows test package from `0.1.13.0` to `0.1.14.0`.
+- **Verification pending:** feature-branch Windows CI and MSIX packaging for the stacked PR, plus batched manual acceptance for P5-07 through P5-11. P5-11 remains unchecked until the combined Windows test cycle passes.
+
+
+## 2026-12-28 — P5-12 on-demand full-resolution viewer
+
+- Started P5-12 on branch `feat/gallery-full-resolution-viewer`, stacked on P5-11 branch head `b270e6636474b4b29c32f30edf81e56953435108`. PR #89 remains open and unmerged.
+- Added a full-resolution viewer opened by double-clicking a gallery card or choosing View full resolution from its context menu.
+- The viewer opens only the stable-ID capture's canonical `Originals/{sessionId}/{captureId}.png` path. It validates the path remains inside the project, the original exists, its byte size matches persisted metadata and does not exceed 256 MiB, WIC dimensions match stored capture dimensions, and the pixel count does not exceed the existing 64-million-pixel limit.
+- WIC decodes one original into a BGRA8 SoftwareBitmap only when requested. The dialog displays at native 100% size in a scrollable viewport with a 10–300% zoom slider. It does not use thumbnails or add a persistent viewer cache.
+- The input stream is disposed after decode; after the viewer dialog closes, the Image source is detached and the SoftwareBitmap is disposed. Failure paths also release any decoded bitmap and leave original/thumbnail/database data unchanged.
+- Bumped the Windows test package from `0.1.14.0` to `0.1.15.0`.
+- **Verification pending:** Windows CI for the stacked P5-12 branch; batched manual acceptance for P5-07 through P5-12. P5-12 remains unchecked until the combined Windows test cycle passes.
+
+
+## 2026-12-28 — P5-13 gallery sorting and filtering implementation
+
+- Started P5-13 on branch `feat/gallery-sorting-filtering`, stacked on P5-12 branch head `79ed7e59898ba0f42e9f890cc5bd9cc9b58e0620`. PR #90 remains open and unmerged.
+- Added Core `CaptureGalleryView` and `CaptureGallerySortMode` as a pure presentation projection. Supported modes are persisted Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Unnamed captures sort by the same automatic Capture N label shown by the UI.
+- Search is case-insensitive and matches custom display name, automatic sequence label, filename, project-relative path, source application, MIME type, capture method, content hash, and dimensions. Filtering can be combined with every sort mode.
+- Added a session-scoped `VisibleCaptures` collection separate from canonical `Captures`. The ItemsRepeater binds to the projection; canonical captures and persisted `Sequence` values remain untouched. Projection reconciliation reuses existing `CaptureGalleryItem` objects and preview state by stable capture ID.
+- Search/sort controls live inside each session gallery. Changing the view clears selection so hidden filtered items cannot be affected by Delete/trash or bulk commands. Range selection and Ctrl+A use the visible order/results.
+- Drag/drop reorder is rejected while a filter is active or any non-manual sort mode is selected; users must return to unfiltered Manual order first. This prevents a visual sort from accidentally rewriting the persisted manual sequence.
+- Added Core tests for manual/newest/oldest/largest/name order, filtering across metadata, combined filter/sort, blank/no-match filters, duplicate IDs, unsupported modes, and input immutability.
+- No database migration, image reads, thumbnail decode, file writes, or persisted order updates were introduced by sort/filter.
+- Bumped Windows test package from `0.1.15.0` to `0.1.16.0`.
+- **Verification pending:** feature-branch Windows CI. Batched manual acceptance for P5-07 through P5-13 remains pending; all those roadmap tasks stay unchecked.

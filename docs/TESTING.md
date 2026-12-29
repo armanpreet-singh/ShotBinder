@@ -815,6 +815,107 @@ Run this procedure in the same packaged Windows test cycle as the P5-07 multi-se
 
 Record package version, Windows build, app commit, fixture capture count, source/target capture IDs, final ordered IDs, Refresh/reopen result, new-capture append result, Undo result, and original/thumbnail hash checks in the implementation log and resume checkpoint. P5-07 and P5-08 remain unchecked until the combined batched manual acceptance passes.
 
+## Capture rename manual Windows test (P5-09)
+
+Run this procedure together with the P5-07 multi-selection and P5-08 drag/drop reorder tests on the packaged Windows test build 0.1.12.0 or later, using a disposable project with at least 20 captures and valid thumbnails.
+
+1. Open the gallery and note a capture's automatic label, sequence, original filename, and thumbnail preview.
+2. Focus the capture and press F2. Confirm the Rename screenshot dialog opens with the current display name (blank for an automatically named capture).
+3. Enter a descriptive name with leading/trailing spaces and save. Confirm the name is trimmed and displayed on that card while the sequence label and filename remain separately visible.
+4. Right-click the same card and choose Rename screenshot. Change the name again and confirm the menu command targets the correct capture after scrolling/recycling.
+5. Rename a different capture to a distinct name. Confirm each name remains attached to its capture ID when the gallery is scrolled and virtualized cards are recycled.
+6. Open Rename screenshot and erase the name, then save. Confirm the card returns to the automatic Capture N label. Repeat with whitespace-only input.
+7. Enter a name at the 120-character limit and confirm it saves. Attempt to exceed the limit and confirm the editor prevents additional input or the service rejects it without changing the previous name.
+8. Refresh the gallery, collapse/reopen it, and navigate away/back to the project. Confirm custom names remain persisted and order/selection still follow stable capture IDs.
+9. Attempt rename while more than one capture is selected. Confirm ShotBinder asks you to clear multi-selection and does not modify either capture.
+10. Verify that renaming and restoring automatic names change only the DisplayName metadata: capture IDs, sequence, timestamps, original/thumbnail paths, stored hashes, original bytes, and thumbnail bytes must remain unchanged.
+11. Open a copy of a pre-v2 project database, or a disposable project fixture set to SQLite schema v1. Confirm opening the project upgrades it to schema v2, preserves prior capture metadata, and does not rewrite original or thumbnail files. Current-schema-v2 project opening should not modify the database unnecessarily.
+
+Expected behavior: F2 and the context menu rename a single capture by ID. Blank input clears the optional name. Display names persist across refresh/reopen and do not change file paths, metadata identity, ordering, image content, or thumbnails. Existing supported v1 projects are upgraded transactionally when opened.
+
+Record package version, Windows build, app commit, capture IDs, rename/reset results, refresh/reopen results, migration version before/after, and original/thumbnail hash checks in the implementation log and resume checkpoint. P5-07, P5-08, and P5-09 remain unchecked until the combined batched manual acceptance passes.
+
+## Delete-to-project-trash manual Windows test (P5-10)
+
+Run this procedure together with the P5-07 multi-selection, P5-08 drag/drop reorder, and P5-09 capture rename procedures on packaged test build **0.1.13.0 or later**. Use a disposable project with at least 20 committed captures, persisted thumbnails, and one session.
+
+1. Select a single capture and use its context menu's **Move to project trash** command. Confirm the confirmation dialog explains that original and thumbnail files are retained in the project trash.
+2. Confirm the capture disappears from the active gallery and the visible sequences become contiguous. Refresh and reopen the gallery; the trashed capture must stay absent.
+3. Select multiple non-adjacent captures with Ctrl+click, focus one of the selected cards, and press **Delete**. Confirm the dialog reports the selected count and all selected captures move in one operation.
+4. Select several captures, focus a card that is not in the selection, and press Delete. Confirm only the focused card moves to trash and the unrelated selection remains.
+5. Reorder and rename captures before moving them to trash. Confirm the trash record retains their stable IDs, previous sequence numbers, timestamps, custom display names, original paths, thumbnail paths, content hashes, and source metadata.
+6. Inspect `.shotbinder/trash` for the operation and capture directories. Confirm each original and available thumbnail exists there with the same SHA-256 hash as before the move. Confirm the canonical `Originals` and `Thumbnails` paths no longer contain those moved files.
+7. Attempt to trash a capture referenced by a derived asset or comparison, where such data exists. Confirm the operation is rejected, the original/thumbnail files are restored to their original paths with unchanged hashes, and no trash record or gallery row is lost.
+8. Capture a new screenshot after trashing captures. Confirm it is appended after the remaining active gallery sequence. Use Undo latest capture and confirm it still targets the newest actual capture, not a trashed item.
+9. Confirm selecting a capture from one session cannot trash a capture in another session and that no permanent deletion occurs.
+10. Verify project trash metadata persists after closing and reopening ShotBinder. This P5-10 chunk retains recovery metadata but does not yet expose a restore UI; do not remove trash files during the test.
+11. Open a disposable project with a schema-v2 database and confirm opening it upgrades the SQLite DDL schema to v3, creates `CaptureTrash`, preserves all active captures, and does not rewrite any original or thumbnail files.
+
+**Expected behavior:** deleting one or more captures moves their files into the project-local trash and preserves a complete recovery record. Active gallery rows are removed and remaining sequences are compacted transactionally. File/metadata failures restore moved files. Foreign-key dependencies are respected. No original or thumbnail bytes are destroyed, and the operation is not a permanent delete.
+
+Record package version, Windows build, app commit, selected IDs, operation ID, trash paths, remaining sequence order, original/thumbnail hashes, rollback results, and schema migration version in the implementation log and resume checkpoint. P5-07 through P5-10 remain unchecked until the combined batched manual test cycle passes.
+
+## Selected image details panel manual Windows test (P5-11)
+
+Run this procedure with the P5-07 through P5-10 gallery acceptance tests on packaged build **0.1.14.0 or later**, using a disposable project with at least 20 captures containing valid and representative metadata.
+
+1. Open the gallery with no capture selected. Confirm the selection status says no screenshot is selected and the Image details panel is hidden.
+2. Select one capture. Confirm the panel appears and its sequence, custom display name (when present), dimensions, original file size, MIME type, capture method, captured time, source application, original filename/path, and content hash match the capture's persisted metadata.
+3. Select a different capture normally. Confirm all panel fields update to the newly selected capture, including filename, dimensions, size, timestamp, source app and hash.
+4. Select a second capture using Ctrl+click. Confirm the panel collapses while the multi-selection summary remains visible. Ctrl-click back to a single selected capture and confirm the panel reappears for that capture.
+5. Use Shift+click to select a range and confirm the details panel remains hidden for multiple selected captures. Press Escape and confirm the panel is hidden again.
+6. Rename a capture, then select it. Confirm its custom display name appears in the panel. Clear the name and confirm the automatic Capture N label is shown. The sequence label must remain distinct from a custom name.
+7. Reorder a selected capture and confirm the panel keeps referring to the same stable capture ID while the sequence label updates.
+8. Scroll until the selected card is virtualized/recycled. Confirm the details panel still shows the selected capture's metadata rather than metadata from a recycled card.
+9. Move a selected capture to project trash. Confirm selection reconciliation hides the details panel if no single capture remains selected, or shows the remaining single selected capture when applicable.
+10. Compare the displayed fields to the persisted capture record. Confirm the panel does not modify capture metadata, read the full-resolution original, alter thumbnails, or add observable image-processing work while selection changes.
+11. Repeat at a narrower supported app width and verify labels/long paths wrap without horizontal scrolling or clipped values.
+
+**Expected behavior:** details appear for one selected capture, disappear for zero or multiple selected captures, and remain attached to the selected capture ID through rename, reorder, refresh and virtualization. Displayed information comes only from existing persisted metadata. The panel must not open originals, trigger thumbnail decoding, alter image content, or write to SQLite.
+
+Record package version, Windows build, app commit, tested capture IDs, metadata matches, selection states, virtualization result, and narrower-window layout result in the implementation log and resume checkpoint. P5-07 through P5-11 remain unchecked until the combined batched manual acceptance passes.
+
+## One-image full-resolution viewer manual Windows test (P5-12)
+
+Run this procedure together with the P5-07 through P5-11 gallery acceptance tests on packaged build **0.1.15.0 or later**, using a disposable project with varied screenshot sizes and valid originals/thumbnails.
+
+1. Double-click one gallery card. Confirm the original image opens in the full-resolution viewer, not the 320 × 320 thumbnail. Confirm the viewer reports the persisted native dimensions.
+2. Close the viewer, then open the same capture using the card context menu's **View full resolution** command. Confirm it opens the same original image.
+3. At 100% zoom, confirm the image is displayed at native pixel dimensions. Use horizontal and vertical scrollbars to pan across large images.
+4. Move the zoom slider through its 10%, intermediate, 100%, and 300% values. Confirm displayed size changes smoothly while the original file remains unchanged.
+5. Open a second capture after closing the first viewer. Confirm only the requested image is displayed and no stale image from the previous capture remains.
+6. Repeat with a very large but supported image near the existing 64-million-pixel boundary. Confirm it opens as one viewer image. A source exceeding 64 million pixels or 256 MiB must be rejected with a clear status message before full decode.
+7. In a disposable copy, temporarily remove or rename an original file, then try to open that card. Confirm the viewer reports the missing original and does not fall back silently to the thumbnail as though it were full resolution. Restore the test file afterwards.
+8. In a disposable copy, corrupt an original or make its byte size/dimensions disagree with persisted metadata. Confirm the viewer refuses to display it and leaves the file and capture metadata untouched.
+9. Open and close the viewer repeatedly. Confirm the app remains responsive, no viewer stays open after closing, and no thumbnail cache entries or session captures are changed.
+10. While the viewer is open, close it using the Close button and the dialog dismissal gesture. Confirm the viewer releases its SoftwareBitmap and can immediately open another capture.
+11. Compare original file SHA-256 and database rows before and after viewing. Confirm viewing is read-only and never rewrites or moves original files or thumbnails.
+
+**Expected behavior:** the full-resolution viewer loads the immutable original on demand, displays native-size pixels with scroll/pan and a 10–300% zoom range, validates project path and stored image metadata, enforces the established source-size/pixel limits, and disposes the one decoded bitmap on close. It must not silently use a thumbnail as a full-resolution fallback or change any project data.
+
+Record package version, Windows build, app commit, capture IDs/dimensions/file sizes, zoom behavior, open/close repetitions, rejected-file cases, and before/after original/database integrity checks in the implementation log and resume checkpoint. P5-07 through P5-12 remain unchecked until the combined batched manual acceptance passes.
+
+## Gallery sorting and filtering manual Windows test (P5-13)
+
+Run this procedure together with the P5-07 through P5-12 checks on packaged build **0.1.16.0 or later**, using a disposable project with one session containing at least 20 captures, including renamed and automatically named captures, different file sizes, capture times, MIME/method/source metadata, and varied dimensions.
+
+1. Open the gallery in its default state. Confirm the view summary shows all captures in Manual order and the visible card sequence matches persisted one-based sequence numbers.
+2. Select Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Confirm each order matches the capture metadata. Unnamed captures should sort by their visible automatic `Capture N` label.
+3. Confirm the sort mode is scoped to its session: change one session's sort mode, then open another session and confirm the second session remains in Manual order until changed independently.
+4. Filter by a custom display name, filename, capture sequence, source application, MIME type, capture method, content hash, and dimensions. Confirm matching is case-insensitive and the summary reports visible versus total captures.
+5. Combine a filter with each sort mode. Confirm only matching cards appear and the resulting order follows the selected sort mode. Try an unmatched query and confirm the empty result does not show stale cards.
+6. Clear the filter. Confirm all captures return in the selected sort mode; choose Manual order and confirm the original persisted order returns unchanged.
+7. Multi-select several captures, then change the filter or sort mode. Confirm selection is cleared and no hidden selection remains. With an active filter, press Ctrl+A and confirm only currently visible matching cards are selected. Confirm Shift range selection follows the visible order.
+8. With Newest first or another non-manual sort selected, attempt drag/drop reorder. Confirm it is rejected with a clear message. Repeat with a non-empty filter while Manual order is selected; drag must also be rejected. Clear the filter and select Manual order, then confirm drag/drop is enabled again.
+9. Refresh the gallery while a filter/sort is active. Confirm the view remains applied, the result count updates, and the persisted order is not changed. Collapse/reopen the gallery and confirm the session view settings remain consistent while the page/session view model is retained.
+10. Rename and trash captures while a filter is active. Confirm matching results update appropriately, the selected/visible collections reconcile by stable capture ID, and no unrelated capture is modified.
+11. Reopen the project and confirm its persisted sequence numbers still match the order chosen before view sorting. No sort mode should become a persisted reorder.
+12. Compare database capture sequences, original/thumbnail paths, and file SHA-256 values before and after sorting/filtering. Confirm no database order update or image file read/write is caused by simply changing the view.
+
+**Expected behavior:** sort/filter controls only change the visible projection. Manual order remains the persisted capture sequence. Search is case-insensitive over the documented metadata fields. Selection is cleared when the view changes; Ctrl+A and range selection operate on visible results. Drag reorder is only available in unfiltered Manual order. Existing gallery item instances/previews remain attached to stable capture IDs.
+
+Record package version, Windows build, app commit, fixture size, selected sort modes, sample filter terms/results, refresh/reopen behavior, drag gating, and before/after database/file hashes in the implementation log and resume checkpoint. P5-07 through P5-13 remain unchecked until the combined batched manual acceptance passes.
+
 ## CI-generated ShotBinder MSIX for manual Windows acceptance
 
 Manual acceptance testers do not need Visual Studio, the Windows SDK, or the .NET SDK installed locally. Use the GitHub Actions workflow **Package ShotBinder (Windows MSIX)** to obtain an x64 test build produced by a hosted Windows runner. The deliverable is the actual ShotBinder application, not the separate temporary packaged WinUI CI probe.
@@ -979,3 +1080,13 @@ The user has confirmed that **all remaining capture/gallery acceptance items dis
 - P5-06: mouse and keyboard selection, Tab/Shift+Tab, directional focus, Space/Enter, single-selection exclusivity, refresh/recycling behavior, Undo, lifecycle clearing, and read-only integrity.
 
 This is recorded as a user-confirmed manual acceptance result. The user did not provide a per-step metric sheet, exact package version for every check, or detailed memory/latency measurements, so no such measurements are asserted here. The related GitHub bug reports #74, #79, #81, and #83 are closed. Repository open-issue search returned no currently open issues.
+
+
+## 2026-12-29 — Batched P5-07 through P5-13 Windows acceptance
+
+- The user tested the packaged Windows x64 build **0.1.16.0** produced from gallery source commit `5e91142dcefdfae6bd69535d71363b515aaf1985`.
+- The user reports that P5-07 multi-selection and P5-09 through P5-13 (rename, project trash, image details, full-resolution viewer, and sorting/filtering) all work as expected.
+- **P5-08 drag/drop reorder failed:** the user reports that drag-and-drop is not working. The exact failure point (drag initiation, drag-over feedback, or drop/persistence) was not specified.
+- Keep P5-08 unchecked. The fix now routes pointer hit-testing to the outer gallery card, which owns `CanDrag`, `AllowDrop`, and the drag/drop handlers. Drag-start and drop-received events are also logged for diagnosis if the issue persists.
+- After the corrected package is built, repeat P5-08 in both directions, refresh/reopen persistence, same-session restrictions, single-selection restrictions, and original/thumbnail integrity checks. Do not mark P5-08 complete until this retest passes.
+- Exact Windows build number and per-step diagnostic evidence were not supplied.

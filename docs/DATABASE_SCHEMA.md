@@ -16,7 +16,7 @@ The canonical directory tree, responsibilities, relative-path format, staging ru
 |---|---|
 | Project | Id, Name, CreatedUtc, RootPath, SchemaVersion |
 | Session | Id, ProjectId, Name, State, StartedUtc, EndedUtc, SortOrder |
-| CaptureItem | Id, SessionId, Sequence, CapturedUtc, CaptureMethod, RelativePath, ThumbnailPath, Width, Height, ByteSize, MimeType, Hash, SourceAppName? |
+| CaptureItem | Id, SessionId, Sequence, CapturedUtc, CaptureMethod, RelativePath, ThumbnailPath, Width, Height, ByteSize, MimeType, Hash, SourceAppName?, DisplayName? (SQLite v2) |
 | DerivedAsset | Id, CaptureId, Kind, Format, RelativePath, Width, Height, ByteSize, CreatedUtc, SettingsJson |
 | Comparison | Id, Name, CaptureAId, CaptureBId, Mode, Opacity, RelativeOutputPath?, CreatedUtc |
 | ExportRecord | Id, Type, RelativePath, Status, SettingsJson, CreatedUtc |
@@ -47,18 +47,11 @@ Foreign keys use `ON DELETE RESTRICT`, avoiding implicit cascading deletion of p
 
 ## SQLite schema versioning (P2-09)
 
-SQLite's native `PRAGMA user_version` is the authoritative version for the database DDL. The current baseline version is **1**, representing all six tables and indexes created by P2-08. Version zero means the database has not yet been version-stamped. This integer is separate from both the root `project.json` `schemaVersion` and `Projects.SchemaVersion`, which describe project metadata/format rather than the SQLite DDL.
+SQLite's native PRAGMA user_version is the authoritative version for the database DDL. The original P2-08 six-table baseline is schema version 1. The current schema version is 3, which adds the optional Captures.DisplayName column for P5-09 and the CaptureTrash recovery metadata table for P5-10. Version zero means an otherwise-baseline database has not yet been version-stamped. This integer is separate from both the root project.json schemaVersion and Projects.SchemaVersion, which describe project metadata/format rather than SQLite DDL.
 
-The required initialization order is:
+New project initialization calls ProjectDatabaseInitializer.InitializeAsync to create the unchanged schema-v1 baseline, then ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync to validate and stamp version 1 before applying sequential migrations through version 3. The v1-to-v2 migration adds nullable Captures.DisplayName with a check rejecting empty/whitespace values. Version stamping and each migration are transactional. Existing version-1 projects are upgraded when opened, but only after the project descriptor and stored Project row have been validated against the selected project. Current version-3 projects are not rewritten merely by opening them. Original and thumbnail files are not part of a database schema migration.
 
-1. Open the per-project `.shotbinder/project.db` connection.
-2. Call `ProjectDatabaseInitializer.InitializeAsync` to create the P2-08 baseline tables and indexes.
-3. Call `ProjectDatabaseSchemaVersionManager.EnsureCurrentVersionAsync` to verify the six baseline tables and record `PRAGMA user_version = 1`.
-
-The version manager only records version 1 after it confirms the baseline tables exist. The stamp is committed in a transaction, so a failure cannot leave a partially written version value. Repeating the operation on a version-1 database is a no-op. A database with missing baseline tables remains at version zero and is rejected. A database reporting a version newer than the application supports is rejected without being downgraded or modified.
-
-Future DDL changes must add explicit, sequential migrations from the prior version, then increment `ProjectDatabaseSchemaVersionManager.CurrentVersion` only when the corresponding migration and tests are included. Do not use the project metadata `SchemaVersion` column for this purpose. P2-09 adds the native version marker and baseline validation; it does not add a separate migration-history table or any repository APIs.
-
+A database reporting a version newer than the application supports is rejected without being downgraded or modified. A failed migration rolls back the DDL and version stamp so the prior version is available for a safe retry. Continue adding sequential migrations and tests before increasing ProjectDatabaseSchemaVersionManager.CurrentVersion; do not use project metadata SchemaVersion for SQLite DDL changes.
 ## Project model (P2-01)
 
 The Core `Project` entity represents the planned Project fields above:
@@ -137,3 +130,16 @@ The repository uses an already-open caller-owned SQLite connection and does not 
 P3-09 persists lifecycle changes in the existing `Sessions` table without changing its columns or the SQLite DDL version. The state remains one of `Ready`, `Capturing`, `Paused`, or `Completed`. Non-completion transitions preserve `EndedUtc` as SQL NULL. A Completed transition writes the UTC completion timestamp to `EndedUtc`.
 
 `SessionLifecycleService` validates the selected project and reloads the current session before updating. It compares the stored session to the caller's expected snapshot to reject stale UI state, then applies Core `SessionStateMachine` and updates the state and optional end timestamp inside a single SQLite transaction. No new table, column, index, migration, or filesystem asset is introduced.
+
+
+## Capture display name (P5-09, SQLite schema v2)
+
+P5-09 adds nullable Captures.DisplayName as a user-facing label. The value is independent from the stable capture ID and from the canonical GUID-based original/thumbnail file paths. A null value means the gallery should display its automatic sequence label (for example, Capture 4). Non-null values are trimmed by CaptureRenameService, must contain non-whitespace text, and cannot exceed 120 characters. Clearing the field restores automatic numbering.
+
+Rename updates only this column in a transaction scoped by both capture ID and owning session ID. It does not change capture sequence, capture time, content hash, file metadata, original bytes, or thumbnail bytes. Schema-v1 databases receive the additive migration when opened after project identity validation.
+
+## Capture trash metadata (P5-10, SQLite schema v3)
+
+Schema v3 adds `CaptureTrash`, a recovery metadata table for captures moved out of the active gallery. It retains the original capture ID, owning session ID, pre-delete display sequence, capture timestamp/method, canonical original and thumbnail relative paths, dimensions, byte size, MIME type, content hash, source application, optional display name, deletion timestamp, operation ID, and project-relative trash directory. A session foreign key prevents trash metadata from becoming detached from its owning project/session. Indexes on deletion time and session ID support future trash browsing and restoration.
+
+The files are moved into `.shotbinder/trash/{operationId}/{captureId}/original.png` and, when present, `thumbnail.png`. The active `Captures` row is removed only inside the same SQLite transaction that inserts the recovery record and compacts remaining active display sequences. Existing derived-asset and comparison foreign keys intentionally block deletion of referenced captures; the service rolls the file moves back when the transaction is rejected. The trash data is not permanently deleted by P5-10. Restore UI and permanent-trash cleanup are separate future work.

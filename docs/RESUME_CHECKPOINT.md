@@ -518,3 +518,70 @@
 - Adjusted Undo to use capture chronology rather than visual order and compact remaining one-based sequences after deletion. Added tests for transaction rollback/session scope and for preserving originals through reorder followed by chronological Undo.
 - Bumped the test package to 0.1.11.0. CI and MSIX checks are pending; no manual test has been claimed.
 - **Next:** finish static review, run feature-branch Windows CI and MSIX checks, then proceed to P5-09 rename. Batch P5-07/P5-08 manual testing with later completed gallery features.
+
+
+## 2026-12-28 resume update — P5-09 capture rename implementation
+
+- User requested batching manual Windows tests after implementing multiple features. Do not stop for manual test after P5-09; combine P5-07, P5-08, P5-09 and later gallery checks into one packaged Windows test cycle.
+- P5-07 multi-selection remains implemented/merged in PR #85 but manually unverified. P5-08 reorder is in PR #86, unmerged, with Windows CI and MSIX packaging passed; P5-08 manual acceptance remains pending.
+- Started P5-09 on feat/gallery-capture-rename, stacked on P5-08 branch head c2bd88e3b784158e3812d9368e1319c373d52760.
+- Implemented optional display-name metadata on CaptureItem (120 characters), repository persistence, F2 and context-menu rename, blank-input reset to automatic label, and a shared-gate CaptureRenameService.
+- Added SQLite schema v1-to-v2 migration for nullable Captures.DisplayName, invoked on project open only after project identity validation. Project metadata schema version stays unchanged.
+- Added Core, repository, migration, project-opening and original/thumbnail byte-integrity tests. Package bumped to 0.1.12.0.
+- Combined P5-09 manual procedure added to docs/TESTING.md. No manual acceptance has been claimed.
+- Next: static review of migration/repository/UI code, verify Windows CI and MSIX in the P5-09 PR, then proceed to P5-10 delete-to-project-trash. Keep all three manual test items pending for the combined test batch.
+
+
+## 2026-12-28 resume update — P5-10 delete to project trash
+
+- Manual Windows tests remain batched as requested. P5-07 multi-selection, P5-08 reorder, P5-09 rename, and P5-10 project trash all remain unchecked pending a combined packaged test cycle.
+- P5-09 PR #87 is open on `feat/gallery-capture-rename`; Windows CI passed on head `a1b1cc37aaf36a6830bd6a45d64dac9cb848cc35`. Its MSIX workflow does not auto-trigger while stacked on another feature branch because the workflow PR base filter is `feature/v1-development`.
+- P5-10 is being developed on `feat/gallery-delete-to-trash`, stacked on the P5-09 branch. Added transactional schema-v2-to-v3 migration and `CaptureTrash` metadata table.
+- Implemented single/multi-capture movement into `.shotbinder/trash`, preserving complete metadata and original/thumbnail bytes, compacting active sequences, and rolling file moves back if the database transaction fails. Derived-asset/comparison FK references are explicitly protected.
+- Added context-menu action and Delete-key action with confirmation. When a focused card is part of the multi-selection, the selected set is moved together; otherwise only the focused card is moved.
+- Added tests for batch trash/metadata/file integrity, contiguous sequence compaction, and FK rollback; migration tests assert the trash table exists after opening a schema-v1 project.
+- Package version is bumped to 0.1.13.0. Branch CI is pending.
+- **Next:** static review of P5-10, fix any CI issues, open a stacked PR targeting `feat/gallery-capture-rename`, then continue P5-11 image details panel. Preserve the open PR stack and do not merge without user's instruction.
+
+
+## 2026-12-28 resume update — P5-11 selected image details panel
+
+- User requested batching manual Windows tests after multiple feature chunks. P5-07 multi-selection, P5-08 reorder, P5-09 rename, P5-10 project trash, and P5-11 image details must be checked together in one packaged Windows test cycle; do not interrupt development for feature-by-feature manual runs.
+- P5-10 PR #88 is open and unmerged on `feat/gallery-delete-to-trash`, stacked on P5-09 PR #87. Windows CI run #52345593887 was still in progress at the WinUI probe when last polled; no P5-10 CI result has been claimed yet. MSIX will not auto-trigger on the stacked base.
+- P5-11 is implemented on `feat/gallery-image-details`, stacked on P5-10 head `a539a87e53a12ee566984756b77a5087f4819d56`.
+- Added a selected-image details panel that appears for exactly one selected capture and collapses for zero/multiple selections. It shows display name, sequence, dimensions, original size, MIME, capture method/time, source app, original filename/path and content hash.
+- Details use existing CaptureItem metadata only; no original-image reads, extra thumbnail decoding, background processing, database migration, or new cache.
+- Bumped package version to 0.1.14.0 and added the P5-11 manual procedure to docs/TESTING.md.
+- **Next:** review the stacked UI change, wait for/inspect P5-10 CI, then create a stacked PR for P5-11 and run the Windows CI. Continue to P5-12 one-image full-resolution viewer; batch all P5-07 through P5-12 manual testing later.
+
+
+## 2026-12-28 resume update — P5-12 full-resolution viewer
+
+- Manual Windows tests remain batched per user request. P5-07 through P5-12 are to be verified together after multiple gallery features are ready.
+- P5-10 PR #88 is open and unmerged. Its updated Windows CI run #52346488021 passed after correcting the FK error filter and schema-v1 migration fixture. MSIX packaging does not auto-trigger for this stacked PR base.
+- P5-11 PR #89 is open and unmerged on `feat/gallery-image-details`; Windows CI run #52346561635 was still in progress the last time polled.
+- Started P5-12 on `feat/gallery-full-resolution-viewer`, stacked on P5-11 head `b270e6636474b4b29c32f30edf81e56953435108`.
+- Added double-click and context-menu launch to an on-demand WIC full-resolution viewer. It validates the canonical original path, byte size, dimensions, and existing 256 MiB/64-million-pixel bounds, displays native dimensions with scroll/pan and 10–300% zoom, and releases the SoftwareBitmap when closed. No thumbnail fallback, viewer cache, DB write, or original-file mutation.
+- Bumped package to 0.1.15.0; P5-12 manual acceptance steps are in docs/TESTING.md.
+- **Next:** static review and create the stacked PR for P5-12; validate with Windows CI, then proceed to P5-13 sorting/filtering. Preserve the PR stack and do not merge without user instruction.
+
+
+## 2026-12-28 resume update — P5-13 gallery sorting and filtering
+
+- User wants manual Windows acceptance batched after multiple features. Combine P5-07 through P5-13 in one packaged test cycle; do not interrupt implementation for per-feature manual tests.
+- P5-12 PR #90 is open and unmerged on `feat/gallery-full-resolution-viewer`; its Windows CI result must be checked on the latest head before treating it as verified.
+- Started P5-13 on `feat/gallery-sorting-filtering`, stacked on the P5-12 PR #90 feature branch.
+- Added the pure Core `CaptureGalleryView` projection with Manual order, Newest first, Oldest first, Largest first, and Name A to Z. Search matches custom/automatic labels, filenames and paths, source app, MIME type, method, hash, and dimensions.
+- Added session-scoped `VisibleCaptures` separate from persisted `Captures`. The gallery uses the visible projection while DB sequence numbers stay canonical. Projection reconciliation reuses existing gallery item models/previews by stable IDs.
+- Selection is cleared whenever search/sort changes; Ctrl+A/range use visible results. Drag/drop is disabled unless view is unfiltered Manual order.
+- Added Core tests and P5-13 Windows acceptance checklist. Package bumped to 0.1.16.0. No P5-13 CI result is yet available.
+- **Next:** static review, run P5-13 Windows CI, fix any regressions, open stacked PR, then all Phase 5 gallery chunks P5-07 through P5-13 are ready for the single batched manual test.
+
+
+## 2026-12-29 resume update — gallery acceptance and P5-08 drag/drop defect
+
+- User completed the batched packaged Windows acceptance cycle on build 0.1.16.0.
+- User-confirmed passing: P5-07 multi-selection and P5-09 through P5-13 (rename, trash, details panel, full-resolution viewer, and sorting/filtering).
+- P5-08 drag/drop reorder is the sole reported failure: drag-and-drop does not work. The user did not specify whether dragging fails to start, whether the drop target rejects it, or whether persistence fails.
+- Inspected the WinUI card: drag handlers and `CanDrag`/`AllowDrop` live on an outer `ToggleButton`, while pointer-hit-testable visuals are nested inside it. Microsoft documents that `AllowDrop` must be enabled on the event source and drop target for routed drag/drop events. Updated the card's content root to be non-hit-testable so pointer input resolves to the card, and added drag-start/drop-received log entries.
+- Next: validate Windows CI and package the corrected 0.1.16.0 source. User must retest P5-08 in the new package; do not mark P5-08 accepted or merge PR #92 until that passes.

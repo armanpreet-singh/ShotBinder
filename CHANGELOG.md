@@ -4,6 +4,9 @@ All notable changes to ShotBinder are documented here.
 
 ## [Unreleased]
 
+### Added
+- Added gallery search and display-only sorting by manual sequence, newest, oldest, original file size, and name. Search matches capture labels and existing metadata. Filtering/sorting use a stable-ID visible projection and do not change persisted order, database records, originals, or thumbnails. Multi-selection is cleared when the view changes, and drag-reorder is available only in unfiltered manual-order mode.
+
 ### Validated
 - User confirmed all outstanding capture/gallery acceptance discussed in this cycle is now passing: P4-15 real Snipping Tool capture and lifecycle, P5-04 gallery/Undo/resource/integrity, P5-05 500-capture virtualization/performance, and P5-06 mouse/keyboard selection and lifecycle. The corresponding roadmap tasks are complete. Exact per-run metrics were not provided.
 - The user confirmed the full P4-15, P5-04, P5-05, and P5-06 manual acceptance set is now passing: real Snipping Tool capture/lifecycle, duplicate suppression, gallery behavior and integrity, 500-capture virtualization/performance, and complete mouse/keyboard selection behavior. Related issues #74, #79, #81, and #83 are closed. Exact per-test measurements were not supplied.
@@ -21,6 +24,10 @@ All notable changes to ShotBinder are documented here.
 - Merged PR [#31](https://github.com/armanpreet-singh/ShotBinder/pull/31) at `2cdeb03529375253b634f99bf1ed9b8be284672d`. The branch incorporated the PR #30 integration commit and its conflict-resolution merge `4e7d63d94e5ddec9d49d873c4f23ec9c149d8793`; post-merge Windows run [#127](https://github.com/armanpreet-singh/ShotBinder/actions/runs/51792369026) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests.
 
 ### Added
+- Added an on-demand full-resolution viewer for one selected screenshot. Double-click a card or use View full resolution; the original PNG opens with scroll/pan and 10–300% zoom. Decoding is bounded to one image and existing 256 MiB / 64-million-pixel limits, with the software bitmap released when the viewer closes.
+- Added a selected-image details panel in the screenshot gallery. Selecting one capture shows dimensions, file size, format, capture method/time, source app, original file path and content hash. The panel uses persisted capture metadata only and does not open original images or add a database migration.
+- Added delete-to-project-trash for one or multiple selected screenshots. Original and available thumbnail files move into `.shotbinder/trash`, while SQLite retains the full capture metadata for later recovery. Delete is non-permanent, active gallery sequences are compacted transactionally, and referenced captures are protected by existing foreign-key constraints with file rollback. Existing schema-v2 projects receive the schema-v3 trash metadata migration when opened.
+- Added optional screenshot display names. Rename a gallery capture from its context menu or with F2; blank input restores automatic Capture N numbering. Display names are stored as SQLite metadata and never affect original/thumbnail paths or bytes. Existing schema-v1 projects receive the additive schema-v2 migration when opened.
 - Added P5-08 gallery drag/drop reorder. A capture can be moved before another capture in the same session; order persists through stable IDs and collision-safe transactional sequence updates. Multi-selection must be cleared before dragging one card. Original and thumbnail files are untouched. Windows manual acceptance is batched with P5-07 and remains pending.
 - Bumped the Windows test package to **0.1.10.0** for the folder-open and catalog-recovery changes.
 - Added **Open existing project** to the Dashboard and Projects page. The Windows App SDK folder picker selects a project root; ProjectOpeningService.OpenAsync(string) validates project.json, .shotbinder/project.db, the supported SQLite schema, and the matching Projects row in read-only mode before re-registering and opening the project. Added Infrastructure tests for folder-based opening and rejection of unrelated folders.

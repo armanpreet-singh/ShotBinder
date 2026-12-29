@@ -117,6 +117,9 @@ jobs:
         run: |
           $artifactRoot = Join-Path $env:RUNNER_TEMP 'shotbinder-package'
           $publishRoot = Join-Path $artifactRoot 'publish'
+          [xml]$sourceManifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          $packageVersion = [string]$sourceManifest.Package.Identity.Version
+          if ([string]::IsNullOrWhiteSpace($packageVersion)) { throw 'Source package manifest version is empty.' }
           New-Item -ItemType Directory -Force $publishRoot | Out-Null
           dotnet msbuild $env:APP_PROJECT `
             -restore `
@@ -130,7 +133,7 @@ jobs:
             -property:GenerateAppxPackageOnBuild=true `
             -property:AppxBundle=Never `
             -property:AppxPackageDir="$publishRoot\\" `
-            -property:AppxPackageVersion=0.1.10.0 `
+            "-property:AppxPackageVersion=$packageVersion" `
             -property:PublishReadyToRun=false `
             -property:PublishTrimmed=false `
             -binaryLogger:"$artifactRoot/ShotBinder.Package.binlog" `
@@ -159,6 +162,9 @@ jobs:
           $ns.AddNamespace('f', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
           $identity = $appx.SelectSingleNode('/f:Package/f:Identity', $ns)
           if ($identity.Name -ne $env:PACKAGE_IDENTITY -or $identity.Publisher -ne $env:UNSIGNED_PACKAGE_PUBLISHER) { throw 'Generated unsigned MSIX identity or publisher mismatch.' }
+          [xml]$sourceManifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          $expectedVersion = [string]$sourceManifest.Package.Identity.Version
+          if ($identity.Version -ne $expectedVersion) { throw "Generated MSIX version $($identity.Version) does not match source manifest version $expectedVersion." }
           $application = $appx.SelectSingleNode('/f:Package/f:Applications/f:Application', $ns)
           if (-not $application) { throw 'Generated AppxManifest.xml has no Application element.' }
           if ($application.EntryPoint -ne 'Windows.FullTrustApplication') {
@@ -231,7 +237,9 @@ jobs:
           $runtime = Get-Content (Join-Path $env:ARTIFACT_ROOT 'RUNTIME-DEPENDENCIES.json') -Raw | ConvertFrom-Json
           $readmePath = Join-Path $env:ARTIFACT_ROOT 'README-INSTALLATION.md'
           $readme = Get-Content $readmePath -Raw
-          $readme = $readme.Replace('@@APP_VERSION@@', '0.1.10.0')
+          [xml]$sourceManifest = Get-Content 'src/ShotBinder.App/Package.appxmanifest' -Raw
+          $packageVersion = [string]$sourceManifest.Package.Identity.Version
+          $readme = $readme.Replace('@@APP_VERSION@@', $packageVersion)
           $readme = $readme.Replace('@@COMMIT@@', (git rev-parse HEAD))
           $readme = $readme.Replace('@@WINDOWS_APP_SDK_VERSION@@', $env:WINDOWS_APP_SDK_VERSION)
           $readme = $readme.Replace('@@RUNTIME_DEPENDENCIES@@', ($runtime | ConvertTo-Json -Depth 8))

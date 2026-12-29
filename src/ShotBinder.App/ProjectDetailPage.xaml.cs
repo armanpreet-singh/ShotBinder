@@ -37,6 +37,8 @@ public sealed partial class ProjectDetailPage : Page
     private readonly SessionLifecycleService _sessionLifecycleService;
     private readonly CaptureUndoService _captureUndoService;
     private readonly CaptureReorderService _captureReorderService;
+    private readonly CaptureRenameService _captureRenameService;
+    private readonly CaptureTrashService _captureTrashService;
     private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ThumbnailBitmapCache _thumbnailCache;
@@ -64,6 +66,8 @@ public sealed partial class ProjectDetailPage : Page
         _sessionLifecycleService = app.SessionLifecycle;
         _captureUndoService = app.CaptureUndo;
         _captureReorderService = app.CaptureReorder;
+        _captureRenameService = app.CaptureRename;
+        _captureTrashService = app.CaptureTrash;
         _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
         _thumbnailCache = app.ThumbnailCache;
@@ -318,6 +322,7 @@ public sealed partial class ProjectDetailPage : Page
                     item.Captures.Remove(galleryItem);
                     item.SelectionState.Reconcile(
                         item.Captures.Select(capture => capture.Capture.Id).ToArray());
+                    item.ApplyGalleryView();
                     SynchronizeGallerySelection(item);
                 }
             }
@@ -963,6 +968,34 @@ public sealed partial class ProjectDetailPage : Page
         }
     }
 
+    private void GalleryFilterTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (sender is not TextBox { Tag: SessionListItem sessionItem } filterTextBox
+            || !sessionItem.UpdateFilterText(filterTextBox.Text))
+        {
+            return;
+        }
+
+        sessionItem.SelectionState.Clear();
+        SynchronizeGallerySelection(sessionItem);
+        sessionItem.GalleryStatusLabel = "Gallery filter updated. Persisted screenshot order is unchanged.";
+    }
+
+    private void GallerySortComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is not ComboBox { Tag: SessionListItem sessionItem } sortComboBox
+            || !sessionItem.UpdateSortModeIndex(sortComboBox.SelectedIndex))
+        {
+            return;
+        }
+
+        sessionItem.SelectionState.Clear();
+        SynchronizeGallerySelection(sessionItem);
+        sessionItem.GalleryStatusLabel = sessionItem.SortModeIndex == (int)CaptureGallerySortMode.ManualOrder
+            ? "Manual screenshot order restored. Persisted sequence numbers were not changed."
+            : "Gallery sort updated. Persisted screenshot order was not changed.";
+    }
+
     private void GalleryCaptureCard_DragStarting(UIElement sender, DragStartingEventArgs args)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem draggedItem }
@@ -975,13 +1008,16 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         var sessionItem = FindGallerySessionItem(draggedItem);
-        if (sessionItem is null || sessionItem.SelectionState.Count > 1)
+        if (sessionItem is null
+            || sessionItem.SelectionState.Count > 1
+            || !sessionItem.CanManuallyReorder)
         {
             args.Cancel = true;
             if (sessionItem is not null)
             {
-                sessionItem.GalleryStatusLabel =
-                    "Clear the multi-selection before reordering a single capture.";
+                sessionItem.GalleryStatusLabel = !sessionItem.CanManuallyReorder
+                    ? "Return to Manual order and clear the filter before dragging screenshots."
+                    : "Clear the multi-selection before reordering a single capture.";
             }
 
             return;
@@ -994,6 +1030,10 @@ public sealed partial class ProjectDetailPage : Page
         args.Data.RequestedOperation = DataPackageOperation.Move;
         args.AllowedOperations = DataPackageOperation.Move;
         args.DragUI.SetContentFromDataPackage();
+        _logger.LogInformation(
+            "Capture gallery drag started. SessionId={SessionId}, CaptureId={CaptureId}",
+            sessionItem.Session.Id,
+            draggedItem.Capture.Id);
     }
 
     private void GalleryCaptureCard_DragOver(object sender, DragEventArgs args)
@@ -1004,6 +1044,7 @@ public sealed partial class ProjectDetailPage : Page
             && targetItem.Capture.Id != draggedCaptureId
             && FindGallerySessionItem(targetItem) is { } targetSession
             && targetSession.Session.Id == draggedSessionId
+            && targetSession.CanManuallyReorder
             && !_galleryRefreshInProgress
             && !_sessionTransitionRunning)
         {
@@ -1023,6 +1064,7 @@ public sealed partial class ProjectDetailPage : Page
             || _draggedSessionId is not { } draggedSessionId
             || FindGallerySessionItem(targetItem) is not { } sessionItem
             || sessionItem.Session.Id != draggedSessionId
+            || !sessionItem.CanManuallyReorder
             || draggedCaptureId == targetItem.Capture.Id
             || _selectedProject is not { } project
             || _galleryRefreshInProgress
@@ -1033,6 +1075,11 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         args.AcceptedOperation = DataPackageOperation.Move;
+        _logger.LogInformation(
+            "Capture gallery drop received. SessionId={SessionId}, CaptureId={CaptureId}, TargetCaptureId={TargetCaptureId}",
+            sessionItem.Session.Id,
+            draggedCaptureId,
+            targetItem.Capture.Id);
         var deferral = args.GetDeferral();
         try
         {
@@ -1092,6 +1139,460 @@ public sealed partial class ProjectDetailPage : Page
         _draggedSessionId = null;
     }
 
+    private async void GalleryCaptureRenameMenuFlyoutItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: CaptureGalleryItem galleryItem })
+        {
+            await RenameCaptureAsync(galleryItem);
+        }
+    }
+
+    private async void GalleryCaptureMoveToTrashMenuFlyoutItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: CaptureGalleryItem galleryItem })
+        {
+            await MoveCaptureToTrashFromCardAsync(galleryItem);
+        }
+    }
+
+    private async Task MoveCaptureToTrashFromCardAsync(CaptureGalleryItem galleryItem)
+    {
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        var selectedIds = sessionItem.SelectionState.GetSelectedCaptureIds(
+            GetOrderedCaptureIds(sessionItem));
+        var captureIds = selectedIds.Contains(galleryItem.Capture.Id)
+            ? selectedIds
+            : new[] { galleryItem.Capture.Id };
+
+        await MoveCapturesToTrashAsync(sessionItem, captureIds);
+    }
+
+    private async Task MoveCapturesToTrashAsync(
+        SessionListItem sessionItem,
+        IReadOnlyCollection<Guid> captureIds)
+    {
+        if (!_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress
+            || _selectedProject is not { } project
+            || captureIds.Count == 0)
+        {
+            return;
+        }
+
+        var count = captureIds.Count;
+        var itemDescription = count == 1
+            ? "Move this screenshot into the project's trash? Its original and thumbnail will be retained there."
+            : $"Move these {count:N0} screenshots into the project's trash? Their original and thumbnail files will be retained there.";
+        var dialog = new ContentDialog
+        {
+            Title = "Move screenshots to project trash?",
+            Content = new TextBlock
+            {
+                Text = itemDescription,
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = count == 1 ? "Move to Trash" : $"Move {count:N0} to Trash",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        _galleryRefreshInProgress = true;
+        sessionItem.IsGalleryRefreshing = true;
+        sessionItem.GalleryStatusLabel = $"Moving {count:N0} screenshot(s) into project trash...";
+        try
+        {
+            var movedCaptures = await _captureTrashService.MoveToTrashAsync(
+                project,
+                sessionItem.Session,
+                captureIds.ToArray());
+            foreach (var capture in movedCaptures)
+            {
+                _thumbnailCache.Remove(project.Id, capture.Id);
+                _realizedGalleryCards.Remove(capture.Id);
+            }
+
+            var remainingCaptures = await _projectOpeningService.GetCapturesBySessionAsync(
+                project,
+                sessionItem.Session.Id);
+            ReconcileGalleryItems(sessionItem, remainingCaptures);
+            sessionItem.CaptureCount = remainingCaptures.Count;
+            sessionItem.GalleryStatusLabel = movedCaptures.Count == 1
+                ? "Screenshot moved to project trash. Its files are retained."
+                : $"{movedCaptures.Count:N0} screenshots moved to project trash. Their files are retained.";
+
+            _logger.LogInformation(
+                "Captures moved to project trash. ProjectId={ProjectId}, SessionId={SessionId}, OperationCount={OperationCount}, RemainingCaptureCount={RemainingCaptureCount}",
+                project.Id,
+                sessionItem.Session.Id,
+                movedCaptures.Count,
+                remainingCaptures.Count);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Capture project-trash operation failed. SessionId={SessionId}, CaptureCount={CaptureCount}",
+                sessionItem.Session.Id,
+                captureIds.Count);
+            sessionItem.GalleryStatusLabel = exception is InvalidOperationException
+                ? exception.Message
+                : "ShotBinder could not move these screenshots to project trash. The original files were retained.";
+        }
+        finally
+        {
+            _galleryRefreshInProgress = false;
+            sessionItem.IsGalleryRefreshing = false;
+        }
+    }
+
+    private async Task RenameCaptureAsync(CaptureGalleryItem galleryItem)
+    {
+        if (!_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress
+            || _selectedProject is not { } project)
+        {
+            return;
+        }
+
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        if (sessionItem.SelectionState.Count > 1)
+        {
+            sessionItem.GalleryStatusLabel =
+                "Clear the multi-selection before renaming a single screenshot.";
+            return;
+        }
+
+        var displayNameTextBox = new TextBox
+        {
+            Header = "Display name",
+            PlaceholderText = "Leave blank to use automatic capture numbering",
+            Text = galleryItem.Capture.DisplayName ?? string.Empty,
+            MaxLength = CaptureItem.MaximumDisplayNameLength,
+            MinWidth = 320,
+        };
+
+        var dialog = new ContentDialog
+        {
+            Title = "Rename screenshot",
+            Content = displayNameTextBox,
+            PrimaryButtonText = "Save",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var normalizedName = string.IsNullOrWhiteSpace(displayNameTextBox.Text)
+            ? null
+            : displayNameTextBox.Text.Trim();
+
+        _galleryRefreshInProgress = true;
+        sessionItem.IsGalleryRefreshing = true;
+        sessionItem.GalleryStatusLabel = "Saving screenshot name...";
+        try
+        {
+            var renamedCapture = await _captureRenameService.RenameAsync(
+                project,
+                sessionItem.Session,
+                galleryItem.Capture.Id,
+                normalizedName);
+            galleryItem.Capture = renamedCapture;
+            // A rename can make the card stop matching the active filter. Rebuild the
+            // visible projection by stable ID and clear selection before a hidden card
+            // could remain the target of a destructive action.
+            sessionItem.ApplyGalleryView();
+            sessionItem.SelectionState.Clear();
+            SynchronizeGallerySelection(sessionItem);
+            sessionItem.GalleryStatusLabel = renamedCapture.DisplayName is null
+                ? $"Capture {renamedCapture.Sequence:N0} restored to its automatic name."
+                : $"Screenshot renamed to “{renamedCapture.DisplayName}”.";
+            _logger.LogInformation(
+                "Capture renamed. ProjectId={ProjectId}, SessionId={SessionId}, CaptureId={CaptureId}, HasDisplayName={HasDisplayName}",
+                project.Id,
+                sessionItem.Session.Id,
+                renamedCapture.Id,
+                renamedCapture.DisplayName is not null);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Capture rename failed. SessionId={SessionId}, CaptureId={CaptureId}",
+                sessionItem.Session.Id,
+                galleryItem.Capture.Id);
+            sessionItem.GalleryStatusLabel =
+                "ShotBinder could not save this screenshot name. Refresh the gallery and try again.";
+        }
+        finally
+        {
+            _galleryRefreshInProgress = false;
+            sessionItem.IsGalleryRefreshing = false;
+        }
+    }
+
+    private async void GalleryCaptureCard_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (sender is not ToggleButton { Tag: CaptureGalleryItem galleryItem })
+        {
+            return;
+        }
+
+        e.Handled = true;
+        await OpenFullResolutionViewerAsync(galleryItem);
+    }
+
+    private async void GalleryCaptureOpenFullResolutionMenuFlyoutItem_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (sender is MenuFlyoutItem { Tag: CaptureGalleryItem galleryItem })
+        {
+            await OpenFullResolutionViewerAsync(galleryItem);
+        }
+    }
+
+    private async Task OpenFullResolutionViewerAsync(CaptureGalleryItem galleryItem)
+    {
+        if (!_projectLoaded
+            || _sessionTransitionRunning
+            || _galleryRefreshInProgress
+            || _selectedProject is not { } project)
+        {
+            return;
+        }
+
+        var sessionItem = FindGallerySessionItem(galleryItem);
+        if (sessionItem is null)
+        {
+            return;
+        }
+
+        SoftwareBitmap? fullResolutionBitmap = null;
+        SoftwareBitmapSource? bitmapSource = null;
+        Image? viewerImage = null;
+        try
+        {
+            var capture = galleryItem.Capture;
+            var expectedRelativePath = $"Originals/{capture.SessionId:N}/{capture.Id:N}.png";
+            if (!string.Equals(capture.RelativePath, expectedRelativePath, StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    "The selected capture does not point to its canonical project original.");
+            }
+
+            var projectRootPath = Path.GetFullPath(project.RootPath);
+            var originalPath = Path.GetFullPath(Path.Combine(
+                projectRootPath,
+                capture.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var relativeToProject = Path.GetRelativePath(projectRootPath, originalPath);
+            if (Path.IsPathRooted(relativeToProject)
+                || relativeToProject == ".."
+                || relativeToProject.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                || relativeToProject.StartsWith($"..{Path.AltDirectorySeparatorChar}", StringComparison.Ordinal))
+            {
+                throw new InvalidDataException("The selected original image resolves outside the project folder.");
+            }
+
+            var originalInfo = new FileInfo(originalPath);
+            if (!originalInfo.Exists)
+            {
+                throw new FileNotFoundException("The original screenshot is missing.", originalPath);
+            }
+
+            if (originalInfo.Length <= 0
+                || originalInfo.Length > ClipboardDataCopier.MaximumImageBytes)
+            {
+                throw new InvalidDataException(
+                    "The original image is empty or exceeds the supported 256 MiB viewer limit.");
+            }
+
+            if (originalInfo.Length != capture.ByteSize)
+            {
+                throw new InvalidDataException(
+                    "The original image size no longer matches the stored capture metadata.");
+            }
+
+            var file = await StorageFile.GetFileFromPathAsync(originalPath);
+            uint pixelWidth;
+            uint pixelHeight;
+            using (var inputStream = await file.OpenAsync(FileAccessMode.Read))
+            {
+                var decoder = await BitmapDecoder.CreateAsync(inputStream);
+                pixelWidth = decoder.PixelWidth;
+                pixelHeight = decoder.PixelHeight;
+
+                if (pixelWidth == 0 || pixelHeight == 0)
+                {
+                    throw new InvalidDataException("The original screenshot has invalid pixel dimensions.");
+                }
+
+                var pixelCount = checked((ulong)pixelWidth * pixelHeight);
+                if (pixelCount > ClipboardImagePngConverter.MaximumPixelCount)
+                {
+                    throw new InvalidDataException(
+                        $"The original screenshot exceeds the {ClipboardImagePngConverter.MaximumPixelCount:N0}-pixel viewer safety limit.");
+                }
+
+                if (pixelWidth != capture.Width || pixelHeight != capture.Height)
+                {
+                    throw new InvalidDataException(
+                        "The original screenshot dimensions no longer match the stored capture metadata.");
+                }
+
+                var decodedBitmap = await decoder.GetSoftwareBitmapAsync(
+                    BitmapPixelFormat.Bgra8,
+                    BitmapAlphaMode.Premultiplied);
+                fullResolutionBitmap = decodedBitmap;
+            }
+
+            var createdBitmapSource = new SoftwareBitmapSource();
+            bitmapSource = createdBitmapSource;
+            await createdBitmapSource.SetBitmapAsync(fullResolutionBitmap);
+
+            var imageElement = new Image
+            {
+                Source = createdBitmapSource,
+                Width = pixelWidth,
+                Height = pixelHeight,
+                Stretch = Microsoft.UI.Xaml.Media.Stretch.Uniform,
+            };
+            viewerImage = imageElement;
+
+            var zoomValueLabel = new TextBlock
+            {
+                Text = "100%",
+                VerticalAlignment = VerticalAlignment.Center,
+                MinWidth = 44,
+            };
+            var zoomSlider = new Slider
+            {
+                Minimum = 10,
+                Maximum = 300,
+                Value = 100,
+                Width = 220,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            zoomSlider.ValueChanged += (_, args) =>
+            {
+                var scale = args.NewValue / 100d;
+                imageElement.Width = pixelWidth * scale;
+                imageElement.Height = pixelHeight * scale;
+                zoomValueLabel.Text = $"{args.NewValue:0}%";
+            };
+
+            var toolbar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = $"{capture.Width:N0} × {capture.Height:N0} px",
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                    new TextBlock
+                    {
+                        Text = "Zoom",
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                    zoomSlider,
+                    zoomValueLabel,
+                },
+            };
+
+            var viewerGrid = new Grid
+            {
+                Width = 980,
+                RowDefinitions =
+                {
+                    new RowDefinition { Height = GridLength.Auto },
+                    new RowDefinition { Height = new GridLength(1, GridUnitType.Star) },
+                },
+            };
+            Grid.SetRow(toolbar, 0);
+            viewerGrid.Children.Add(toolbar);
+
+            var imageScrollViewer = new ScrollViewer
+            {
+                Content = imageElement,
+                HorizontalScrollMode = ScrollMode.Enabled,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollMode = ScrollMode.Enabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                ZoomMode = ZoomMode.Disabled,
+                Height = 600,
+            };
+            Grid.SetRow(imageScrollViewer, 1);
+            viewerGrid.Children.Add(imageScrollViewer);
+
+            var dialog = new ContentDialog
+            {
+                Title = galleryItem.DisplayNameLabel,
+                Content = viewerGrid,
+                CloseButtonText = "Close",
+                XamlRoot = XamlRoot,
+                MaxWidth = 1120,
+            };
+
+            _logger.LogInformation(
+                "Opening full-resolution capture viewer. ProjectId={ProjectId}, SessionId={SessionId}, CaptureId={CaptureId}, Width={Width}, Height={Height}, ByteSize={ByteSize}",
+                project.Id,
+                capture.SessionId,
+                capture.Id,
+                capture.Width,
+                capture.Height,
+                capture.ByteSize);
+
+            await dialog.ShowAsync();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Full-resolution capture viewer failed. SessionId={SessionId}, CaptureId={CaptureId}",
+                galleryItem.Capture.SessionId,
+                galleryItem.Capture.Id);
+            sessionItem.GalleryStatusLabel =
+                "ShotBinder could not open this original screenshot. The file and capture metadata were not changed.";
+        }
+        finally
+        {
+            if (viewerImage is not null)
+            {
+                viewerImage.Source = null;
+            }
+
+            bitmapSource?.Dispose();
+            fullResolutionBitmap?.Dispose();
+        }
+    }
+
     private void GalleryCaptureCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem selectedItem }
@@ -1127,7 +1628,7 @@ public sealed partial class ProjectDetailPage : Page
             shiftPressed);
     }
 
-    private void GalleryCaptureCard_KeyDown(object sender, KeyRoutedEventArgs e)
+    private async void GalleryCaptureCard_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (sender is not ToggleButton { Tag: CaptureGalleryItem galleryItem }
             || !_projectLoaded
@@ -1139,6 +1640,20 @@ public sealed partial class ProjectDetailPage : Page
         var sessionItem = FindGallerySessionItem(galleryItem);
         if (sessionItem is null)
         {
+            return;
+        }
+
+        if (e.Key == VirtualKey.F2)
+        {
+            e.Handled = true;
+            await RenameCaptureAsync(galleryItem);
+            return;
+        }
+
+        if (e.Key == VirtualKey.Delete)
+        {
+            e.Handled = true;
+            await MoveCaptureToTrashFromCardAsync(galleryItem);
             return;
         }
 
@@ -1193,7 +1708,7 @@ public sealed partial class ProjectDetailPage : Page
 
     private static IReadOnlyList<Guid> GetOrderedCaptureIds(SessionListItem sessionItem)
     {
-        return sessionItem.Captures
+        return sessionItem.VisibleCaptures
             .Select(capture => capture.Capture.Id)
             .ToArray();
     }
@@ -1226,6 +1741,9 @@ public sealed partial class ProjectDetailPage : Page
             1 => $"Selected: {selectedItems[0].SequenceLabel}",
             _ => $"{selectedItems.Length:N0} captures selected.",
         };
+        sessionItem.SelectedCaptureDetails = selectedItems.Length == 1
+            ? selectedItems[0]
+            : null;
     }
 
     private async Task LoadSessionGalleryAsync(
@@ -1340,6 +1858,7 @@ public sealed partial class ProjectDetailPage : Page
             stage = "restore selected capture state";
             currentItem.SelectionState.Reconcile(
                 captures.Select(capture => capture.Id).ToArray());
+            currentItem.ApplyGalleryView();
             SynchronizeGallerySelection(currentItem);
             var restoredSelectionCount = currentItem.SelectionState.Count;
             // Update the existing session view-model in place. Replacing the outer
@@ -1464,6 +1983,7 @@ public sealed partial class ProjectDetailPage : Page
             }
         }
 
+        session.ApplyGalleryView();
         SynchronizeGallerySelection(session);
         _logger.LogInformation(
             "Gallery refresh reconciliation completed without resetting retained cards. SessionId={SessionId}, CaptureCount={CaptureCount}, RetainedCardCount={RetainedCardCount}, SelectedCount={SelectedCount}",
@@ -1491,6 +2011,14 @@ public sealed partial class ProjectDetailPage : Page
             galleryItem.Capture.Id,
             galleryItem.Capture.Sequence);
         _realizedGalleryCards[galleryItem.Capture.Id] = element;
+        if (element.ContextFlyout is MenuFlyout menuFlyout)
+        {
+            foreach (var menuItem in menuFlyout.Items.OfType<MenuFlyoutItem>())
+            {
+                menuItem.Tag = galleryItem;
+            }
+        }
+
         element.IsChecked = galleryItem.IsSelected;
         if (element.FindName("GalleryCardSelectionBorder") is Border selectionBorder)
         {
@@ -1799,6 +2327,7 @@ public sealed partial class ProjectDetailPage : Page
         }
 
         item.Captures.Clear();
+        item.VisibleCaptures.Clear();
     }
 
     private void OnCaptureCommittedForUi(CaptureItem capture)
@@ -1879,6 +2408,9 @@ public sealed partial class ProjectDetailPage : Page
         private bool _isGalleryRefreshing;
         private string _galleryStatusLabel = string.Empty;
         private string _gallerySelectionLabel = "No screenshot selected.";
+        private CaptureGalleryItem? _selectedCaptureDetails;
+        private string _filterText = string.Empty;
+        private int _sortModeIndex;
 
         public SessionListItem(
             Session session,
@@ -1922,9 +2454,107 @@ public sealed partial class ProjectDetailPage : Page
             }
         }
 
+        // Captures is the canonical persisted sequence. VisibleCaptures is only a display
+        // projection for search/sort and must never be written back to SQLite.
         public ObservableCollection<CaptureGalleryItem> Captures { get; } = [];
 
+        public ObservableCollection<CaptureGalleryItem> VisibleCaptures { get; } = [];
+
         public CaptureSelectionState SelectionState { get; } = new();
+
+        public string FilterText => _filterText;
+
+        public int SortModeIndex => _sortModeIndex;
+
+        public bool CanManuallyReorder => _sortModeIndex == (int)CaptureGallerySortMode.ManualOrder
+            && string.IsNullOrWhiteSpace(_filterText);
+
+        public string GalleryViewSummaryLabel =>
+            $"{VisibleCaptures.Count:N0} of {Captures.Count:N0} screenshots · {SortModeLabel}";
+
+        private string SortModeLabel => (CaptureGallerySortMode)_sortModeIndex switch
+        {
+            CaptureGallerySortMode.ManualOrder => "Manual order",
+            CaptureGallerySortMode.NewestFirst => "Newest first",
+            CaptureGallerySortMode.OldestFirst => "Oldest first",
+            CaptureGallerySortMode.LargestFirst => "Largest first",
+            CaptureGallerySortMode.NameAscending => "Name A to Z",
+            _ => "Manual order",
+        };
+
+        public bool UpdateFilterText(string? filterText)
+        {
+            var normalized = filterText ?? string.Empty;
+            if (string.Equals(_filterText, normalized, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            _filterText = normalized;
+            OnPropertyChanged(nameof(FilterText));
+            ApplyGalleryView();
+            return true;
+        }
+
+        public bool UpdateSortModeIndex(int sortModeIndex)
+        {
+            if (!Enum.IsDefined((CaptureGallerySortMode)sortModeIndex)
+                || _sortModeIndex == sortModeIndex)
+            {
+                return false;
+            }
+
+            _sortModeIndex = sortModeIndex;
+            OnPropertyChanged(nameof(SortModeIndex));
+            OnPropertyChanged(nameof(CanManuallyReorder));
+            ApplyGalleryView();
+            return true;
+        }
+
+        public void ApplyGalleryView()
+        {
+            var orderedCaptures = CaptureGalleryView.Apply(
+                Captures.Select(item => item.Capture).ToArray(),
+                _filterText,
+                (CaptureGallerySortMode)_sortModeIndex);
+            var galleryItemsById = Captures.ToDictionary(item => item.Capture.Id);
+            var desiredItems = orderedCaptures
+                .Select(capture => galleryItemsById[capture.Id])
+                .ToArray();
+            var desiredIds = desiredItems
+                .Select(item => item.Capture.Id)
+                .ToHashSet();
+
+            for (var index = VisibleCaptures.Count - 1; index >= 0; index--)
+            {
+                if (!desiredIds.Contains(VisibleCaptures[index].Capture.Id))
+                {
+                    VisibleCaptures.RemoveAt(index);
+                }
+            }
+
+            for (var targetIndex = 0; targetIndex < desiredItems.Length; targetIndex++)
+            {
+                var desiredItem = desiredItems[targetIndex];
+                var existingIndex = VisibleCaptures.IndexOf(desiredItem);
+                if (existingIndex < 0)
+                {
+                    VisibleCaptures.Insert(targetIndex, desiredItem);
+                }
+                else if (existingIndex != targetIndex)
+                {
+                    VisibleCaptures.Move(existingIndex, targetIndex);
+                }
+            }
+
+            while (VisibleCaptures.Count > desiredItems.Length)
+            {
+                VisibleCaptures.RemoveAt(VisibleCaptures.Count - 1);
+            }
+
+            OnPropertyChanged(nameof(GalleryViewSummaryLabel));
+            OnPropertyChanged(nameof(CanManuallyReorder));
+        }
 
         public bool IsGalleryExpanded
         {
@@ -1970,6 +2600,22 @@ public sealed partial class ProjectDetailPage : Page
             get => _gallerySelectionLabel;
             set => SetProperty(ref _gallerySelectionLabel, value);
         }
+
+        public CaptureGalleryItem? SelectedCaptureDetails
+        {
+            get => _selectedCaptureDetails;
+            set
+            {
+                if (SetProperty(ref _selectedCaptureDetails, value))
+                {
+                    OnPropertyChanged(nameof(DetailsVisibility));
+                }
+            }
+        }
+
+        public Visibility DetailsVisibility => SelectedCaptureDetails is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         public string GalleryButtonLabel => IsGalleryExpanded
             ? "Hide screenshots"
@@ -2080,19 +2726,69 @@ public sealed partial class ProjectDetailPage : Page
                 _capture = value;
                 OnPropertyChanged(nameof(Capture));
                 OnPropertyChanged(nameof(AccessibilityLabel));
+                OnPropertyChanged(nameof(DisplayNameLabel));
+                OnPropertyChanged(nameof(SequenceDetailsVisibility));
                 OnPropertyChanged(nameof(SequenceLabel));
+                OnPropertyChanged(nameof(DimensionsLabel));
+                OnPropertyChanged(nameof(FileSizeLabel));
+                OnPropertyChanged(nameof(FormatLabel));
+                OnPropertyChanged(nameof(CaptureMethodLabel));
+                OnPropertyChanged(nameof(CapturedAtLabel));
+                OnPropertyChanged(nameof(SourceApplicationLabel));
+                OnPropertyChanged(nameof(ContentHashLabel));
+                OnPropertyChanged(nameof(RelativePathLabel));
                 OnPropertyChanged(nameof(FileNameLabel));
             }
         }
 
         public bool IsSelected { get; set; }
 
-        public string AccessibilityLabel => $"{SequenceLabel}, {FileNameLabel}";
+        public string AccessibilityLabel => Capture.DisplayName is null
+            ? $"{SequenceLabel}, {FileNameLabel}"
+            : $"{DisplayNameLabel}, {SequenceLabel}, {FileNameLabel}";
+
+        public string DisplayNameLabel => Capture.DisplayName ?? SequenceLabel;
+
+        public Visibility SequenceDetailsVisibility => Capture.DisplayName is null
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
         public string SequenceLabel => $"Capture {Capture.Sequence:N0}";
 
+        public string DimensionsLabel => $"{Capture.Width:N0} × {Capture.Height:N0} px";
+
+        public string FileSizeLabel => FormatByteSize(Capture.ByteSize);
+
+        public string FormatLabel => Capture.MimeType;
+
+        public string CaptureMethodLabel => Capture.CaptureMethod;
+
+        public string CapturedAtLabel => Capture.CapturedUtc.ToLocalTime().ToString("g");
+
+        public string SourceApplicationLabel => Capture.SourceAppName ?? "Not recorded";
+
+        public string ContentHashLabel => Capture.Hash;
+
+        public string RelativePathLabel => Capture.RelativePath;
+
         public string FileNameLabel => Path.GetFileName(
             Capture.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+        private static string FormatByteSize(long byteSize)
+        {
+            const double scale = 1024d;
+            string[] units = ["B", "KB", "MB", "GB", "TB"];
+            var value = (double)byteSize;
+            var unitIndex = 0;
+
+            while (value >= scale && unitIndex < units.Length - 1)
+            {
+                value /= scale;
+                unitIndex++;
+            }
+
+            return $"{value:0.##} {units[unitIndex]}";
+        }
 
         private void OnPropertyChanged(string propertyName)
         {

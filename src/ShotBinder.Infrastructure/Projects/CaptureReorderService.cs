@@ -227,7 +227,8 @@ public sealed class CaptureReorderService
             capture.ByteSize,
             capture.MimeType,
             capture.Hash,
-            capture.SourceAppName);
+            capture.SourceAppName,
+            capture.DisplayName);
     }
 
     private static void EnsureSameProject(Project expected, Project actual, string message)

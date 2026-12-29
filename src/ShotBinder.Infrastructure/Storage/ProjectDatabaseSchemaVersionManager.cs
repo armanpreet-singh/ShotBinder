@@ -16,7 +16,7 @@ public static class ProjectDatabaseSchemaVersionManager
     /// <summary>
     /// Gets the current SQLite DDL schema version supported by this application.
     /// </summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 3;
 
     private static readonly IReadOnlyDictionary<string, string[]> InitialSchemaColumns =
         new Dictionary<string, string[]>(StringComparer.Ordinal)
@@ -87,16 +87,15 @@ public static class ProjectDatabaseSchemaVersionManager
     }
 
     /// <summary>
-    /// Records the initial schema version after the P2-08 baseline schema has been created.
+    /// Applies the sequential SQLite schema migrations required by the current application.
     /// </summary>
     /// <param name="connection">An open connection to the project database.</param>
     /// <param name="cancellationToken">Token used to cancel the version update.</param>
     /// <returns>The current SQLite schema version.</returns>
     /// <remarks>
-    /// Version zero is the unversioned P2-08 baseline. This method verifies that all six
-    /// baseline tables exist before recording version one. The version stamp is committed
-    /// transactionally. Databases with a version newer than this application supports are
-    /// rejected rather than downgraded. Future schema changes add explicit version migrations.
+    /// Version zero is the original P2-08 baseline. The manager verifies all baseline columns,
+    /// records version one transactionally, then applies each additive migration in its own
+    /// transaction. A failed migration leaves the prior version available for a safe retry.
     /// </remarks>
     public static async Task<int> EnsureCurrentVersionAsync(
         SqliteConnection connection,
@@ -106,25 +105,80 @@ public static class ProjectDatabaseSchemaVersionManager
         EnsureConnectionIsOpen(connection);
 
         var recordedVersion = await GetVersionAsync(connection, cancellationToken).ConfigureAwait(false);
-
         if (recordedVersion > CurrentVersion)
         {
             throw CreateNewerSchemaException(recordedVersion);
         }
 
-        if (recordedVersion == CurrentVersion)
+        if (recordedVersion < 0)
         {
-            return CurrentVersion;
+            throw new InvalidOperationException($"The project database schema version ({recordedVersion}) is invalid.");
         }
 
-        if (recordedVersion != 0)
+        if (recordedVersion == 0)
+        {
+            recordedVersion = await RecordVersionOneAsync(connection, cancellationToken).ConfigureAwait(false);
+        }
+
+        while (recordedVersion < CurrentVersion)
+        {
+            recordedVersion = recordedVersion switch
+            {
+                1 => await MigrateVersionOneToTwoAsync(connection, cancellationToken).ConfigureAwait(false),
+                2 => await MigrateVersionTwoToThreeAsync(connection, cancellationToken).ConfigureAwait(false),
+                _ => throw new InvalidOperationException(
+                    $"No SQLite schema migration is available from version {recordedVersion} to version {CurrentVersion}."),
+            };
+        }
+
+        return recordedVersion;
+    }
+
+    private static async Task<int> RecordVersionOneAsync(
+        SqliteConnection connection,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = connection.BeginTransaction();
+        var versionInsideTransaction = await ReadVersionAsync(
+                connection,
+                transaction,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (versionInsideTransaction > CurrentVersion)
+        {
+            throw CreateNewerSchemaException(versionInsideTransaction);
+        }
+
+        if (versionInsideTransaction >= 1)
+        {
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return versionInsideTransaction;
+        }
+
+        if (versionInsideTransaction != 0)
         {
             throw new InvalidOperationException(
-                $"No SQLite schema migration is available from version {recordedVersion} to version {CurrentVersion}.");
+                $"No SQLite schema migration is available from version {versionInsideTransaction} to version {CurrentVersion}.");
         }
 
-        await using var transaction = connection.BeginTransaction();
+        await EnsureInitialSchemaExistsAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
+        await using (var versionCommand = connection.CreateCommand())
+        {
+            versionCommand.Transaction = transaction;
+            versionCommand.CommandText = "PRAGMA user_version = 1;";
+            await versionCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
 
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return 1;
+    }
+
+    private static async Task<int> MigrateVersionOneToTwoAsync(
+        SqliteConnection connection,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = connection.BeginTransaction();
         var versionInsideTransaction = await ReadVersionAsync(
                 connection,
                 transaction,
@@ -142,7 +196,7 @@ public static class ProjectDatabaseSchemaVersionManager
             return CurrentVersion;
         }
 
-        if (versionInsideTransaction != 0)
+        if (versionInsideTransaction != 1)
         {
             throw new InvalidOperationException(
                 $"No SQLite schema migration is available from version {versionInsideTransaction} to version {CurrentVersion}.");
@@ -150,15 +204,99 @@ public static class ProjectDatabaseSchemaVersionManager
 
         await EnsureInitialSchemaExistsAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
 
+        await using (var migrationCommand = connection.CreateCommand())
+        {
+            migrationCommand.Transaction = transaction;
+            migrationCommand.CommandText = """
+                ALTER TABLE Captures
+                ADD COLUMN DisplayName TEXT NULL
+                    CHECK (DisplayName IS NULL OR length(trim(DisplayName)) > 0);
+                """;
+            await migrationCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         await using (var versionCommand = connection.CreateCommand())
         {
             versionCommand.Transaction = transaction;
-            versionCommand.CommandText = $"PRAGMA user_version = {CurrentVersion};";
+            versionCommand.CommandText = "PRAGMA user_version = 2;";
             await versionCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return CurrentVersion;
+        return 2;
+    }
+
+    private static async Task<int> MigrateVersionTwoToThreeAsync(
+        SqliteConnection connection,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = connection.BeginTransaction();
+        var versionInsideTransaction = await ReadVersionAsync(
+                connection,
+                transaction,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        if (versionInsideTransaction > CurrentVersion)
+        {
+            throw CreateNewerSchemaException(versionInsideTransaction);
+        }
+
+        if (versionInsideTransaction == CurrentVersion)
+        {
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return CurrentVersion;
+        }
+
+        if (versionInsideTransaction != 2)
+        {
+            throw new InvalidOperationException(
+                $"No SQLite schema migration is available from version {versionInsideTransaction} to version {CurrentVersion}.");
+        }
+
+        await using (var migrationCommand = connection.CreateCommand())
+        {
+            migrationCommand.Transaction = transaction;
+            migrationCommand.CommandText = """
+                CREATE TABLE CaptureTrash (
+                    CaptureId TEXT NOT NULL PRIMARY KEY,
+                    OperationId TEXT NOT NULL,
+                    SessionId TEXT NOT NULL,
+                    Sequence INTEGER NOT NULL CHECK (Sequence > 0),
+                    CapturedUtc TEXT NOT NULL,
+                    CaptureMethod TEXT NOT NULL CHECK (length(trim(CaptureMethod)) > 0),
+                    RelativePath TEXT NOT NULL CHECK (length(trim(RelativePath)) > 0),
+                    ThumbnailPath TEXT NOT NULL CHECK (length(trim(ThumbnailPath)) > 0),
+                    TrashRelativeDirectory TEXT NOT NULL CHECK (length(trim(TrashRelativeDirectory)) > 0),
+                    Width INTEGER NOT NULL CHECK (Width > 0),
+                    Height INTEGER NOT NULL CHECK (Height > 0),
+                    ByteSize INTEGER NOT NULL CHECK (ByteSize > 0),
+                    MimeType TEXT NOT NULL CHECK (length(trim(MimeType)) > 0),
+                    Hash TEXT NOT NULL CHECK (length(trim(Hash)) > 0),
+                    SourceAppName TEXT NULL,
+                    DisplayName TEXT NULL CHECK (DisplayName IS NULL OR length(trim(DisplayName)) > 0),
+                    DeletedUtc TEXT NOT NULL,
+                    FOREIGN KEY (SessionId) REFERENCES Sessions (Id) ON DELETE RESTRICT
+                );
+
+                CREATE INDEX IX_CaptureTrash_DeletedUtc
+                    ON CaptureTrash (DeletedUtc);
+
+                CREATE INDEX IX_CaptureTrash_SessionId
+                    ON CaptureTrash (SessionId);
+                """;
+            await migrationCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await using (var versionCommand = connection.CreateCommand())
+        {
+            versionCommand.Transaction = transaction;
+            versionCommand.CommandText = "PRAGMA user_version = 3;";
+            await versionCommand.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return 3;
     }
 
     private static async Task<int> ReadVersionAsync(

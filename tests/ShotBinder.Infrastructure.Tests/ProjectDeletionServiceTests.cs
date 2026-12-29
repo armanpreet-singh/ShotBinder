@@ -157,7 +157,7 @@ public sealed class ProjectDeletionServiceTests
                 cancellationToken))
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = "PRAGMA user_version = 2;";
+                command.CommandText = $"PRAGMA user_version = {ProjectDatabaseSchemaVersionManager.CurrentVersion + 1};";
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -172,7 +172,7 @@ public sealed class ProjectDeletionServiceTests
                 workspace.DatabasePath,
                 cancellationToken);
             Assert.Equal(
-                2,
+                ProjectDatabaseSchemaVersionManager.CurrentVersion + 1,
                 await ProjectDatabaseSchemaVersionManager.GetVersionAsync(
                     verifyConnection,
                     cancellationToken));

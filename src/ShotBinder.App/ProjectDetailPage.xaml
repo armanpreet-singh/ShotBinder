@@ -308,6 +308,141 @@
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Text="Click to select. Ctrl+click adds or removes captures. Shift+click selects a range. Ctrl+Space toggles the focused capture. Ctrl+A selects all. Esc clears selection."
                                                     TextWrapping="Wrap" />
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <TextBox
+                                                        Grid.Column="0"
+                                                        Tag="{Binding}"
+                                                        PlaceholderText="Filter by name, file, app, format..."
+                                                        Text="{Binding FilterText, Mode=OneWay}"
+                                                        TextChanged="GalleryFilterTextBox_TextChanged"
+                                                        AutomationProperties.Name="Filter screenshots" />
+                                                    <ComboBox
+                                                        Grid.Column="1"
+                                                        Tag="{Binding}"
+                                                        MinWidth="152"
+                                                        SelectedIndex="{Binding SortModeIndex, Mode=OneWay}"
+                                                        SelectionChanged="GallerySortComboBox_SelectionChanged"
+                                                        AutomationProperties.Name="Sort screenshots">
+                                                        <ComboBoxItem Content="Manual order" />
+                                                        <ComboBoxItem Content="Newest first" />
+                                                        <ComboBoxItem Content="Oldest first" />
+                                                        <ComboBoxItem Content="Largest first" />
+                                                        <ComboBoxItem Content="Name A to Z" />
+                                                    </ComboBox>
+                                                </Grid>
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{Binding GalleryViewSummaryLabel}"
+                                                    TextWrapping="Wrap" />
+                                                <Border
+                                                    Padding="12"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Visibility="{Binding DetailsVisibility}">
+                                                    <StackPanel Spacing="8">
+                                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                            <TextBlock
+                                                                FontWeight="SemiBold"
+                                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                Text="Image details" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                FontSize="12"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="{Binding SelectedCaptureDetails.SequenceLabel}" />
+                                                        </Grid>
+                                                        <TextBlock
+                                                            FontSize="16"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                            Text="{Binding SelectedCaptureDetails.DisplayNameLabel}"
+                                                            TextWrapping="Wrap" />
+                                                        <Grid
+                                                            ColumnDefinitions="*,*"
+                                                            ColumnSpacing="20"
+                                                            RowDefinitions="Auto,Auto,Auto">
+                                                            <StackPanel Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Dimensions" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.DimensionsLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="File size" />
+                                                                <TextBlock Text="{Binding SelectedCaptureDetails.FileSizeLabel}" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Format" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.FormatLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Capture method" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.CaptureMethodLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="2" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Captured" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.CapturedAtLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                                                                <TextBlock
+                                                                    FontSize="11"
+                                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                    Text="Source application" />
+                                                                <TextBlock
+                                                                    Text="{Binding SelectedCaptureDetails.SourceApplicationLabel}"
+                                                                    TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Original file" />
+                                                            <TextBlock
+                                                                Text="{Binding SelectedCaptureDetails.FileNameLabel}"
+                                                                TextWrapping="Wrap" />
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="{Binding SelectedCaptureDetails.RelativePathLabel}"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock
+                                                                FontSize="11"
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Text="Content hash" />
+                                                            <TextBlock
+                                                                FontSize="12"
+                                                                Text="{Binding SelectedCaptureDetails.ContentHashLabel}"
+                                                                TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </Border>
                                                 <ScrollViewer
                                                     Height="420"
                                                     HorizontalScrollMode="Disabled"
@@ -316,7 +451,7 @@
                                                     VerticalScrollBarVisibility="Auto"
                                                     ZoomMode="Disabled">
                                                     <ItemsRepeater
-                                                        ItemsSource="{Binding Captures}"
+                                                        ItemsSource="{Binding VisibleCaptures}"
                                                         TabFocusNavigation="Local"
                                                         XYFocusKeyboardNavigation="Enabled"
                                                         ElementPrepared="GalleryRepeater_ElementPrepared"
@@ -349,8 +484,23 @@
                                                                     DropCompleted="GalleryCaptureCard_DropCompleted"
                                                                     DragOver="GalleryCaptureCard_DragOver"
                                                                     Drop="GalleryCaptureCard_Drop"
+                                                                    DoubleTapped="GalleryCaptureCard_DoubleTapped"
                                                                     AutomationProperties.Name="{Binding AccessibilityLabel}">
-                                                                    <Grid>
+                                                                    <ToggleButton.ContextFlyout>
+                                                                        <MenuFlyout>
+                                                                            <MenuFlyoutItem
+                                                                                Text="View full resolution"
+                                                                                Click="GalleryCaptureOpenFullResolutionMenuFlyoutItem_Click" />
+                                                                            <MenuFlyoutItem
+                                                                                Text="Rename screenshot"
+                                                                                Click="GalleryCaptureRenameMenuFlyoutItem_Click" />
+                                                                            <MenuFlyoutItem
+                                                                                Text="Move to project trash"
+                                                                                Click="GalleryCaptureMoveToTrashMenuFlyoutItem_Click" />
+                                                                        </MenuFlyout>
+                                                                    </ToggleButton.ContextFlyout>
+                                                                    <!-- Keep pointer hit-testing on the card so its AllowDrop and routed drag events receive the input. -->
+                                                                    <Grid IsHitTestVisible="False">
                                                                         <StackPanel Spacing="6">
                                                                             <Border
                                                                                 Height="120"
@@ -378,7 +528,13 @@
                                                                             <TextBlock
                                                                                 FontWeight="SemiBold"
                                                                                 Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                                                Text="{Binding DisplayNameLabel}"
+                                                                                TextWrapping="Wrap" />
+                                                                            <TextBlock
+                                                                                FontSize="11"
+                                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                                                 Text="{Binding SequenceLabel}"
+                                                                                Visibility="{Binding SequenceDetailsVisibility}"
                                                                                 TextWrapping="Wrap" />
                                                                             <TextBlock
                                                                                 FontSize="12"
