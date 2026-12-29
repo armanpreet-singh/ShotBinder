@@ -54,6 +54,7 @@ public partial class App : Application
         CaptureUndo = CaptureCommit.CreateUndoService();
         CaptureReorder = CaptureCommit.CreateReorderService();
         CaptureRename = CaptureCommit.CreateRenameService();
+        CaptureTrash = CaptureCommit.CreateTrashService();
         CaptureThumbnailPersistence = CaptureCommit.CreateThumbnailPersistenceService();
 
         var localApplicationData = Environment.GetFolderPath(
@@ -96,6 +97,8 @@ public partial class App : Application
     internal CaptureReorderService CaptureReorder { get; }
 
     internal CaptureRenameService CaptureRename { get; }
+
+    internal CaptureTrashService CaptureTrash { get; }
 
     internal CaptureThumbnailPersistenceService CaptureThumbnailPersistence { get; }
 

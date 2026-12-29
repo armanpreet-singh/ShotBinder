@@ -67,6 +67,15 @@ public sealed class CaptureCommitService
     }
 
     /// <summary>
+    /// Creates a project trash service that shares this instance's capture-operation gate.
+    /// </summary>
+    /// <returns>A trash service serialized with capture commits, thumbnails, reorder, rename, and Undo.</returns>
+    public CaptureTrashService CreateTrashService()
+    {
+        return new CaptureTrashService(_descriptorStore, _commitGate);
+    }
+
+    /// <summary>
     /// Creates a thumbnail persistence service that shares this instance's capture-operation gate.
     /// </summary>
     /// <returns>A thumbnail service serialized with capture commits and undo operations.</returns>
