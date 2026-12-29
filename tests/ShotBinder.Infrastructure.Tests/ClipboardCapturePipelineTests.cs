@@ -45,7 +45,10 @@ public sealed class ClipboardCapturePipelineTests
                 0,
                 cancellationToken).GetAwaiter().GetResult();
 
-            clipboardApi = new FakeClipboardDataApi(initialPngBytes);
+            clipboardApi = new FakeClipboardDataApi(initialPngBytes)
+            {
+                ClipboardOwnerProcessName = "Clipboard integration test",
+            };
             var listenerHost = new ClipboardListenerHost();
             pipeline = new ClipboardCapturePipeline(
                 workspace.Project,
@@ -84,6 +87,7 @@ public sealed class ClipboardCapturePipelineTests
                     "The capture commit signal was raised without capture metadata.");
                 Assert.Equal(index + 1, committed.Sequence);
                 Assert.Equal("Clipboard", committed.CaptureMethod);
+                Assert.Equal("Clipboard integration test", committed.SourceAppName);
 
                 // A second notification for the same clipboard sequence must not create a
                 // second capture record, even when the pipeline is otherwise idle.
@@ -112,6 +116,7 @@ public sealed class ClipboardCapturePipelineTests
                 Assert.True(File.Exists(originalPath));
                 Assert.Equal(expectedPngBySequence[capture.Sequence], File.ReadAllBytes(originalPath));
                 Assert.StartsWith("sha256:", capture.Hash, StringComparison.Ordinal);
+                Assert.Equal("Clipboard integration test", capture.SourceAppName);
             }
         }
         finally
@@ -214,10 +219,18 @@ public sealed class ClipboardCapturePipelineTests
             _sequenceNumber++;
         }
 
+        public string? ClipboardOwnerProcessName { get; set; }
+
         public uint GetClipboardSequenceNumber()
         {
             Assert.True(Registering);
             return _sequenceNumber;
+        }
+
+        public string? GetClipboardOwnerProcessName()
+        {
+            Assert.True(Registering);
+            return ClipboardOwnerProcessName;
         }
 
         public uint RegisterClipboardFormat(string formatName)
