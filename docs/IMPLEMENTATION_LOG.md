@@ -1706,3 +1706,13 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - No database migration, image reads, thumbnail decode, file writes, or persisted order updates were introduced by sort/filter.
 - Bumped Windows test package from `0.1.15.0` to `0.1.16.0`.
 - **Verification pending:** feature-branch Windows CI. Batched manual acceptance for P5-07 through P5-13 remains pending; all those roadmap tasks stay unchecked.
+
+
+## 2026-12-29 — P5-08 WinUI drag/drop acceptance fix
+
+- The user accepted the packaged gallery features P5-07 and P5-09 through P5-13, but reported that P5-08 drag/drop did not work in the first packaged 0.1.16.0 build.
+- Inspection found that the thumbnail/card content Grid was hit-testable inside the outer ToggleButton, while `CanDrag`, `AllowDrop`, and all drag/drop event handlers were attached to the outer card.
+- Set the inner card content Grid to `IsHitTestVisible="False"`, routing pointer hit-testing to the card that owns drag/drop. Added log events for drag start and drop receipt to distinguish gesture initiation from target delivery if the issue recurs.
+- User confirmed that drag/drop works in the corrected package. P5-08 manual acceptance is complete, and P5-07 through P5-13 are now accepted as a batch.
+- The correction was integrated by PR #92 into `feature/v1-development`. Integration commit: `e9194b7389f8df455a41dd4be4a808e2a08185b9`. Windows CI run [#52454919805](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919805) and Windows MSIX package run [#52454919804](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52454919804) passed.
+- The package is an unsigned development acceptance build, not a signed public release installer.
