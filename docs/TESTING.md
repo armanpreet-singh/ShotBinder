@@ -1104,7 +1104,7 @@ This is recorded as a user-confirmed manual acceptance result. The user did not 
 
 ## Exact duplicate screenshot handling manual Windows test (P6-03)
 
-Run this procedure on a packaged Windows x64 build containing P6-03 or later. Use a disposable project, at least two sessions, and a supported image whose exact bytes can be copied or imported repeatedly. Keep an independent copy of the source image for repeat attempts.
+Run this procedure on packaged Windows x64 build **0.1.17.0 or later** containing P6-03. Use a disposable project, at least two sessions, and a supported image whose exact bytes can be copied or imported repeatedly. Keep an independent copy of the source image for repeat attempts.
 
 1. Open the disposable project and start a session. Capture/import the chosen image once. Confirm it is saved as a normal capture and appears in the gallery.
 2. Copy or import the exact same image bytes again. Confirm a **Duplicate screenshot detected** dialog appears and identifies the existing capture(s). The dialog must offer **Skip duplicate** and **Keep another copy**.
