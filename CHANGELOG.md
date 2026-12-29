@@ -5,6 +5,7 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
+- Added best-effort clipboard source application metadata from the clipboard owner process, with an `Unknown` fallback for unavailable/generic owners. Foreground application detection is not used (P6-04).
 - Added project-scoped exact SHA-256 duplicate detection with a **Skip duplicate** or **Keep another copy** decision for clipboard captures and manual imports. Skipping discards only the newly staged candidate; existing captures and original files remain untouched.
 - Strengthened ingest metadata regression coverage for UTC capture time, dimensions, saved byte size, normalized MIME type, capture method, relative path, sequence, and source-file integrity (P6-01).
 - Verified and regression-tested exact saved-file SHA-256 fingerprints: the persisted format is `sha256:` plus lowercase hexadecimal, computed incrementally from the canonical saved original (P6-02).
