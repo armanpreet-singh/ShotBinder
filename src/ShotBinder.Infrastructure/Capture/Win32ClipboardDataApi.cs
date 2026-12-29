@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -13,14 +14,15 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
     private const uint DibRgbColors = 0;
     private const uint ProcessQueryLimitedInformation = 0x1000;
     private static readonly HashSet<string> UnattributableHostProcessNames =
-    [
-        "ApplicationFrameHost",
-        "RuntimeBroker",
-        "ShellExperienceHost",
-        "StartMenuExperienceHost",
-        "svchost",
-        "dwm",
-    ];
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "ApplicationFrameHost",
+            "RuntimeBroker",
+            "ShellExperienceHost",
+            "StartMenuExperienceHost",
+            "svchost",
+            "dwm",
+        };
 
     public uint RegisterClipboardFormat(string formatName)
     {
