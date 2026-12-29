@@ -1080,3 +1080,13 @@ The user has confirmed that **all remaining capture/gallery acceptance items dis
 - P5-06: mouse and keyboard selection, Tab/Shift+Tab, directional focus, Space/Enter, single-selection exclusivity, refresh/recycling behavior, Undo, lifecycle clearing, and read-only integrity.
 
 This is recorded as a user-confirmed manual acceptance result. The user did not provide a per-step metric sheet, exact package version for every check, or detailed memory/latency measurements, so no such measurements are asserted here. The related GitHub bug reports #74, #79, #81, and #83 are closed. Repository open-issue search returned no currently open issues.
+
+
+## 2026-12-29 — Batched P5-07 through P5-13 Windows acceptance
+
+- The user tested the packaged Windows x64 build **0.1.16.0** produced from gallery source commit `5e91142dcefdfae6bd69535d71363b515aaf1985`.
+- The user reports that P5-07 multi-selection and P5-09 through P5-13 (rename, project trash, image details, full-resolution viewer, and sorting/filtering) all work as expected.
+- **P5-08 drag/drop reorder failed:** the user reports that drag-and-drop is not working. The exact failure point (drag initiation, drag-over feedback, or drop/persistence) was not specified.
+- Keep P5-08 unchecked. The fix now routes pointer hit-testing to the outer gallery card, which owns `CanDrag`, `AllowDrop`, and the drag/drop handlers. Drag-start and drop-received events are also logged for diagnosis if the issue persists.
+- After the corrected package is built, repeat P5-08 in both directions, refresh/reopen persistence, same-session restrictions, single-selection restrictions, and original/thumbnail integrity checks. Do not mark P5-08 complete until this retest passes.
+- Exact Windows build number and per-step diagnostic evidence were not supplied.
