@@ -92,6 +92,7 @@ public sealed class ClipboardCaptureProcessor
                 image,
                 capturedUtc,
                 captureMethod: "Clipboard",
+                sourceAppName: clipboardImage.SourceAppName,
                 cancellationToken: cancellationToken,
                 duplicateApprovalCallback: _duplicateApprovalCallback)
             .ConfigureAwait(false);
