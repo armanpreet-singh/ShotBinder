@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
@@ -98,7 +100,12 @@ public sealed class ClipboardDataCopier
                     continue;
                 }
 
-                return new ClipboardImageData(candidate.Format, candidate.FormatId, clipboardSequenceNumber, copiedBytes);
+                return new ClipboardImageData(
+                    candidate.Format,
+                    candidate.FormatId,
+                    clipboardSequenceNumber,
+                    copiedBytes,
+                    GetClipboardOwnerProcessName());
             }
 
             return null;
@@ -108,6 +115,29 @@ public sealed class ClipboardDataCopier
             // A successful OpenClipboard must always be paired with CloseClipboard, including
             // early returns and exceptions while copying the selected representation.
             _clipboardApi.CloseClipboard();
+        }
+    }
+
+    private string GetClipboardOwnerProcessName()
+    {
+        try
+        {
+            var sourceAppName = _clipboardApi.GetClipboardOwnerProcessName();
+            return string.IsNullOrWhiteSpace(sourceAppName)
+                ? "Unknown"
+                : sourceAppName.Trim();
+        }
+        catch (Exception exception) when (
+            exception is Win32Exception
+                or UnauthorizedAccessException
+                or IOException
+                or InvalidOperationException
+                or ArgumentException)
+        {
+            // Image capture must remain available when best-effort attribution fails.
+            System.Diagnostics.Debug.WriteLine(
+                $"Clipboard owner application could not be identified ({exception.GetType().FullName}).");
+            return "Unknown";
         }
     }
 
