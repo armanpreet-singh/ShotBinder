@@ -1136,3 +1136,19 @@ Run on packaged Windows x64 build **0.1.18.0 or later** with a disposable projec
 **Expected behavior:** clipboard source attribution is based only on the HWND returned by Windows `GetClipboardOwner` and its process ID. The executable file description is preferred; the executable name is a fallback. If attribution is unavailable or identifies a generic Windows broker, the saved value is `Unknown`. Foreground focus is never used as evidence. A source metadata failure must not block image capture.
 
 Record package version, Windows build, source commit, source and foreground application names for each test, displayed/persisted source values, and any unknown/failure cases in the implementation log and resume checkpoint.
+
+
+## Editable screenshot filename suggestions manual Windows test (P6-05)
+
+Run on packaged Windows x64 build **0.1.19.0 or later** with a disposable project. Use at least one clipboard capture with a known source application and one manual image import.
+
+1. Open the project and select the clipboard capture. Open **Rename screenshot** from the card context menu or press **F2**. Confirm the editable text field is prefilled with a suggestion containing the capture sequence, local capture timestamp, and source application name when available.
+2. Edit the suggestion, save it, and confirm the gallery card and image details show the edited display name. Refresh the gallery, navigate away and back, then close and reopen the project. Confirm the saved display name persists.
+3. Open the dialog for the manual import. Confirm its suggestion does not invent a source application name. The text remains fully editable.
+4. Open the dialog again, change the text, then choose **Cancel**. Confirm the existing display name remains unchanged.
+5. Open the dialog again, clear the text, and choose **Save**. Confirm the gallery returns to its automatic `Capture N` label.
+6. Before and after these operations, compare the capture ID, original relative path, thumbnail relative path, sequence, hash, and original/thumbnail file bytes. Confirm they are unchanged; no original or thumbnail file is renamed, moved, overwritten, or deleted.
+
+**Expected behavior:** suggestions are based only on known capture metadata (sequence, local capture time, and source application when available), can be edited before saving, and never mutate the original file or its path. Saving changes only the existing display-name field; cancelling has no effect, and saving a blank value restores automatic numbering. No OCR is run.
+
+Record package version, Windows build, source commit, project/session/capture IDs, the generated and edited values, the persisted display name, and file/path/hash integrity results in the implementation log and resume checkpoint. P6-05 remains unchecked until final-head CI/package verification and packaged manual acceptance are recorded.
