@@ -40,7 +40,7 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
         return NativeMethods.GetClipboardSequenceNumber();
     }
 
-    public string? GetClipboardOwnerProcessName()
+    public uint? GetClipboardOwnerProcessId()
     {
         // The clipboard owner is the process that supplied the current clipboard data.
         // Do not use GetForegroundWindow: the user may have switched applications after copying.
@@ -48,6 +48,16 @@ internal sealed class Win32ClipboardDataApi : IClipboardDataApi
         if (ownerWindow == nint.Zero
             || NativeMethods.GetWindowThreadProcessId(ownerWindow, out var processId) == 0
             || processId == 0)
+        {
+            return null;
+        }
+
+        return processId;
+    }
+
+    public string? GetProcessDisplayName(uint processId)
+    {
+        if (processId == 0)
         {
             return null;
         }
