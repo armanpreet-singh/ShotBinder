@@ -6,7 +6,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 **Branch:** feature/v1-development  
 **Current implementation focus:** P6-01 — Record image metadata at ingest  
 **Manual acceptance:** The user confirmed P4-15 and P5-04 through P5-13 pass on packaged Windows build 0.1.16.0 (2026-12-29)  
-**Completed:** 0 / 133  
+**Completed:** 51 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
