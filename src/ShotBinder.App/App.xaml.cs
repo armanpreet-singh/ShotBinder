@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
 using Microsoft.Windows.AppLifecycle;
 using ShotBinder.Core.Captures;
@@ -107,6 +108,112 @@ public partial class App : Application
     internal event Action<CaptureItem>? CaptureCommittedForUi;
 
     internal event Action<Guid, string>? ClipboardCaptureStatusChanged;
+
+    internal async Task<bool> ConfirmDuplicateCaptureAsync(
+        IReadOnlyList<CaptureItem> duplicateCaptures,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(duplicateCaptures);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (duplicateCaptures.Count == 0)
+        {
+            return true;
+        }
+
+        var window = _window;
+        if (window is null)
+        {
+            _logger?.LogWarning("A duplicate capture was skipped because no UI window is available.");
+            return false;
+        }
+
+        var completion = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!window.DispatcherQueue.TryEnqueue(() => _ = ShowDuplicateDialogAsync()))
+        {
+            _logger?.LogWarning("A duplicate capture was skipped because the UI dispatcher is unavailable.");
+            return false;
+        }
+
+        return await completion.Task.ConfigureAwait(false);
+
+        async Task ShowDuplicateDialogAsync()
+        {
+            ContentDialog? dialog = null;
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var xamlRoot = (window.Content as FrameworkElement)?.XamlRoot;
+                if (xamlRoot is null)
+                {
+                    completion.TrySetResult(false);
+                    return;
+                }
+
+                var duplicateLines = duplicateCaptures
+                    .Take(3)
+                    .Select(capture =>
+                        $"Capture {capture.Sequence:N0} · session {capture.SessionId.ToString("N")[..8]} · {capture.CapturedUtc.ToLocalTime():g}")
+                    .ToArray();
+                var duplicateSummary = string.Join(Environment.NewLine, duplicateLines);
+                if (duplicateCaptures.Count > duplicateLines.Length)
+                {
+                    duplicateSummary += $"{Environment.NewLine}and {duplicateCaptures.Count - duplicateLines.Length:N0} more.";
+                }
+
+                dialog = new ContentDialog
+                {
+                    Title = "Duplicate screenshot detected",
+                    Content = new StackPanel
+                    {
+                        Spacing = 8,
+                        Children =
+                        {
+                            new TextBlock
+                            {
+                                Text = $"An image with this exact file content already exists in this project ({duplicateCaptures.Count:N0} existing capture(s)).",
+                                TextWrapping = TextWrapping.Wrap,
+                            },
+                            new TextBlock
+                            {
+                                Text = duplicateSummary,
+                                FontSize = 12,
+                                TextWrapping = TextWrapping.Wrap,
+                            },
+                            new TextBlock
+                            {
+                                Text = "Skipping leaves existing captures untouched. Keeping another copy saves this image as a separate capture.",
+                                TextWrapping = TextWrapping.Wrap,
+                            },
+                        },
+                    },
+                    PrimaryButtonText = "Keep another copy",
+                    CloseButtonText = "Skip duplicate",
+                    DefaultButton = ContentDialogButton.Close,
+                    XamlRoot = xamlRoot,
+                };
+
+                using var cancellationRegistration = cancellationToken.Register(() =>
+                {
+                    _ = window.DispatcherQueue.TryEnqueue(() => dialog?.Hide());
+                });
+                var result = await dialog.ShowAsync();
+                cancellationToken.ThrowIfCancellationRequested();
+                completion.TrySetResult(result == ContentDialogResult.Primary);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                completion.TrySetCanceled(cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                _logger?.LogWarning(
+                    exception,
+                    "The duplicate-capture decision dialog failed. The candidate image will not be committed.");
+                completion.TrySetResult(false);
+            }
+        }
+    }
 
     internal async Task SynchronizeClipboardCaptureAsync(
         Project project,
@@ -246,9 +353,11 @@ public partial class App : Application
             project,
             session,
             CaptureCommit,
-            logger: _loggerFactory?.CreateLogger<ClipboardCapturePipeline>());
+            logger: _loggerFactory?.CreateLogger<ClipboardCapturePipeline>(),
+            duplicateApprovalCallback: ConfirmDuplicateCaptureAsync);
         pipeline.CaptureFailed += OnClipboardCaptureFailed;
         pipeline.QueueFull += OnClipboardCaptureQueueFull;
+        pipeline.CaptureSkipped += OnClipboardCaptureSkipped;
 
         _clipboardCapturePipeline = pipeline;
         _activeCaptureProject = project;
@@ -293,6 +402,7 @@ public partial class App : Application
 
         pipeline.CaptureFailed -= OnClipboardCaptureFailed;
         pipeline.QueueFull -= OnClipboardCaptureQueueFull;
+        pipeline.CaptureSkipped -= OnClipboardCaptureSkipped;
         _logger?.LogInformation(
             "Clipboard capture failure and queue handlers detached. SessionId={SessionId}",
             sessionId);
@@ -322,6 +432,30 @@ public partial class App : Application
         _logger?.LogInformation(
             "Clipboard capture pipeline stopped and application references cleared. SessionId={SessionId}",
             sessionId);
+    }
+
+    private void OnClipboardCaptureSkipped(object? sender, EventArgs args)
+    {
+        var sessionId = _activeCaptureSession?.Id;
+        var window = _window;
+        if (sessionId is null || window is null)
+        {
+            return;
+        }
+
+        if (!window.DispatcherQueue.TryEnqueue(() =>
+            {
+                _logger?.LogInformation(
+                    "A duplicate clipboard image was skipped. Existing captures were not changed. SessionId={SessionId}",
+                    sessionId.Value);
+                ClipboardCaptureStatusChanged?.Invoke(
+                    sessionId.Value,
+                    "Duplicate screenshot skipped. The existing capture was left unchanged.");
+            }))
+        {
+            _logger?.LogWarning(
+                "A duplicate clipboard skip could not be reported because the UI dispatcher is unavailable.");
+        }
     }
 
     private void OnClipboardCaptureFailed(
