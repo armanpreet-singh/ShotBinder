@@ -70,11 +70,18 @@ public sealed class ClipboardDataCopier
             return null;
         }
 
+        ClipboardImageFormat? copiedFormat = null;
+        uint copiedFormatId = 0;
+        uint clipboardSequenceNumber = 0;
+        uint? clipboardOwnerProcessId = null;
+        byte[]? copiedBytes = null;
+
         try
         {
-            // Read the clipboard sequence while the clipboard is open so the payload can be
-            // correlated with any repeated WM_CLIPBOARDUPDATE notifications for this state.
-            var clipboardSequenceNumber = _clipboardApi.GetClipboardSequenceNumber();
+            // Read the clipboard sequence and owner PID while the clipboard is open. PID
+            // resolution is a quick HWND lookup; executable metadata is read after CloseClipboard.
+            clipboardSequenceNumber = _clipboardApi.GetClipboardSequenceNumber();
+            clipboardOwnerProcessId = GetClipboardOwnerProcessId();
 
             // Detect formats only after opening the clipboard. This avoids using an availability
             // snapshot that may have become stale between WM_CLIPBOARDUPDATE and OpenClipboard.
@@ -89,26 +96,22 @@ public sealed class ClipboardDataCopier
                     continue;
                 }
 
-                var copiedBytes = candidate.Format == ClipboardImageFormat.Bitmap
+                var candidateBytes = candidate.Format == ClipboardImageFormat.Bitmap
                     ? _clipboardApi.CopyBitmapToDib(clipboardHandle, MaximumImageBytes)
                     : CopyGlobalMemory(clipboardHandle);
 
-                if (copiedBytes is null
-                    || copiedBytes.Length == 0
-                    || copiedBytes.LongLength > MaximumImageBytes)
+                if (candidateBytes is null
+                    || candidateBytes.Length == 0
+                    || candidateBytes.LongLength > MaximumImageBytes)
                 {
                     continue;
                 }
 
-                return new ClipboardImageData(
-                    candidate.Format,
-                    candidate.FormatId,
-                    clipboardSequenceNumber,
-                    copiedBytes,
-                    GetClipboardOwnerProcessName());
+                copiedFormat = candidate.Format;
+                copiedFormatId = candidate.FormatId;
+                copiedBytes = candidateBytes;
+                break;
             }
-
-            return null;
         }
         finally
         {
@@ -116,13 +119,50 @@ public sealed class ClipboardDataCopier
             // early returns and exceptions while copying the selected representation.
             _clipboardApi.CloseClipboard();
         }
+
+        if (copiedFormat is null || copiedBytes is null)
+        {
+            return null;
+        }
+
+        // Process image metadata is intentionally queried only after clipboard access has ended.
+        return new ClipboardImageData(
+            copiedFormat.Value,
+            copiedFormatId,
+            clipboardSequenceNumber,
+            copiedBytes,
+            GetClipboardOwnerProcessName(clipboardOwnerProcessId));
     }
 
-    private string GetClipboardOwnerProcessName()
+    private uint? GetClipboardOwnerProcessId()
     {
         try
         {
-            var sourceAppName = _clipboardApi.GetClipboardOwnerProcessName();
+            return _clipboardApi.GetClipboardOwnerProcessId();
+        }
+        catch (Exception exception) when (
+            exception is Win32Exception
+                or UnauthorizedAccessException
+                or IOException
+                or InvalidOperationException
+                or ArgumentException)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"Clipboard owner process could not be identified ({exception.GetType().FullName}).");
+            return null;
+        }
+    }
+
+    private string GetClipboardOwnerProcessName(uint? processId)
+    {
+        if (processId is not { } ownerProcessId || ownerProcessId == 0)
+        {
+            return "Unknown";
+        }
+
+        try
+        {
+            var sourceAppName = _clipboardApi.GetProcessDisplayName(ownerProcessId);
             return string.IsNullOrWhiteSpace(sourceAppName)
                 ? "Unknown"
                 : sourceAppName.Trim();
