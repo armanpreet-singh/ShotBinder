@@ -78,6 +78,7 @@ public sealed class ClipboardCapturePipelineTests
                     cancellationToken).GetAwaiter().GetResult();
                 expectedPngBySequence.Add(index + 1, pngBytes);
                 clipboardApi.SetClipboardImage(pngBytes);
+                clipboardApi.ThrowOnProcessDisplayNameLookup = index == 19;
                 clipboardApi.AdvanceSequenceNumber();
                 SendClipboardUpdate(listenerHost);
                 Assert.True(
@@ -88,7 +89,9 @@ public sealed class ClipboardCapturePipelineTests
                     "The capture commit signal was raised without capture metadata.");
                 Assert.Equal(index + 1, committed.Sequence);
                 Assert.Equal("Clipboard", committed.CaptureMethod);
-                Assert.Equal("Clipboard integration test", committed.SourceAppName);
+                Assert.Equal(
+                    index == 19 ? "Unknown" : "Clipboard integration test",
+                    committed.SourceAppName);
 
                 // A second notification for the same clipboard sequence must not create a
                 // second capture record, even when the pipeline is otherwise idle.
@@ -117,7 +120,9 @@ public sealed class ClipboardCapturePipelineTests
                 Assert.True(File.Exists(originalPath));
                 Assert.Equal(expectedPngBySequence[capture.Sequence], File.ReadAllBytes(originalPath));
                 Assert.StartsWith("sha256:", capture.Hash, StringComparison.Ordinal);
-                Assert.Equal("Clipboard integration test", capture.SourceAppName);
+                Assert.Equal(
+                    capture.Sequence == 20 ? "Unknown" : "Clipboard integration test",
+                    capture.SourceAppName);
             }
         }
         finally
@@ -224,6 +229,8 @@ public sealed class ClipboardCapturePipelineTests
 
         public string? ClipboardOwnerProcessName { get; set; }
 
+        public bool ThrowOnProcessDisplayNameLookup { get; set; }
+
         public uint GetClipboardSequenceNumber()
         {
             Assert.True(Registering);
@@ -240,6 +247,11 @@ public sealed class ClipboardCapturePipelineTests
         {
             Assert.False(Registering);
             Assert.Equal(ClipboardOwnerProcessId, processId);
+            if (ThrowOnProcessDisplayNameLookup)
+            {
+                throw new InvalidOperationException("Simulated process display name lookup failure.");
+            }
+
             return ClipboardOwnerProcessName;
         }
 
