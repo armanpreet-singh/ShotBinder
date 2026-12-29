@@ -499,7 +499,8 @@
                                                                                 Click="GalleryCaptureMoveToTrashMenuFlyoutItem_Click" />
                                                                         </MenuFlyout>
                                                                     </ToggleButton.ContextFlyout>
-                                                                    <Grid>
+                                                                    <!-- Keep pointer hit-testing on the card so its AllowDrop and routed drag events receive the input. -->
+                                                                    <Grid IsHitTestVisible="False">
                                                                         <StackPanel Spacing="6">
                                                                             <Border
                                                                                 Height="120"
