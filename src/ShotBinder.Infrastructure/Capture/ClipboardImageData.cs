@@ -12,9 +12,15 @@ public sealed class ClipboardImageData
 {
     private readonly byte[] _data;
 
-    internal ClipboardImageData(ClipboardImageFormat format, uint formatId, uint sequenceNumber, byte[] data)
+    internal ClipboardImageData(
+        ClipboardImageFormat format,
+        uint formatId,
+        uint sequenceNumber,
+        byte[] data,
+        string sourceAppName)
     {
         ArgumentNullException.ThrowIfNull(data);
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceAppName);
         if (data.Length == 0)
         {
             throw new ArgumentException("Clipboard image data cannot be empty.", nameof(data));
@@ -23,6 +29,7 @@ public sealed class ClipboardImageData
         Format = format;
         FormatId = formatId;
         SequenceNumber = sequenceNumber;
+        SourceAppName = sourceAppName;
         _data = data;
     }
 
@@ -40,6 +47,11 @@ public sealed class ClipboardImageData
     /// Gets the Windows clipboard sequence number observed while the data was copied.
     /// </summary>
     public uint SequenceNumber { get; }
+
+    /// <summary>
+    /// Gets the clipboard owner application's display name, or "Unknown" when unavailable.
+    /// </summary>
+    public string SourceAppName { get; }
 
     /// <summary>
     /// Gets the process-owned copy of the clipboard image bytes.
