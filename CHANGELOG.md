@@ -5,9 +5,12 @@ All notable changes to ShotBinder are documented here.
 ## [Unreleased]
 
 ### Added
+- Strengthened ingest metadata regression coverage for UTC capture time, dimensions, saved byte size, normalized MIME type, capture method, relative path, sequence, and source-file integrity (P6-01).
+- Verified and regression-tested exact saved-file SHA-256 fingerprints: the persisted format is `sha256:` plus lowercase hexadecimal, computed incrementally from the canonical saved original (P6-02).
 - Added gallery search and display-only sorting by manual sequence, newest, oldest, original file size, and name. Search matches capture labels and existing metadata. Filtering/sorting use a stable-ID visible projection and do not change persisted order, database records, originals, or thumbnails. Multi-selection is cleared when the view changes, and drag-reorder is available only in unfiltered manual-order mode.
 
 ### Validated
+- P6-01 merged in PR #94 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a`; Windows CI run [#52472319647](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52472319647) passed. P6-02 merged in PR #95 at `866d02a37e31dc501241e29eedf641fb792c7b40`; Windows CI run [#52473261979](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52473261979) passed formatting, packaged WinUI probe, Release build, and automated tests.
 - The user confirmed the complete P5-07 through P5-13 gallery acceptance on packaged Windows build 0.1.16.0 (2026-12-29), including drag/drop reorder after the card hit-testing correction. P4-15 and P5-04 through P5-06 were also previously confirmed passing. Post-merge Windows CI run #52454919805 and MSIX packaging run #52454919804 passed on integration commit `e9194b7389f8df455a41dd4be4a808e2a08185b9`.
 - User confirmed all outstanding capture/gallery acceptance discussed in this cycle is now passing: P4-15 real Snipping Tool capture and lifecycle, P5-04 gallery/Undo/resource/integrity, P5-05 500-capture virtualization/performance, and P5-06 mouse/keyboard selection and lifecycle. The corresponding roadmap tasks are complete. Exact per-run metrics were not provided.
 - The user confirmed the full P4-15, P5-04, P5-05, and P5-06 manual acceptance set is now passing: real Snipping Tool capture/lifecycle, duplicate suppression, gallery behavior and integrity, 500-capture virtualization/performance, and complete mouse/keyboard selection behavior. Related issues #74, #79, #81, and #83 are closed. Exact per-test measurements were not supplied.
