@@ -44,6 +44,7 @@ public sealed class ClipboardCapturePipeline : IAsyncDisposable
     /// <param name="clipboardApi">Optional clipboard API boundary, primarily for native-boundary testing.</param>
     /// <param name="queueCapacity">Maximum number of copied images awaiting conversion.</param>
     /// <param name="logger">Optional logger for capture processing and native pipeline shutdown diagnostics.</param>
+    /// <param name="duplicateApprovalCallback">Optional decision callback for an exact project duplicate.</param>
     public ClipboardCapturePipeline(
         Project project,
         Session session,
