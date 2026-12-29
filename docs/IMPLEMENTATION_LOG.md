@@ -1731,3 +1731,14 @@ Related crash/behavior issues #74 (gallery Refresh), #79 (pause after capture), 
 - The persisted fingerprint format is `sha256:` plus lowercase hexadecimal and is stored in `Captures.Hash`.
 - Added `AssignsTheSameSha256FingerprintToDistinctCapturesWithIdenticalSavedBytes`, which commits distinct capture IDs/paths with identical bytes and verifies the saved originals and SQLite fingerprints match the expected SHA-256 value.
 - PR #95 merged into `feature/v1-development` at `866d02a37e31dc501241e29eedf641fb792c7b40`. Windows CI run [#52473261979](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52473261979) passed the packaged WinUI probe, restore, formatting, Release build, and automated tests.
+
+
+## 2026-12-29 — P6-03 exact duplicate handling implementation merged
+
+- Added `CaptureRepository.ListByHashAsync` to find exact persisted fingerprints in the current project's `Captures` metadata without opening existing original files.
+- `CaptureCommitService` now performs a project-scoped exact-hash preflight while holding the shared commit gate. The App prompts with **Skip duplicate** and **Keep another copy**. Both clipboard capture and manual image import use the same callback.
+- Skip closes the candidate file handle, discards only the newly staged uncommitted candidate original, and creates no capture row. It does not delete or modify any pre-existing capture, original, or thumbnail. Keep commits a new capture ID/path with the same hash.
+- Added Infrastructure integration tests for a cross-session duplicate being skipped and a same-session duplicate being kept. The tests verify matching persisted hashes, distinct IDs/paths, no new row on Skip, and byte-for-byte integrity of the pre-existing original.
+- Bumped the packaged Windows test build to **0.1.17.0**. PR #96 merged into `feature/v1-development` at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`.
+- Windows CI [#52493489615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489615) passed formatting, Release build, and automated tests. MSIX packaging [#52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563) passed package inspection/hygiene and uploaded artifact [ShotBinder-Windows-x64-MSIX](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563).
+- **Manual acceptance is still pending:** the packaged Skip/Keep UI procedure is recorded under P6-03 in `docs/TESTING.md`. No claim is made that the user has run that Windows test yet.
