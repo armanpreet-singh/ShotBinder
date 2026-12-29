@@ -20,6 +20,7 @@ public sealed class ClipboardCaptureProcessor
     private readonly ClipboardImagePngConverter _converter;
     private readonly CaptureFileStager _stager;
     private readonly CaptureCommitService _commitService;
+    private readonly IClipboardDataApi _clipboardApi;
     private readonly Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? _duplicateApprovalCallback;
 
     /// <summary>
@@ -30,6 +31,7 @@ public sealed class ClipboardCaptureProcessor
         Session session,
         CaptureCommitService? commitService = null,
         ClipboardImagePngConverter? converter = null,
+        IClipboardDataApi? clipboardApi = null,
         Func<IReadOnlyList<CaptureItem>, CancellationToken, Task<bool>>? duplicateApprovalCallback = null)
     {
         ArgumentNullException.ThrowIfNull(project);
@@ -49,6 +51,7 @@ public sealed class ClipboardCaptureProcessor
         _converter = converter ?? new ClipboardImagePngConverter();
         _stager = new CaptureFileStager(project.RootPath);
         _commitService = commitService ?? new CaptureCommitService();
+        _clipboardApi = clipboardApi ?? new Win32ClipboardDataApi();
         _duplicateApprovalCallback = duplicateApprovalCallback;
     }
 
@@ -78,6 +81,7 @@ public sealed class ClipboardCaptureProcessor
                 clipboardImage,
                 cancellationToken)
             .ConfigureAwait(false);
+        var sourceAppName = ResolveSourceAppName(clipboardImage.SourceProcessId);
         var stagedCapture = await _stager.StageAsync(
                 _session.Id,
                 Guid.NewGuid(),
@@ -92,9 +96,35 @@ public sealed class ClipboardCaptureProcessor
                 image,
                 capturedUtc,
                 captureMethod: "Clipboard",
-                sourceAppName: clipboardImage.SourceAppName,
+                sourceAppName: sourceAppName,
                 cancellationToken: cancellationToken,
                 duplicateApprovalCallback: _duplicateApprovalCallback)
             .ConfigureAwait(false);
+    }
+
+    private string ResolveSourceAppName(uint? sourceProcessId)
+    {
+        if (sourceProcessId is not { } processId || processId == 0)
+        {
+            return "Unknown";
+        }
+
+        try
+        {
+            var displayName = _clipboardApi.GetProcessDisplayName(processId);
+            return string.IsNullOrWhiteSpace(displayName)
+                ? "Unknown"
+                : displayName.Trim();
+        }
+        catch (Exception exception) when (
+            exception is System.ComponentModel.Win32Exception
+                or UnauthorizedAccessException
+                or IOException
+                or InvalidOperationException
+                or ArgumentException)
+        {
+            // Attribution is best-effort and must never prevent a valid image from being saved.
+            return "Unknown";
+        }
     }
 }
