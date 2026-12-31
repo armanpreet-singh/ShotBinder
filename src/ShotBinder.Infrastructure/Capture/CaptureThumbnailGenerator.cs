@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using ShotBinder.Core.Imaging;
 using ShotBinder.Infrastructure.Imaging;
 
@@ -50,26 +51,53 @@ public sealed class CaptureThumbnailGenerator
         ArgumentException.ThrowIfNullOrWhiteSpace(originalFilePath);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var generated = await _imageProcessor.CreateThumbnailAsync(
-            originalFilePath,
-            new ImageThumbnailOptions(MaximumDimension),
-            cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var generated = await _imageProcessor.CreateThumbnailAsync(
+                originalFilePath,
+                new ImageThumbnailOptions(MaximumDimension),
+                cancellationToken).ConfigureAwait(false);
 
-        if (generated.Format != ImageEncodingFormat.Png
-            || generated.Width <= 0
-            || generated.Height <= 0
-            || generated.Width > MaximumDimension
-            || generated.Height > MaximumDimension
-            || generated.ByteSize <= 0
-            || generated.ByteSize > MaximumThumbnailBytes)
+            if (generated.Format != ImageEncodingFormat.Png
+                || generated.Width <= 0
+                || generated.Height <= 0
+                || generated.Width > MaximumDimension
+                || generated.Height > MaximumDimension
+                || generated.ByteSize <= 0
+                || generated.ByteSize > MaximumThumbnailBytes)
+            {
+                throw new InvalidDataException(
+                    "The image processor returned a thumbnail outside the supported PNG output contract.");
+            }
+
+            return new GeneratedCaptureThumbnail(
+                generated.Data.ToArray(),
+                generated.Width,
+                generated.Height);
+        }
+        catch (InvalidDataException)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (FileNotFoundException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (
+            exception is COMException
+                or ArgumentException
+                or InvalidOperationException
+                or UnauthorizedAccessException
+                or IOException
+                or OverflowException)
         {
             throw new InvalidDataException(
-                "The image processor returned a thumbnail outside the supported PNG output contract.");
+                "The original capture could not be decoded into a thumbnail.",
+                exception);
         }
-
-        return new GeneratedCaptureThumbnail(
-            generated.Data.ToArray(),
-            generated.Width,
-            generated.Height);
     }
 }
