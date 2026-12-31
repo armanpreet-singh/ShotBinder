@@ -52,6 +52,7 @@ public sealed class WindowsImageProcessor : IImageProcessor
         using var bitmap = await source.Decoder.GetSoftwareBitmapAsync(
             BitmapPixelFormat.Bgra8,
             BitmapAlphaMode.Premultiplied,
+            new BitmapTransform(),
             ExifOrientationMode.RespectExifOrientation,
             ColorManagementMode.DoNotColorManage);
         cancellationToken.ThrowIfCancellationRequested();
