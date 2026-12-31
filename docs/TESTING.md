@@ -671,7 +671,7 @@ Record the Windows version/build, packaged app version, integration commit, the 
 
 ## Thumbnail generation Infrastructure tests (P5-01)
 
-The Windows Infrastructure suite exercises `CaptureThumbnailGenerator` against real WIC decoding and encoding:
+The Windows Infrastructure suite exercises `CaptureThumbnailGenerator` through the shared `IImageProcessor` contract and its `WindowsImageProcessor` WIC adapter:
 
 - A 1280 × 640 PNG becomes a 320 × 160 PNG, keeps its aspect ratio, returns the expected MIME type/extension and a bounded encoded size, and leaves the original bytes unchanged.
 - An 80 × 50 PNG remains 80 × 50; the generator never enlarges a small original.
@@ -681,6 +681,13 @@ The Windows Infrastructure suite exercises `CaptureThumbnailGenerator` against r
 - The P5-01 generator returns only in-memory PNG data. These tests do not write into the project's `Thumbnails/` directory or update capture metadata; those behaviors belong to P5-02.
 
 
+
+## Image-processing contract tests (P7-01)
+
+- Core tests verify that `ImagePixelBuffer` copies its input, exposes the expected BGRA8 stride, and rejects inconsistent dimensions/buffer lengths.
+- Core tests verify bounded thumbnail options, JPEG-only quality settings, and the MIME type/extension metadata returned by encoded-image values.
+- Windows Infrastructure tests exercise metadata inspection, pixel decode, bounded no-upscale PNG thumbnails, aspect-ratio-preserving resize, JPEG encoding, and cancellation through `WindowsImageProcessor`.
+- Existing P5-01 thumbnail-generation tests continue to verify that the adapter preserves the original file and returns bounded PNG bytes for the persistence workflow.
 
 ## Thumbnail persistence Infrastructure tests (P5-02)
 
