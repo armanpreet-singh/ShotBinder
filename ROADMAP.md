@@ -4,11 +4,11 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 **Current milestone:** Phase 7 — Build compression and resizing (in progress)  
 **Integration branch:** feature/v1-development  
-**Working branch:** feat/p7-01-image-processing-interface  
-**Current implementation focus:** P7-01 — Define the image-processing boundary and remove direct WIC codec calls from the gallery UI  
+**Working branch:** feature/v1-development  
+**Current implementation focus:** P7-02 — Verify built-in codec support  
 **Deferred validation:** The user requested that the P6-06 packaged offline OCR test be postponed. It has not passed or been marked complete; P6-07 remains blocked.  
 **Manual acceptance:** The user confirmed P4-15 and P5-04 through P5-13 pass on packaged Windows build 0.1.16.0 (2026-12-29)  
-**Completed:** 53 / 133  
+**Completed:** 54 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
 
 ## Phase 0 — Confirm decisions and prepare the environment
@@ -110,7 +110,7 @@ This is the repository's authoritative implementation tracker. It contains all 1
 
 ## Phase 7 — Build compression and resizing
 
-- [ ] **P7-01** — Define the image-processing interface — Implementation is underway on `feat/p7-01-image-processing-interface`: Core defines `IImageProcessor`, Windows Infrastructure owns the WIC adapter, thumbnail persistence delegates through the interface, and the gallery viewer/preview paths consume pixel buffers without creating WIC decoders or encoders. Automated CI verification is pending; keep unchecked until its acceptance criteria pass.
+- [x] **P7-01** — Define the image-processing interface — PR [#100](https://github.com/armanpreet-singh/ShotBinder/pull/100) merged into `feature/v1-development` at `c818b04fe1e23dd6458c5d9ac7f3c4d74ce5c16e`. Core defines `IImageProcessor`; Windows Infrastructure owns WIC decoding/encoding; thumbnail persistence delegates through the same adapter; and the gallery/viewer consume pixel buffers without direct codec creation in the App. PR-head Windows CI [#52914123378](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914123378) passed formatting, Release build, and 512 tests (179 Core + 333 Infrastructure, 0 failed, 0 skipped). PR-head MSIX packaging [#52914123359](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914123359) passed. Post-merge Windows CI [#52914493895](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914493895) and MSIX packaging [#52914493889](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914493889) also passed.
 - [ ] **P7-02** — Verify built-in codec support
 - [ ] **P7-03** — Create single-image resize
 - [ ] **P7-04** — Add JPEG quality control

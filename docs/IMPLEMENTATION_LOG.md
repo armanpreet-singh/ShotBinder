@@ -2,17 +2,17 @@
 
 This log records completed implementation chunks and verification evidence. It is the detailed history; the current recovery state is in docs/RESUME_CHECKPOINT.md.
 
-## 2026-12-31 — P7-01 image-processing boundary (in progress)
+## 2026-12-31 — P7-01 image-processing boundary (completed)
 
-**Branch:** `feat/p7-01-image-processing-interface`  
-**Base integration head:** `4a0598b5ebf65d249ef45c017d0b6d5202ae8ae2`  
-**Current task head:** `1c9b707b7740788271cf53fcc407f72dff396aee`
+**Branch:** `feature/v1-development`  
+**PR:** [#100](https://github.com/armanpreet-singh/ShotBinder/pull/100)  
+**Merge commit:** `c818b04fe1e23dd6458c5d9ac7f3c4d74ce5c16e`
 
 - Added platform-independent Core contracts in `ShotBinder.Core.Imaging`: `IImageProcessor`, image inspection and pixel-buffer values, thumbnail/resize/encoding options, and encoded-image metadata.
 - Added `WindowsImageProcessor` in Infrastructure as the WIC implementation for inspect, BGRA8 decode, thumbnail generation, resize, and PNG/JPEG/BMP encoding. Source images are read-only; output is returned in memory. Source size, pixel count, thumbnail dimensions/bytes, and cancellation are checked.
 - Routed the Project detail full-resolution viewer and gallery thumbnail loading through `IImageProcessor`. The App converts returned BGRA8 pixels to WinUI `SoftwareBitmap` only for display; the page no longer creates `BitmapDecoder` or `BitmapEncoder` instances.
 - Refactored `CaptureThumbnailGenerator` into a compatibility adapter so the existing persistence path also delegates codec work through the shared interface. Added Core contract tests and Windows Infrastructure tests for inspection, decode, thumbnail, resize, encode, and cancellation.
-- Automated CI and PR review are pending. P7-01 remains unchecked until its acceptance condition is verified.
+- PR-head Windows CI [#52914123378](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914123378) passed formatting, Release build, and 512 tests (179 Core + 333 Infrastructure, 0 failed, 0 skipped). PR-head MSIX packaging [#52914123359](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914123359) passed and uploaded artifact `18309142209`. Post-merge Windows CI [#52914493895](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914493895) and MSIX packaging [#52914493889](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914493889) passed. P7-01 is complete and checked in the roadmap.
 - **P6-06:** The user requested deferring the packaged offline OCR test. It has not been run and P6-06 remains unchecked. P6-07 remains blocked and no OCR indexing work was started.
 
 ## 2026-12-24 — Repository and documentation bootstrap

@@ -688,6 +688,7 @@ The Windows Infrastructure suite exercises `CaptureThumbnailGenerator` through t
 - Core tests verify bounded thumbnail options, JPEG-only quality settings, and the MIME type/extension metadata returned by encoded-image values.
 - Windows Infrastructure tests exercise metadata inspection, pixel decode, bounded no-upscale PNG thumbnails, aspect-ratio-preserving resize, JPEG encoding, and cancellation through `WindowsImageProcessor`.
 - Existing P5-01 thumbnail-generation tests continue to verify that the adapter preserves the original file and returns bounded PNG bytes for the persistence workflow.
+- Windows CI PR-head run [#52914123378](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914123378) and post-merge run [#52914493895](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52914493895) each passed 179 Core tests and 333 Infrastructure tests (512 total, 0 failed, 0 skipped), along with formatting and Release build.
 
 ## Thumbnail persistence Infrastructure tests (P5-02)
 
