@@ -296,9 +296,17 @@ The project detail page obtains per-session capture counts from SQLite when a pr
 The automated 20-update proof uses the actual hidden Win32 listener window and sends synthetic `WM_CLIPBOARDUPDATE` messages. An injected clipboard API supplies a deterministic validated PNG. The real WIC conversion, file stager, project database, capture sequence, and SHA-256 verification path are exercised. This verifies pipeline composition and repeated commits on the Windows CI machine; it does not claim that 20 real Snipping Tool screenshots have been manually copied and inspected.
 
 
+## Image-processing boundary (P7-01)
+
+`ShotBinder.Core.Imaging.IImageProcessor` is the platform-independent boundary for image inspection, pixel decoding, bounded PNG thumbnail creation, resizing, and encoding. Its value objects describe image metadata, tightly packed premultiplied BGRA8 pixels, resize/encoding options, and encoded output without referencing WinUI, Windows App SDK, or WIC.
+
+`ShotBinder.Infrastructure.Imaging.WindowsImageProcessor` implements the boundary with Windows Imaging Component. It owns decoder/encoder creation, EXIF-aware decode, pixel-buffer copying, dimension and source-size validation, thumbnail output bounds, JPEG quality configuration, and PNG/JPEG/BMP encoding. Source files are opened read-only; operations return in-memory outputs and honor cancellation between processing stages.
+
+The App composes the Windows implementation once and passes the interface to the Project detail page. The gallery and full-resolution viewer no longer create `BitmapDecoder` or `BitmapEncoder` objects. They receive a Core pixel buffer and perform only the WinUI-specific conversion needed to display a `SoftwareBitmap`. The existing `CaptureThumbnailGenerator` remains as a compatibility adapter for the P5-02 persistence workflow and delegates actual codec work to `IImageProcessor`.
+
 ## Thumbnail generation (P5-01)
 
-`CaptureThumbnailGenerator` reads a committed original capture from its project file path using a read-only Windows Storage stream. It checks the encoded source file against the 256 MiB capture limit, decodes its dimensions through Windows Imaging Component, and rejects images above the existing 64-million-pixel safety limit. It does not decode or alter the original file on disk.
+`CaptureThumbnailGenerator` delegates image decoding and thumbnail encoding to `IImageProcessor`. It retains the P5-01 256 MiB source-file and 64-million-pixel limits and returns the resulting PNG in memory. It does not alter the original file on disk.
 
 The output is a PNG preview. The longest side is at most 320 pixels, the shorter side is calculated from the source aspect ratio and rounded to the nearest pixel, and images already within the bounds are not upscaled. WIC uses Fant interpolation. Encoded output is limited to 4 MiB. The generator returns `GeneratedCaptureThumbnail` containing PNG bytes, actual output dimensions, MIME type, extension, and byte size.
 
@@ -307,7 +315,7 @@ P5-01 owns in-memory generation. P5-02 owns byte verification and atomic persist
 
 ## Thumbnail persistence (P5-02)
 
-`CaptureThumbnailPersistenceService` receives the selected project and committed capture snapshot. It revalidates the project descriptor, SQLite schema and stored Project row, the owning session, and the current capture row. It requires the exact canonical `Originals/<session-id-N>/<capture-id-N>.png` and `Thumbnails/<session-id-N>/<capture-id-N>.png` paths. It opens the original read-only without write/delete sharing, verifies the recorded byte size and SHA-256, then asks `CaptureThumbnailGenerator` to decode and produce a bounded in-memory PNG.
+`CaptureThumbnailPersistenceService` receives the selected project and committed capture snapshot. It revalidates the project descriptor, SQLite schema and stored Project row, the owning session, and the current capture row. It requires the exact canonical `Originals/<session-id-N>/<capture-id-N>.png` and `Thumbnails/<session-id-N>/<capture-id-N>.png` paths. It opens the original read-only without write/delete sharing, verifies the recorded byte size and SHA-256, then asks `CaptureThumbnailGenerator` to obtain a bounded in-memory PNG through the shared `IImageProcessor` implementation.
 
 The PNG is written through `AtomicFileWriter` using the private `.shotbinder/staging/thumbnails/` category. The fully flushed temporary file is reopened read-only and compared byte-for-byte against the generated result before a same-volume rename to the canonical thumbnail destination. Existing thumbnails may be atomically replaced, allowing damaged or stale previews to be regenerated. A failed or cancelled write leaves the previous thumbnail intact and never modifies the original capture or SQLite metadata.
 
@@ -327,7 +335,7 @@ The cache copies inputs so callers retain their own bitmap lifetime. Cache hits 
 
 The Project detail page loads a gallery only after the user opens a session's **View screenshots** action. It does not enumerate or decode every project's captures when a project first opens. `ProjectOpeningService.GetCapturesBySessionAsync` revalidates the project descriptor, SQLite schema version, and stored Project row using the existing read-only project-opening path. It verifies the session belongs to that project, then reads capture metadata from `CaptureRepository.ListBySessionIdAsync`, which orders by the stable session sequence. No image bytes are stored in SQLite or read by this metadata query.
 
-Each gallery item displays its persisted sequence number and the filename from `CaptureItem.RelativePath`. Preview decoding uses only `CaptureItem.ThumbnailPath`; the resolved path must remain beneath `Project.RootPath`. The stored preview is checked against the P5-01 4 MiB and 320-pixel bounds before WIC decoding to BGRA8 with premultiplied alpha. A missing, corrupt, oversized, or out-of-root preview produces a placeholder for that item and does not prevent other cards from rendering. The gallery never opens the full-resolution original.
+Each gallery item displays its persisted sequence number and the filename from `CaptureItem.RelativePath`. Preview decoding uses only `CaptureItem.ThumbnailPath`; the resolved path must remain beneath `Project.RootPath`. The stored preview is checked against the P5-01 4 MiB and 320-pixel bounds before it is decoded to BGRA8 with premultiplied alpha through `IImageProcessor`; WIC remains inside Infrastructure. A missing, corrupt, oversized, or out-of-root preview produces a placeholder for that item and does not prevent other cards from rendering. The gallery never opens the full-resolution original.
 
 The App-owned `ThumbnailBitmapCache` supplies cached copies or receives a newly decoded preview. Its resident decoded-pixel accounting remains capped at 64 MiB. A gallery item owns its `SoftwareBitmapSource`; those displayed sources are disposed when the gallery collapses, another session is opened, or the page navigates away. Cache-hit copies and decoded temporary bitmaps are disposed after setting the XAML image source.
 

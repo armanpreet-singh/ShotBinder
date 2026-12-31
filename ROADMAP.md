@@ -2,9 +2,11 @@
 
 This is the repository's authoritative implementation tracker. It contains all 133 task IDs from the approved V1 development handoff. Task IDs and scope are retained; product references use the approved ShotBinder name.
 
-**Current milestone:** Phase 6 — Add screenshot intelligence (in progress)  
-**Branch:** feature/v1-development  
-**Current implementation focus:** P6-06 — Validate the packaged Windows OCR diagnostic offline; P6-03 through P6-05 packaged acceptance remains queued  
+**Current milestone:** Phase 7 — Build compression and resizing (in progress)  
+**Integration branch:** feature/v1-development  
+**Working branch:** feat/p7-01-image-processing-interface  
+**Current implementation focus:** P7-01 — Define the image-processing boundary and remove direct WIC codec calls from the gallery UI  
+**Deferred validation:** The user requested that the P6-06 packaged offline OCR test be postponed. It has not passed or been marked complete; P6-07 remains blocked.  
 **Manual acceptance:** The user confirmed P4-15 and P5-04 through P5-13 pass on packaged Windows build 0.1.16.0 (2026-12-29)  
 **Completed:** 53 / 133  
 **Rule:** A task is checked only after its acceptance criteria are met and evidence is recorded in docs/IMPLEMENTATION_LOG.md.
@@ -103,12 +105,12 @@ This is the repository's authoritative implementation tracker. It contains all 1
 - [ ] **P6-03** — Add duplicate handling UI — Implementation merged in PR #96 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`. Windows CI [#52493489615](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489615) and MSIX packaging [#52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563) passed. Automated tests cover Skip/Keep and preservation of existing originals; packaged manual acceptance remains pending (see the P6-03 procedure in docs/TESTING.md).
 - [ ] **P6-04** — Add best-effort source application metadata — Implementation merged in PR #97 at `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`. Clipboard source attribution is resolved from the clipboard owner HWND/process, preferring executable FileDescription and falling back to executable name. Inaccessible owners and generic Windows brokers persist as `Unknown`; the foreground window is never queried. Final-head Windows CI [#52496593703](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593703) and MSIX packaging [#52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710) passed. Packaged Windows attribution acceptance remains pending.
 - [ ] **P6-05** — Add editable filename suggestions — Implementation merged in PR #98 at `407d0e326dec769f40f99c77ab5ae5094031e71f`. Windows CI [#52499075762](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075762) and MSIX packaging [#52499075631](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075631) passed; package version is 0.1.19.0. The suggestion uses capture sequence, local time, and source app when known, and saves only the existing display-name field. Packaged manual acceptance remains pending.
-- [ ] **P6-06** — Run the Windows OCR feasibility spike — Implementation merged in PR #99 at `995536ce5edb54b301e389be826ff023a1114f9e`. Final-head Windows CI [#52500704354](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52500704354) and actual MSIX packaging [#52500704346](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52500704346) passed on package 0.1.20.0; the unsigned artifact is available from the package run. The Settings-only diagnostic checks MSIX package identity, the installed `en-US` OCR language pack, local BGRA8 sample rendering, the Windows OCR size limit, and extraction of `SB-2048` / `42.75`. It does not inspect captures, save text, or run automatically. Packaged offline execution remains pending.
+- [ ] **P6-06** — Run the Windows OCR feasibility spike — Implementation merged in PR #99 at `995536ce5edb54b301e389be826ff023a1114f9e`. Final-head Windows CI [#52500704354](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52500704354) and actual MSIX packaging [#52500704346](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52500704346) passed on package 0.1.20.0; the unsigned artifact is available from the package run. The Settings-only diagnostic checks MSIX package identity, the installed `en-US` OCR language pack, local BGRA8 sample rendering, the Windows OCR size limit, and extraction of `SB-2048` / `42.75`. It does not inspect captures, save text, or run automatically. Packaged offline execution remains pending and is deferred at the user's request for a later validation cycle; no offline result is claimed.
 - [ ] **P6-07** — Add opt-in OCR indexing only if P6-06 passes
 
 ## Phase 7 — Build compression and resizing
 
-- [ ] **P7-01** — Define the image-processing interface
+- [ ] **P7-01** — Define the image-processing interface — Implementation is underway on `feat/p7-01-image-processing-interface`: Core defines `IImageProcessor`, Windows Infrastructure owns the WIC adapter, thumbnail persistence delegates through the interface, and the gallery viewer/preview paths consume pixel buffers without creating WIC decoders or encoders. Automated CI verification is pending; keep unchecked until its acceptance criteria pass.
 - [ ] **P7-02** — Verify built-in codec support
 - [ ] **P7-03** — Create single-image resize
 - [ ] **P7-04** — Add JPEG quality control

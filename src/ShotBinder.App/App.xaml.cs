@@ -6,11 +6,13 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Windowing;
 using Microsoft.Windows.AppLifecycle;
 using ShotBinder.Core.Captures;
+using ShotBinder.Core.Imaging;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
 using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Infrastructure.Diagnostics;
 using ShotBinder.Infrastructure.Hotkeys;
+using ShotBinder.Infrastructure.Imaging;
 using ShotBinder.Infrastructure.Projects;
 using ShotBinder.Infrastructure.Tray;
 
@@ -104,6 +106,8 @@ public partial class App : Application
     internal CaptureThumbnailPersistenceService CaptureThumbnailPersistence { get; }
 
     internal ThumbnailBitmapCache ThumbnailCache { get; } = new();
+
+    internal IImageProcessor ImageProcessor { get; } = new WindowsImageProcessor();
 
     internal event Action<CaptureItem>? CaptureCommittedForUi;
 

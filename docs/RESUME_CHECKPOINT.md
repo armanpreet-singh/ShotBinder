@@ -1,6 +1,6 @@
 # ShotBinder Resume Checkpoint
 
-**Last verified:** 2026-12-29  
+**Last verified:** 2026-12-31  
 **Product:** ShotBinder  
 **Repository:** armanpreet-singh/ShotBinder (`shotbinder`)  
 **Solution:** `ShotBinder.sln`  
@@ -8,21 +8,23 @@
 **Namespace:** `ShotBinder.*`  
 **Executable:** `ShotBinder.exe`  
 **Development / integration branch:** `feature/v1-development`  
-**Current task branch:** `feature/v1-development` (P6-06 packaged offline acceptance pending)
+**Current task branch:** `feat/p7-01-image-processing-interface` (P7-01 implementation and CI review in progress)
 
 ## Recovery snapshot
 
-- **Current milestone:** Phase 6 — screenshot intelligence is in progress.
-- **Current implementation task:** P6-06 — run the Windows OCR feasibility spike and validate it from the packaged MSIX while offline. P6-01 and P6-02 are merged with passing Windows CI. P6-03 implementation is merged with CI/MSIX passed but packaged Skip/Keep acceptance remains pending. P6-04 implementation is merged with final-head Windows CI/MSIX passed but packaged source-attribution acceptance remains pending. P6-05 implementation is merged with final-head Windows CI/MSIX passed but packaged filename-suggestion acceptance remains pending.
-- **Current integration branch:** `feature/v1-development`, head `995536ce5edb54b301e389be826ff023a1114f9e`.
-- **Current implementation:** P6-06's Settings-only diagnostic verifies package identity, installed `en-US` OCR language, local BGRA8 sample rendering, Windows OCR image-dimension limit, and recognized markers `SB-2048` / `42.75`. It does not inspect captures, save OCR text, or run automatically.
+- **Current milestone:** Phase 7 — build compression and resizing is in progress.
+- **Current implementation task:** P7-01 — define the image-processing boundary. Implementation is on `feat/p7-01-image-processing-interface`, based on the latest integration commit.
+- **Current integration branch:** `feature/v1-development`, head `4a0598b5ebf65d249ef45c017d0b6d5202ae8ae2` (unchanged while the feature PR is reviewed).
+- **Current task branch head:** `feat/p7-01-image-processing-interface`, commit `4ee618d7fcc628d1f2801be43063df755b5030d0`.
+- **P7-01 implementation:** Core defines `IImageProcessor` and image value/options types. `WindowsImageProcessor` owns WIC operations for inspect, decode, thumbnail, resize, and encode. Thumbnail persistence delegates codec work through the interface. The Project detail page consumes decoded BGRA8 pixels and no longer creates WIC decoders/encoders directly. Automated CI verification is pending; P7-01 remains unchecked.
+- **P6-06 validation deferral:** The user requested postponing the packaged offline OCR test. The package `0.1.20.0` and prior build/package checks remain available, but the offline runtime test has not been performed and no pass is claimed. P6-06 remains unchecked. P6-07 remains blocked because its P6-06 gate has not passed and opt-in indexing has not been approved.
 - **Phase 6 integrations:** PR #94 completed P6-01 at `9c1f92fd9a110ccf45a32e2ded14a7031789b84a` (Windows CI #52472319647 passed). PR #95 completed P6-02 at `866d02a37e31dc501241e29eedf641fb792c7b40` (Windows CI #52473261979 passed). PR #96 merged P6-03 at `aa38fc848a7b21ec619cedcbf39cd56e2a162226`; Windows CI #52493489615 and MSIX packaging #52493489563 passed. PR #97 merged P6-04 at `ae3c68d0c8bc8ea21fc9ea47cb4e0f9bedcee904`; final-head Windows CI #52496593703 and MSIX packaging #52496593710 passed. PR #98 merged P6-05 at `407d0e326dec769f40f99c77ab5ae5094031e71f`; final-head Windows CI #52499075762 and MSIX packaging #52499075631 passed. PR #99 merged P6-06 at `995536ce5edb54b301e389be826ff023a1114f9e`; final-head Windows CI #52500704354 and MSIX packaging #52500704346 passed.
 - **P6-03 package:** version **0.1.17.0**. The unsigned `ShotBinder-Windows-x64-MSIX` artifact is available from [package run #52493489563](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52493489563). Packaged Skip/Keep acceptance has not yet been reported.
 - **P6-04 package:** version **0.1.18.0**. The unsigned test MSIX artifact is available from [package run #52496593710](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52496593710). Packaged source-attribution acceptance has not yet been reported.
 - **P6-05 package:** version **0.1.19.0**. Windows CI and MSIX packaging passed; the unsigned package artifact is available from [package run #52499075631](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52499075631). Packaged suggestion/immutability acceptance has not yet been reported.
 - **P6-06 package:** version **0.1.20.0**. Final-head Windows CI [#52500704354](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52500704354) and MSIX packaging [#52500704346](https://github.com/armanpreet-singh/ShotBinder/actions/runs/52500704346) passed. The unsigned test artifact is available from the MSIX run (SHA-256: `8afc98b3cc4bb9b2132d4dbfa8cc5721022b599c1ac17d0c0235dde6a3fd1c2e`). Packaged offline OCR execution remains pending.
 - **Manual acceptance:** User confirmed P4-15 and P5-04 through P5-13 passing on Windows. This includes P5-07 multi-selection, P5-08 drag/drop reorder, P5-09 rename, P5-10 project trash, P5-11 image details, P5-12 full-resolution viewer, and P5-13 sorting/filtering.
-- **Next:** install package 0.1.20.0, ensure the `en-US` OCR feature is installed, disconnect from the network, and run **Settings → Windows OCR feasibility test**. Record package identity, available languages, bitmap dimensions, elapsed time, and whether both markers were recognized. Keep P6-06 unchecked until that packaged offline test passes or OCR is explicitly deferred from V1. P6-07 must not begin before P6-06 passes and opt-in indexing is approved.
+- **Next:** finish review and CI verification for P7-01, then open/merge its PR into `feature/v1-development`. Revisit the deferred P6-06 packaged offline test in a later validation cycle; do not implement P6-07 unless P6-06 passes and opt-in indexing is approved.
 - **Release state:** Continue integration work on `feature/v1-development`. Do not promote to `main` as part of an individual feature task. Existing packages are unsigned development test packages, not public release installers.
 
 - **Integration branch head at P4-01 branch creation:** `752a8785385525d4fd3ad1208acbbb2276154f8f`, merge commit for P3-10 PR #37.
