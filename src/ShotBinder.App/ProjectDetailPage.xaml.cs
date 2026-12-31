@@ -12,13 +12,14 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Input;
 using Windows.ApplicationModel.DataTransfer;
 using ShotBinder.Core.Captures;
+using ShotBinder.Core.Imaging;
 using ShotBinder.Core.Projects;
 using ShotBinder.Core.Sessions;
 using ShotBinder.Infrastructure.Capture;
 using ShotBinder.Infrastructure.Projects;
+using Windows.Security.Cryptography;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
-using Windows.Storage;
 using Windows.System;
 using Windows.UI.Core;
 
@@ -42,6 +43,7 @@ public sealed partial class ProjectDetailPage : Page
     private readonly CaptureCommitService _captureCommitService;
     private readonly RecentProjectStore _recentProjectStore;
     private readonly ThumbnailBitmapCache _thumbnailCache;
+    private readonly IImageProcessor _imageProcessor;
     private int _galleryLoadVersion;
     private bool _galleryRefreshInProgress;
     private DateTimeOffset _nextGalleryRefreshAllowedAtUtc;
@@ -71,6 +73,7 @@ public sealed partial class ProjectDetailPage : Page
         _captureCommitService = app.CaptureCommit;
         _recentProjectStore = app.RecentProjects;
         _thumbnailCache = app.ThumbnailCache;
+        _imageProcessor = app.ImageProcessor;
         SessionsListView.ItemsSource = _sessions;
         Loaded += ProjectDetailPage_Loaded;
     }
@@ -1459,38 +1462,16 @@ public sealed partial class ProjectDetailPage : Page
                     "The original image size no longer matches the stored capture metadata.");
             }
 
-            var file = await StorageFile.GetFileFromPathAsync(originalPath);
-            uint pixelWidth;
-            uint pixelHeight;
-            using (var inputStream = await file.OpenAsync(FileAccessMode.Read))
+            var decodedImage = await _imageProcessor.DecodeAsync(originalPath);
+            var pixelWidth = decodedImage.Width;
+            var pixelHeight = decodedImage.Height;
+            if (pixelWidth != capture.Width || pixelHeight != capture.Height)
             {
-                var decoder = await BitmapDecoder.CreateAsync(inputStream);
-                pixelWidth = decoder.PixelWidth;
-                pixelHeight = decoder.PixelHeight;
-
-                if (pixelWidth == 0 || pixelHeight == 0)
-                {
-                    throw new InvalidDataException("The original screenshot has invalid pixel dimensions.");
-                }
-
-                var pixelCount = checked((ulong)pixelWidth * pixelHeight);
-                if (pixelCount > ClipboardImagePngConverter.MaximumPixelCount)
-                {
-                    throw new InvalidDataException(
-                        $"The original screenshot exceeds the {ClipboardImagePngConverter.MaximumPixelCount:N0}-pixel viewer safety limit.");
-                }
-
-                if (pixelWidth != capture.Width || pixelHeight != capture.Height)
-                {
-                    throw new InvalidDataException(
-                        "The original screenshot dimensions no longer match the stored capture metadata.");
-                }
-
-                var decodedBitmap = await decoder.GetSoftwareBitmapAsync(
-                    BitmapPixelFormat.Bgra8,
-                    BitmapAlphaMode.Premultiplied);
-                fullResolutionBitmap = decodedBitmap;
+                throw new InvalidDataException(
+                    "The original screenshot dimensions no longer match the stored capture metadata.");
             }
+
+            fullResolutionBitmap = CreateSoftwareBitmap(decodedImage);
 
             var createdBitmapSource = new SoftwareBitmapSource();
             bitmapSource = createdBitmapSource;
@@ -2204,29 +2185,21 @@ public sealed partial class ProjectDetailPage : Page
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            var file = await StorageFile.GetFileFromPathAsync(thumbnailPath);
-            cancellationToken.ThrowIfCancellationRequested();
-            using var stream = await file.OpenAsync(FileAccessMode.Read);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (stream.Size == 0
-                || stream.Size > CaptureThumbnailGenerator.MaximumThumbnailBytes)
+            var thumbnailInfo = new FileInfo(thumbnailPath);
+            if (thumbnailInfo.Length <= 0
+                || thumbnailInfo.Length > ImageProcessingLimits.MaximumThumbnailBytes)
             {
                 throw new InvalidDataException("The stored thumbnail file is outside the supported size range.");
             }
 
-            var decoder = await BitmapDecoder.CreateAsync(stream);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (decoder.PixelWidth == 0
-                || decoder.PixelHeight == 0
-                || decoder.PixelWidth > CaptureThumbnailGenerator.MaximumDimension
-                || decoder.PixelHeight > CaptureThumbnailGenerator.MaximumDimension)
+            var decodedImage = await _imageProcessor.DecodeAsync(thumbnailPath, cancellationToken);
+            if (decodedImage.Width > ImageProcessingLimits.MaximumThumbnailDimension
+                || decodedImage.Height > ImageProcessingLimits.MaximumThumbnailDimension)
             {
                 throw new InvalidDataException("The stored thumbnail dimensions exceed the supported preview bounds.");
             }
 
-            using var decodedBitmap = await decoder.GetSoftwareBitmapAsync(
-                BitmapPixelFormat.Bgra8,
-                BitmapAlphaMode.Premultiplied);
+            using var decodedBitmap = CreateSoftwareBitmap(decodedImage);
             cancellationToken.ThrowIfCancellationRequested();
 
             // The cache owns its own copy. A caller-owned copy is then handed to the
@@ -2255,6 +2228,17 @@ public sealed partial class ProjectDetailPage : Page
                 capture.Id);
             return null;
         }
+    }
+
+    private static SoftwareBitmap CreateSoftwareBitmap(ImagePixelBuffer pixels)
+    {
+        var pixelBuffer = CryptographicBuffer.CreateFromByteArray(pixels.Pixels.ToArray());
+        return SoftwareBitmap.CreateCopyFromBuffer(
+            pixelBuffer,
+            BitmapPixelFormat.Bgra8,
+            pixels.Width,
+            pixels.Height,
+            BitmapAlphaMode.Premultiplied);
     }
 
     private static async Task<SoftwareBitmapSource> CreateSoftwareBitmapSourceAsync(
