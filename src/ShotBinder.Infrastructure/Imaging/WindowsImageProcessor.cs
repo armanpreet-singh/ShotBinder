@@ -121,6 +121,7 @@ public sealed class WindowsImageProcessor : IImageProcessor
             sourceWidth,
             sourceHeight,
             resizeOptions);
+        ValidateDimensions(checked((uint)targetWidth), checked((uint)targetHeight));
         var transform = new BitmapTransform
         {
             ScaledWidth = checked((uint)targetWidth),
@@ -135,8 +136,6 @@ public sealed class WindowsImageProcessor : IImageProcessor
             ExifOrientationMode.RespectExifOrientation,
             ColorManagementMode.DoNotColorManage);
         cancellationToken.ThrowIfCancellationRequested();
-
-        ValidateDimensions(checked((uint)targetWidth), checked((uint)targetHeight));
         return await EncodeSoftwareBitmapAsync(
             resized,
             encodingOptions,
