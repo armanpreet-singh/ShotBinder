@@ -1,10 +1,10 @@
-using System.Runtime.InteropServices;
 using ShotBinder.Core.Imaging;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
 using Windows.Security.Cryptography;
 using Windows.Storage;
 using Windows.Storage.Streams;
+using WinRtBuffer = Windows.Storage.Streams.Buffer;
 
 namespace ShotBinder.Infrastructure.Imaging;
 
@@ -18,6 +18,7 @@ namespace ShotBinder.Infrastructure.Imaging;
 public sealed class WindowsImageProcessor : IImageProcessor
 {
     private const int MaximumSourceDimension = 100_000;
+    private const ulong MaximumSourcePixelCount = 64_000_000;
     private const long MaximumEncodedImageBytes = 256L * 1024 * 1024;
 
     public async Task<ImageInspection> InspectAsync(
@@ -95,7 +96,8 @@ public sealed class WindowsImageProcessor : IImageProcessor
         return await EncodeSoftwareBitmapAsync(
             thumbnail,
             new ImageEncodingOptions(ImageEncodingFormat.Png),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken,
+            ImageProcessingLimits.MaximumThumbnailBytes).ConfigureAwait(false);
     }
 
     public async Task<EncodedImage> ResizeAsync(
@@ -134,6 +136,7 @@ public sealed class WindowsImageProcessor : IImageProcessor
             ColorManagementMode.DoNotColorManage);
         cancellationToken.ThrowIfCancellationRequested();
 
+        ValidateDimensions(checked((uint)targetWidth), checked((uint)targetHeight));
         return await EncodeSoftwareBitmapAsync(
             resized,
             encodingOptions,
@@ -157,7 +160,6 @@ public sealed class WindowsImageProcessor : IImageProcessor
     }
 
     private static async Task<(
-        StorageFile File,
         IRandomAccessStream Stream,
         BitmapDecoder Decoder,
         long ByteSize)> OpenDecoderAsync(
@@ -183,7 +185,7 @@ public sealed class WindowsImageProcessor : IImageProcessor
             ValidateDimensions(decoder.PixelWidth, decoder.PixelHeight);
             cancellationToken.ThrowIfCancellationRequested();
 
-            return (file, inputStream, decoder, checked((long)properties.Size));
+            return (inputStream, decoder, checked((long)properties.Size));
         }
         catch
         {
@@ -200,9 +202,9 @@ public sealed class WindowsImageProcessor : IImageProcessor
         }
 
         var pixelCount = checked((ulong)width * height);
-        if (pixelCount > 100_000_000)
+        if (pixelCount > MaximumSourcePixelCount)
         {
-            throw new InvalidDataException("The source image exceeds the 100,000,000-pixel safety limit.");
+            throw new InvalidDataException($"The source image exceeds the {MaximumSourcePixelCount:N0}-pixel safety limit.");
         }
     }
 
@@ -269,7 +271,7 @@ public sealed class WindowsImageProcessor : IImageProcessor
         }
 
         var bufferLength = checked((uint)byteCount);
-        var buffer = new Buffer(bufferLength)
+        var buffer = new WinRtBuffer(bufferLength)
         {
             Length = bufferLength,
         };
@@ -284,7 +286,8 @@ public sealed class WindowsImageProcessor : IImageProcessor
     private static async Task<EncodedImage> EncodeSoftwareBitmapAsync(
         SoftwareBitmap bitmap,
         ImageEncodingOptions options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        long maximumOutputBytes = MaximumEncodedImageBytes)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var outputStream = new InMemoryRandomAccessStream();
@@ -308,9 +311,12 @@ public sealed class WindowsImageProcessor : IImageProcessor
         await encoder.FlushAsync();
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (outputStream.Size == 0 || outputStream.Size > MaximumEncodedImageBytes || outputStream.Size > int.MaxValue)
+        if (outputStream.Size == 0
+            || outputStream.Size > (ulong)maximumOutputBytes
+            || outputStream.Size > int.MaxValue)
         {
-            throw new InvalidDataException("The encoded image is empty or exceeds the supported output size limit.");
+            throw new InvalidDataException(
+                $"The encoded image is empty or exceeds the supported {maximumOutputBytes:N0}-byte output size limit.");
         }
 
         outputStream.Seek(0);

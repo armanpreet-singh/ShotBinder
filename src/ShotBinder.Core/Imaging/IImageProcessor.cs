@@ -121,9 +121,11 @@ public sealed record ImageThumbnailOptions
 
     public ImageThumbnailOptions(int maximumDimension = DefaultMaximumDimension)
     {
-        if (maximumDimension <= 0)
+        if (maximumDimension <= 0 || maximumDimension > DefaultMaximumDimension)
         {
-            throw new ArgumentOutOfRangeException(nameof(maximumDimension));
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumDimension),
+                $"The maximum thumbnail dimension must be between 1 and {DefaultMaximumDimension} pixels.");
         }
 
         MaximumDimension = maximumDimension;
